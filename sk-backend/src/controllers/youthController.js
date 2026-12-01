@@ -3,7 +3,7 @@
 // (document requests, scholarship applications, event sign-ins).
 const { pool, withTx } = require('../config/db');
 const { hash, generatePassword } = require('../utils/password');
-const { HttpError, asyncHandler, getPage, pageResult, isEmail, blankToNull, requireFields } = require('../utils/http');
+const { HttpError, asyncHandler, getPage, pageResult, isAccountEmail, blankToNull, requireFields } = require('../utils/http');
 const { audit } = require('../utils/audit');
 
 const YOUTH_SELECT = `
@@ -123,7 +123,7 @@ const createAccountForYouth = asyncHandler(async (req, res) => {
     if (!y) throw new HttpError(404, 'Youth profile not found.');
     if (y.user_id) throw new HttpError(409, 'This youth already has a login account.');
     const email = String(req.body.email || y.email || '').trim().toLowerCase();
-    if (!isEmail(email)) throw new HttpError(400, 'Enter a valid email for this account.');
+    if (!isAccountEmail(email)) throw new HttpError(400, 'Enter a valid email for this account.');
     const [dup] = await conn.query('SELECT user_id FROM Users WHERE email = ?', [email]);
     if (dup.length) throw new HttpError(409, `An account with ${email} already exists.`);
     const temp = req.body.password || generatePassword();

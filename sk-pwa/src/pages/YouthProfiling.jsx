@@ -39,12 +39,14 @@ export default function YouthProfiling() {
             </tr></thead>
             <tbody>
               {list.data.map((y) => (
-                <tr key={y.youth_id} onClick={() => setViewId(y.youth_id)} className="border-b border-slate-50 last:border-0 hover:bg-slate-50 cursor-pointer">
-                  <td className="px-4 py-2.5"><p className="font-medium text-slate-700">{y.full_name}</p><p className="text-xs text-slate-400">{y.contact_number || '—'}</p></td>
+                <tr key={y.youth_id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50">
+                  <td className="px-4 py-2.5"><button onClick={() => setViewId(y.youth_id)} className="text-left font-medium text-accent hover:underline">{y.full_name}</button><p className="text-xs text-slate-400">{y.contact_number || '—'}</p></td>
                   <td className="px-4 py-2.5 text-slate-600">{y.age ?? '—'} / {y.sex || '—'}</td>
                   <td className="px-4 py-2.5 text-slate-600">{y.purok_sitio || '—'}</td>
                   <td className="px-4 py-2.5 text-slate-600">{y.youth_classification}</td>
-                  <td className="px-4 py-2.5">{y.user_id ? <span className="badge bg-blue-100 text-blue-700">Has account</span> : <span className="text-xs text-slate-400">—</span>}</td>
+                  <td className="px-4 py-2.5">{y.user_id
+                    ? <StatusBadge status={y.account_active ? 'active' : 'inactive'} />
+                    : <button onClick={() => setViewId(y.youth_id)} aria-label={`Set up login for ${y.full_name}`} className="text-xs text-accent hover:underline">Set up login</button>}</td>
                   <td className="px-4 py-2.5"><StatusBadge status={y.status} /></td>
                 </tr>
               ))}
@@ -173,7 +175,8 @@ function YouthDetail({ id, onClose, onEdit, onChanged }) {
   const load = () => api.getYouth(id).then((d) => { setY(d); setEmail(d.email || ''); }).catch((e) => setError(e.message));
   useEffect(() => { load(); }, [id]);
 
-  async function createAccount() {
+  async function createAccount(e) {
+    e.preventDefault();
     setBusy(true); setError('');
     try { const r = await api.createYouthAccount(id, { email }); setCred(r); load(); onChanged(); } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
@@ -195,12 +198,19 @@ function YouthDetail({ id, onClose, onEdit, onChanged }) {
         <div className="border-t border-slate-100 pt-3">
           <p className="text-xs text-slate-400 mb-1">Online access</p>
           {cred ? (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-emerald-800 break-words">Account created. Share with the youth:<br /><span className="font-mono">{cred.email}</span> / <span className="font-mono">{cred.temp_password}</span></div>
-          ) : y.user_id ? <p className="text-slate-600">Has a login account ({y.login_email}).</p> : (
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email for the account" className="input" />
-              <button onClick={createAccount} disabled={busy} className="btn-primary whitespace-nowrap">{busy ? '…' : 'Create login'}</button>
+            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-emerald-800 break-words">
+              <p>Email <span className="font-semibold">{cred.email}</span></p>
+              <p>Temporary password <span className="font-mono">{cred.temp_password}</span></p>
+              <p className="mt-2">Share these details privately. The youth member will set a new password at first sign-in.</p>
             </div>
+          ) : y.user_id ? <p className="text-slate-600">{y.login_email} · <StatusBadge status={y.account_active ? 'active' : 'inactive'} /></p> : (
+            <form onSubmit={createAccount} className="flex flex-col sm:flex-row sm:items-end gap-2">
+              <label className="flex-1">
+                <span className="text-sm font-medium text-slate-600">Sign-in email</span>
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input mt-1" required />
+              </label>
+              <button type="submit" disabled={busy} className="btn-primary whitespace-nowrap">{busy ? 'Creating…' : 'Create youth account'}</button>
+            </form>
           )}
         </div>
         {y.applications.length > 0 && <div className="border-t border-slate-100 pt-3"><p className="text-xs text-slate-400 mb-1">Scholarship applications</p>{y.applications.map((a) => <p key={a.application_id} className="text-slate-600">{a.scholarship_name} — <StatusBadge status={a.status} /></p>)}</div>}

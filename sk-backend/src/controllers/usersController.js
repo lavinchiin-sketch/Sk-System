@@ -1,12 +1,12 @@
-// super_admin: manage SK official and admin accounts.
+// super_admin: manage SK official, youth, and admin accounts.
 const { pool, withTx } = require('../config/db');
 const { hash, generatePassword } = require('../utils/password');
-const { HttpError, asyncHandler, getPage, pageResult, isEmail, blankToNull, requireFields } = require('../utils/http');
+const { HttpError, asyncHandler, getPage, pageResult, isAccountEmail, DEMO_EMAIL_SUFFIX, blankToNull, requireFields } = require('../utils/http');
 const { audit } = require('../utils/audit');
 
 async function createOfficialAccount(conn, { full_name, email, phone_number, term_id, position, committee, purok_sitio, password }, createdBy) {
   const em = String(email).trim().toLowerCase();
-  if (!isEmail(em)) throw new HttpError(400, 'Enter a valid email.');
+  if (!isAccountEmail(em)) throw new HttpError(400, 'Enter a valid email.');
   const [dup] = await conn.query('SELECT user_id FROM Users WHERE email = ?', [em]);
   if (dup.length) throw new HttpError(409, `An account with ${em} already exists.`);
   const temp = password || generatePassword();
@@ -29,7 +29,7 @@ const createOfficial = asyncHandler(async (req, res) => {
 const createAdmin = asyncHandler(async (req, res) => {
   requireFields(req.body, ['full_name', 'email']);
   const em = String(req.body.email).trim().toLowerCase();
-  if (!isEmail(em)) throw new HttpError(400, 'Enter a valid email.');
+  if (!isAccountEmail(em)) throw new HttpError(400, 'Enter a valid email.');
   const temp = req.body.password || generatePassword();
   const [r] = await pool.query(
     `INSERT INTO Users (full_name, email, phone_number, password, role, must_change_password, created_by)
@@ -43,6 +43,8 @@ const listUsers = asyncHandler(async (req, res) => {
   const role = req.query.role || 'sk_official';
   const where = role === 'all' ? ["u.role IN ('sk_official','super_admin')"] : ['u.role = ?'];
   const params = role === 'all' ? [] : [role];
+  where.push('u.email NOT LIKE ?');
+  params.push(`%${DEMO_EMAIL_SUFFIX}`);
   if (req.query.search) { where.push('(u.full_name LIKE ? OR u.email LIKE ?)'); params.push(`%${req.query.search}%`, `%${req.query.search}%`); }
   if (req.query.active === '1' || req.query.active === '0') { where.push('u.is_active = ?'); params.push(Number(req.query.active)); }
   const from = `FROM Users u LEFT JOIN Sk_official o ON o.user_id = u.user_id WHERE ${where.join(' AND ')}`;
@@ -57,10 +59,10 @@ const listUsers = asyncHandler(async (req, res) => {
 const updateUser = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   const [[u]] = await pool.query('SELECT * FROM Users WHERE user_id = ?', [id]);
-  if (!u) throw new HttpError(404, 'User not found.');
+  if (!u || u.email.toLowerCase().endsWith(DEMO_EMAIL_SUFFIX)) throw new HttpError(404, 'User not found.');
   if (id === req.user.user_id && req.body.is_active === false) throw new HttpError(400, 'You cannot deactivate your own account.');
   const b = req.body;
-  if (b.email !== undefined && !isEmail(String(b.email).trim())) throw new HttpError(400, 'Enter a valid email.');
+  if (b.email !== undefined && !isAccountEmail(String(b.email).trim())) throw new HttpError(400, 'Enter a valid email.');
   await withTx(async (conn) => {
     await conn.query(
       'UPDATE Users SET full_name = ?, email = ?, phone_number = ?, is_active = ? WHERE user_id = ?',
@@ -80,7 +82,7 @@ const updateUser = asyncHandler(async (req, res) => {
 const resetPassword = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   const [[u]] = await pool.query('SELECT user_id, email FROM Users WHERE user_id = ?', [id]);
-  if (!u) throw new HttpError(404, 'User not found.');
+  if (!u || u.email.toLowerCase().endsWith(DEMO_EMAIL_SUFFIX)) throw new HttpError(404, 'User not found.');
   const temp = req.body.password || generatePassword();
   await pool.query('UPDATE Users SET password = ?, must_change_password = TRUE WHERE user_id = ?', [await hash(temp), id]);
   await audit(req.user.user_id, 'user.reset_password', 'Users', id, u.email);
