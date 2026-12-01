@@ -14,6 +14,8 @@ const pageResult = (data, total, pg) => ({
 });
 
 const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s || '');
+const DEMO_EMAIL_SUFFIX = '@demo.sk';
+const isAccountEmail = (email) => isEmail(email) && !email.toLowerCase().endsWith(DEMO_EMAIL_SUFFIX);
 const blankToNull = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : String(v).trim());
 
 function requireFields(body, fields) {
@@ -23,4 +25,4 @@ function requireFields(body, fields) {
 
 const uploadUrl = (file) => (file ? `/uploads/${file.filename}` : null);
 
-module.exports = { HttpError, asyncHandler, getPage, pageResult, isEmail, blankToNull, requireFields, uploadUrl };
+module.exports = { HttpError, asyncHandler, getPage, pageResult, isAccountEmail, DEMO_EMAIL_SUFFIX, blankToNull, requireFields, uploadUrl };

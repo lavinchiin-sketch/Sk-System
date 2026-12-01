@@ -4,14 +4,21 @@ Node.js + Express + MySQL (mysql2). JWT auth, role-based access (super_admin / s
 
 ## Setup
 ```bash
-npm install
+npm ci
 cp .env.example .env
-npm run db:init      # create DB + tables (re-runnable)
-npm run db:seed      # optional demo data
+# Set the database credentials, JWT_SECRET, ADMIN_EMAIL, and ADMIN_PASSWORD in .env.
+npm run db:init
 npm run dev
 ```
-The optional seed creates a sample Barangay Lucero workspace for Bolinao, Pangasinan. Names, transactions, events, and PDF attachments are demonstration data only. `DEMO_PASSWORD` and `DEMO_YOUTH_PASSWORD` can override the seed's local demo passwords.
-Scripts: `db:init`, `db:reset` (DROPS the database), `db:seed`, `start`, `dev`.
+
+## Member accounts
+
+- **SK members** — Sign in as the administrator and go to **Member Accounts → SK Members → Add SK member**. Enter the member’s name, email, and position.
+- **Youth members** — As an administrator or SK member, open **Youth Profiling**. Add or open the youth member’s profile, then enter their email and select **Create youth account**.
+- Share each member’s temporary password privately. Members use the same sign-in page, set a new password at first sign-in, and then see the workspace for their role.
+- Administrators can reset passwords and activate or deactivate sign-in access from **Member Accounts**.
+
+If you used the old sample seed, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` for a real administrator before restarting. Startup retires the old `@demo.sk` logins and preserves their linked records and files. Use a fresh database for a workspace free of sample records.
 
 ## Environment
 | Variable | Notes |

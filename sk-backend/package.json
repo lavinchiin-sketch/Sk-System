@@ -8,8 +8,7 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "db:init": "node src/config/initDb.js",
-    "db:reset": "node src/config/initDb.js --reset",
-    "db:seed": "node src/scripts/seed.js"
+    "db:reset": "node src/config/initDb.js --reset"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
