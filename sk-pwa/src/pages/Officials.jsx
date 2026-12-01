@@ -5,20 +5,37 @@ import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Fi
 
 const POSITIONS = ['SK Chairperson', 'SK Kagawad', 'SK Secretary', 'SK Treasurer', 'SK Member'];
 
-export default function Officials({ user }) {
-  const [role, setRole] = useState('sk_official'); const [message, setMessage] = useState(''); const [showAdd, setShowAdd] = useState(false); const [editing, setEditing] = useState(null);
+const ROLES = [['sk_official', 'SK Members'], ['youth', 'Youth Members'], ['super_admin', 'Administrators']];
+
+export default function Officials({ user, navigate }) {
+  const [role, setRole] = useState('sk_official');
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Member Accounts" subtitle="Manage sign-in access for SK members, youth members, and administrators">
+        {role === 'youth' && <button onClick={() => navigate('youth')} className="btn-primary text-sm">Open Youth Profiling</button>}
+      </PageHeader>
+      <Tabs tabs={ROLES} active={role} onChange={setRole} />
+      <AccountList key={role} role={role} user={user} />
+    </div>
+  );
+}
+
+function AccountList({ role, user }) {
+  const [credentials, setCredentials] = useState(null);
+  const [message, setMessage] = useState(''); const [showAdd, setShowAdd] = useState(false); const [editing, setEditing] = useState(null);
   const { list, setPage, error, setError, reload } = usePagedList(api.listUsers, { role });
 
   async function toggle(u) { try { await api.updateUser(u.user_id, { is_active: !u.is_active }); reload(); } catch (e) { setError(e.message); } }
   async function reset(u) {
     if (!confirm(`Reset ${u.full_name}'s password?`)) return;
-    try { const r = await api.resetPassword(u.user_id); setMessage(`New temporary password for ${r.email}: ${r.temp_password}`); } catch (e) { setError(e.message); }
+    try { setCredentials(await api.resetPassword(u.user_id)); } catch (e) { setError(e.message); }
   }
   return (
     <div className="space-y-4">
-      <PageHeader title="SK Officials" subtitle="Manage officials and admin accounts"><button onClick={() => setShowAdd(true)} className="btn-primary text-sm">+ Add account</button></PageHeader>
+      {role === 'youth'
+        ? <p className="text-sm text-slate-600">To issue a youth login, open the member’s profile in Youth Profiling and select Create youth account.</p>
+        : <button onClick={() => setShowAdd(true)} className="btn-primary text-sm">{role === 'sk_official' ? '+ Add SK member' : '+ Add administrator'}</button>}
       <ErrorBanner message={error} /><SuccessBanner message={message} />
-      <Tabs tabs={[['sk_official', 'SK Officials'], ['super_admin', 'Administrators']]} active={role} onChange={setRole} />
       {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="🏛" title="No accounts yet" /> : (
         <div className="card overflow-x-auto">
           <table className="w-full text-sm min-w-[640px]">
@@ -27,7 +44,7 @@ export default function Officials({ user }) {
               {list.data.map((u) => (
                 <tr key={u.user_id} className="border-b border-slate-50 last:border-0">
                   <td className="px-4 py-2.5"><p className="font-medium text-slate-700">{u.full_name}</p><p className="text-xs text-slate-400">{u.email}</p></td>
-                  <td className="px-4 py-2.5 text-slate-600">{u.position || 'Administrator'}{u.committee ? <span className="text-xs text-slate-400"> · {u.committee}</span> : ''}</td>
+                  <td className="px-4 py-2.5 text-slate-600">{u.position || (u.role === 'youth' ? 'Youth Member' : 'Administrator')}{u.committee ? <span className="text-xs text-slate-400"> · {u.committee}</span> : ''}</td>
                   <td className="px-4 py-2.5 text-slate-500 text-xs">{u.last_login_at ? fmtDate(u.last_login_at) : 'Never'}</td>
                   <td className="px-4 py-2.5"><StatusBadge status={u.is_active ? 'active' : 'inactive'} /></td>
                   <td className="px-4 py-2.5 text-right whitespace-nowrap">
@@ -42,33 +59,43 @@ export default function Officials({ user }) {
         </div>
       )}
       {list && <Pagination page={list.page} pages={list.pages} onChange={setPage} />}
-      {showAdd && <AddModal onClose={() => setShowAdd(false)} onDone={(m) => { setShowAdd(false); setMessage(m); reload(); }} />}
+      {showAdd && <AddModal role={role} onClose={() => setShowAdd(false)} onDone={(account) => { setShowAdd(false); setCredentials(account); reload(); }} />}
+      {credentials && (
+        <Modal open title="Temporary sign-in details" onClose={() => setCredentials(null)}>
+          <dl className="space-y-2 text-sm break-words">
+            <div><dt className="font-semibold">Email</dt><dd>{credentials.email}</dd></div>
+            <div><dt className="font-semibold">Temporary password</dt><dd className="font-mono">{credentials.temp_password}</dd></div>
+          </dl>
+          <p className="text-sm text-slate-600 my-4">Share these details privately with the member. They’ll set their own password at first sign-in.</p>
+          <button onClick={() => setCredentials(null)} className="btn-primary w-full">Done</button>
+        </Modal>
+      )}
       {editing && <EditModal u={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); setMessage('Updated.'); reload(); }} />}
     </div>
   );
 }
 
-function AddModal({ onClose, onDone }) {
-  const [kind, setKind] = useState('official'); const [terms, setTerms] = useState([]);
-  const [f, setF] = useState({ full_name: '', email: '', phone_number: '', position: 'SK Kagawad', committee: '', purok_sitio: '', term_id: '' });
+function AddModal({ role, onClose, onDone }) {
+  const isSkMember = role === 'sk_official';
+  const [terms, setTerms] = useState([]);
+  const [f, setF] = useState({ full_name: '', email: '', phone_number: '', position: 'SK Member', committee: '', purok_sitio: '', term_id: '' });
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  useEffect(() => { api.listTerms().then((t) => { setTerms(t); const a = t.find((x) => x.is_active); if (a) setF((p) => ({ ...p, term_id: a.term_id })); }).catch(() => {}); }, []);
+  useEffect(() => { if (!isSkMember) return; api.listTerms().then((t) => { setTerms(t); const a = t.find((x) => x.is_active); if (a) setF((p) => ({ ...p, term_id: a.term_id })); }).catch(() => {}); }, [isSkMember]);
 
   async function submit(e) {
     e.preventDefault(); setError('');
-    if (!f.full_name || !f.email) return setError('Name and email are required.');
+    if (!f.full_name.trim() || !f.email.trim()) return setError('Name and email are required.');
     setBusy(true);
-    try { const r = kind === 'official' ? await api.createOfficial(f) : await api.createAdmin(f); onDone(`Account created: ${r.email} / ${r.temp_password}`); }
+    try { onDone(await (isSkMember ? api.createOfficial(f) : api.createAdmin(f))); }
     catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   return (
-    <Modal open onClose={onClose} title="Add Account">
+    <Modal open onClose={onClose} title={isSkMember ? 'Add SK member' : 'Add administrator'}>
       <form onSubmit={submit} className="space-y-3">
-        <Field label="Account type"><select className="input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="official">SK Official</option><option value="admin">Administrator</option></select></Field>
-        <Field label="Full name"><input className="input" value={f.full_name} onChange={set('full_name')} /></Field>
-        <Field label="Email"><input type="email" className="input" value={f.email} onChange={set('email')} /></Field>
-        {kind === 'official' && (<>
+        <Field label="Full name"><input className="input" value={f.full_name} onChange={set('full_name')} required /></Field>
+        <Field label="Email"><input type="email" className="input" value={f.email} onChange={set('email')} required /></Field>
+        {isSkMember && (<>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Position"><select className="input" value={f.position} onChange={set('position')}>{POSITIONS.map((p) => <option key={p}>{p}</option>)}</select></Field>
             <Field label="Term"><select className="input" value={f.term_id} onChange={set('term_id')}><option value="">—</option>{terms.map((t) => <option key={t.term_id} value={t.term_id}>{t.term_name}</option>)}</select></Field>
@@ -90,7 +117,7 @@ function EditModal({ u, onClose, onDone }) {
   return (
     <Modal open onClose={onClose} title="Edit Official">
       <form onSubmit={submit} className="space-y-3">
-        <Field label="Full name"><input className="input" value={f.full_name} onChange={set('full_name')} /></Field>
+        <Field label="Full name"><input className="input" value={f.full_name} onChange={set('full_name')} required /></Field>
         <Field label="Position"><select className="input" value={f.position} onChange={set('position')}>{POSITIONS.map((p) => <option key={p}>{p}</option>)}</select></Field>
         <Field label="Committee"><input className="input" value={f.committee} onChange={set('committee')} /></Field>
         {error && <p className="text-sm text-red-600">{error}</p>}

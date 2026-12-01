@@ -39,8 +39,14 @@ export default function App() {
     load(); const t = setInterval(load, 30000); return () => clearInterval(t);
   }, [user, view]);
 
+  function logout() {
+    auth.setToken(null);
+    auth.setUser(null);
+    setUser(null);
+  }
+
   if (!user) return <Login onLogin={(u) => { setUser(u); setView('dashboard'); }} />;
-  if (user.must_change_password) return <ForcePasswordChange user={user} onDone={setUser} />;
+  if (user.must_change_password) return <ForcePasswordChange user={user} onDone={setUser} onLogout={logout} />;
 
   const isYouth = user.role === 'youth';
   const isAdmin = user.role === 'super_admin';
@@ -54,7 +60,7 @@ export default function App() {
     { section: 'Main', items: [{ key: 'dashboard', label: 'Dashboard', icon: '⌂' }, { key: 'location', label: 'Barangay Map', icon: '⌖' }] },
     { section: 'Youth', items: [
       { key: 'youth', label: 'Youth Profiling', icon: '👥' },
-      ...(isAdmin ? [{ key: 'officials', label: 'SK Officials', icon: '🏛' }] : []),
+      ...(isAdmin ? [{ key: 'officials', label: 'Member Accounts', icon: '🏛' }] : []),
       { key: 'events', label: 'Events & Activities', icon: '📅' },
     ] },
     { section: 'Finance & Programs', items: [
@@ -72,7 +78,7 @@ export default function App() {
   const Page = pages[view] || pages.dashboard;
   return (
     <AppShell navItems={NAV} active={view} onNavigate={setView} user={user} brand={{ name: 'SK System', sub: isYouth ? 'Youth Portal' : 'Admin Console' }}
-      onLogout={() => { auth.setToken(null); auth.setUser(null); setUser(null); }}>
+      onLogout={logout}>
       <Page user={user} navigate={setView} />
     </AppShell>
   );

@@ -1,4 +1,4 @@
-// No public sign-up: accounts are created by a super_admin (or the first-admin bootstrap).
+// Accounts are issued by the SK office or by the first-admin bootstrap.
 const jwt = require('jsonwebtoken');
 const { pool } = require('../config/db');
 const { loadUser } = require('../middleware/auth');

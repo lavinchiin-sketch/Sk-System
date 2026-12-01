@@ -52,7 +52,7 @@ function UploadModal({onClose,onDone}) {
       <div className="grid sm:grid-cols-2 gap-3"><Field label="Record type"><select className="input" value={form.record_type} onChange={e=>change('record_type',e.target.value)}>{TYPES.map(t=><option key={t}>{t}</option>)}</select></Field><Field label="Record date"><input className="input" type="date" value={form.record_date} onChange={e=>change('record_date',e.target.value)}/></Field></div>
       <Field label="SK term"><select className="input" value={form.term_id} onChange={e=>change('term_id',e.target.value)}><option value="">No term selected</option>{terms.map(t=><option key={t.term_id} value={t.term_id}>{t.term_name}{t.is_active?' · Active':''}</option>)}</select></Field>
       <Field label="Description"><textarea className="input min-h-20" value={form.description} onChange={e=>change('description',e.target.value)} placeholder="Short note to help find this file later" maxLength={1000}/></Field>
-      <Field label="File (PDF, image, or office document)" hint="Maximum 8 MB. Sample PDFs are included in the demo workspace."><input className="input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" onChange={e=>setFile(e.target.files?.[0]||null)} required/></Field>
+      <Field label="File (PDF, image, or office document)" hint="Maximum 8 MB."><input className="input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" onChange={e=>setFile(e.target.files?.[0]||null)} required/></Field>
       {error && <ErrorBanner message={error}/>}<button className="btn-primary w-full" disabled={busy}>{busy?'Uploading…':'Upload record'}</button>
     </form>
   </Modal>;

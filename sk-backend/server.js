@@ -6,6 +6,7 @@ const app = require('./src/app');
 const { testConnection } = require('./src/config/db');
 const { corsOptions } = require('./src/config/cors');
 const { ensureAdmin } = require('./src/utils/bootstrap');
+const { loadUser } = require('./src/middleware/auth');
 const { setIo } = require('./src/utils/notify');
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
@@ -17,9 +18,16 @@ const PORT = process.env.PORT || 5000;
 const server = http.createServer(app);
 
 const io = new Server(server, { cors: corsOptions() });
-io.use((socket, next) => {
-  try { socket.userId = jwt.verify(socket.handshake.auth?.token, process.env.JWT_SECRET).user_id; next(); }
-  catch { next(new Error('unauthorized')); }
+io.use(async (socket, next) => {
+  try {
+    const { user_id } = jwt.verify(socket.handshake.auth?.token, process.env.JWT_SECRET);
+    const user = await loadUser(user_id);
+    if (!user?.is_active || user.must_change_password) return next(new Error('unauthorized'));
+    socket.userId = user.user_id;
+    next();
+  } catch {
+    next(new Error('unauthorized'));
+  }
 });
 io.on('connection', (socket) => socket.join(`user:${socket.userId}`));
 setIo(io);
