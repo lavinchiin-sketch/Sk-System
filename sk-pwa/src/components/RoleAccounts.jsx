@@ -3,7 +3,8 @@ import { api } from '../api';
 import { useDebounced, usePagedList } from '../hooks';
 import { ErrorBanner, Field, Modal, Pagination } from './ui';
 
-export default function MemberPair({ onClose }) {
+export default function RoleAccounts({ onClose }) {
+  const [administrator, setAdministrator] = useState({ full_name: '', email: '' });
   const [official, setOfficial] = useState({ full_name: '', email: '' });
   const [query, setQuery] = useState('');
   const [profile, setProfile] = useState(null);
@@ -20,7 +21,7 @@ export default function MemberPair({ onClose }) {
     setBusy(true);
     setError('');
     try {
-      setAccounts(await api.createMemberPair({ official, youth: { youth_id: profile.youth_id, email } }));
+      setAccounts(await api.createRoleAccounts({ official, administrator, youth: { youth_id: profile.youth_id, email } }));
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
@@ -31,6 +32,7 @@ export default function MemberPair({ onClose }) {
       const { default: writeXlsxFile } = await import('write-excel-file/browser');
       const rows = [
         ['Role', 'Name', 'Sign-in email', 'Temporary password'].map((value) => ({ value, fontWeight: 'bold', backgroundColor: '#DFF4EC' })),
+        ['Admin', administrator.full_name, accounts.administrator.email, accounts.administrator.temp_password].map((value) => ({ value, type: String })),
         ['SK Member', official.full_name, accounts.official.email, accounts.official.temp_password].map((value) => ({ value, type: String })),
         ['Youth Member', profile.full_name, accounts.youth.email, accounts.youth.temp_password].map((value) => ({ value, type: String })),
       ];
@@ -39,15 +41,15 @@ export default function MemberPair({ onClose }) {
   }
 
   return (
-    <Modal open title="Create SK and youth accounts" onClose={() => { if (!busy) onClose(!!accounts); }} wide>
+    <Modal open title="Create Admin, SK, and Youth accounts" onClose={() => { if (!busy) onClose(!!accounts); }} wide>
       <ErrorBanner message={error} />
       {accounts ? (
         <div className="space-y-3">
-          <p className="text-sm text-slate-600">Both accounts are ready. Share each temporary password privately. Each member must set a new password at first sign-in.</p>
-          <dl className="grid sm:grid-cols-2 gap-3 text-sm">
+          <p className="text-sm text-slate-600">All three accounts are ready. Share each temporary password privately. Each member must set a new password at first sign-in.</p>
+          <dl className="grid sm:grid-cols-3 gap-3 text-sm">
             {Object.entries(accounts).map(([kind, account]) => (
               <div key={kind} className="card p-3 break-words">
-                <dt className="font-semibold">{kind === 'official' ? 'SK Member' : 'Youth Member'}</dt>
+                <dt className="font-semibold">{{ administrator: 'Admin', official: 'SK Member', youth: 'Youth Member' }[kind]}</dt>
                 <dd>{account.email}</dd><dd className="font-mono">{account.temp_password}</dd>
               </div>
             ))}
@@ -56,6 +58,11 @@ export default function MemberPair({ onClose }) {
         </div>
       ) : (
         <form onSubmit={create} className="space-y-4" autoComplete="off">
+          <fieldset className="space-y-2" disabled={busy}>
+            <legend className="font-semibold text-slate-800">New administrator</legend>
+            <Field label="Admin full name"><input required className="input" value={administrator.full_name} onChange={(e) => setAdministrator({ ...administrator, full_name: e.target.value })} /></Field>
+            <Field label="Admin email"><input required type="email" className="input" value={administrator.email} onChange={(e) => setAdministrator({ ...administrator, email: e.target.value })} /></Field>
+          </fieldset>
           <fieldset className="space-y-2" disabled={busy}>
             <legend className="font-semibold text-slate-800">SK member</legend>
             <Field label="SK member full name"><input required className="input" value={official.full_name} onChange={(e) => setOfficial({ ...official, full_name: e.target.value })} /></Field>
@@ -84,7 +91,7 @@ export default function MemberPair({ onClose }) {
               </>
             )}
           </fieldset>
-          <button type="submit" disabled={!profile || busy} className="btn-primary w-full">{busy ? 'Creating…' : 'Create both accounts'}</button>
+          <button type="submit" disabled={!profile || busy} className="btn-primary w-full">{busy ? 'Creating…' : 'Create three accounts'}</button>
         </form>
       )}
     </Modal>

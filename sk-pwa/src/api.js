@@ -43,7 +43,7 @@ export const api = {
   changePassword: (current_password, new_password) => post('/auth/change-password', { current_password, new_password }),
   // users (admin)
   listUsers: (p) => request(`/users${qs(p)}`),
-  createMemberPair: (p) => post('/users/member-pair', p),
+  createRoleAccounts: (p) => post('/users/role-accounts', p),
   createOfficial: (p) => post('/users/officials', p),
   createAdmin: (p) => post('/users/admins', p),
   updateUser: (id, p) => patch(`/users/${id}`, p),

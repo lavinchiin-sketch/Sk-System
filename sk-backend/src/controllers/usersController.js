@@ -27,33 +27,46 @@ const createOfficial = asyncHandler(async (req, res) => {
   res.status(201).json(out);
 });
 
-const createMemberPair = asyncHandler(async (req, res) => {
-  const { official, youth } = req.body;
+const createMemberAccounts = (includeAdmin) => asyncHandler(async (req, res) => {
+  const { official, youth, administrator } = req.body;
   requireFields(official || {}, ['full_name', 'email']);
   requireFields(youth || {}, ['youth_id', 'email']);
+  if (includeAdmin) requireFields(administrator || {}, ['full_name', 'email']);
   const admin = req.user.user_id;
   const accounts = await withTx(async (conn) => {
     const staffAccount = await createOfficialAccount(conn, {
       full_name: official.full_name, email: official.email, position: 'SK Member',
     }, admin);
     const youthAccount = await createYouthAccount(conn, youth.youth_id, { email: youth.email }, admin);
-    return { official: staffAccount, youth: youthAccount };
+    const accounts = { official: staffAccount, youth: youthAccount };
+    if (includeAdmin) {
+      accounts.administrator = await insertAdminAccount(conn, {
+        full_name: administrator.full_name, email: administrator.email,
+      }, admin);
+    }
+    return accounts;
   });
   await audit(admin, 'official.create', 'Sk_official', accounts.official.official_id, accounts.official.email);
   await audit(admin, 'youth.create_account', 'Youth_profile', youth.youth_id, accounts.youth.email);
+  if (includeAdmin) await audit(admin, 'admin.create', 'Users', accounts.administrator.user_id, accounts.administrator.email);
   res.set('Cache-Control', 'no-store').status(201).json(accounts);
 });
 
+async function insertAdminAccount(conn, { full_name, email, phone_number, password }, createdBy) {
+  const em = String(email).trim().toLowerCase();
+  if (!isAccountEmail(em)) throw new HttpError(400, 'Enter a valid administrator email.');
+  const temp = password || generatePassword();
+  const [r] = await conn.query(
+    `INSERT INTO Users (full_name, email, phone_number, password, role, must_change_password, created_by)
+     VALUES (?, ?, ?, ?, 'super_admin', TRUE, ?)`, [full_name.trim(), em, blankToNull(phone_number), await hash(temp), createdBy]);
+  return { user_id: r.insertId, email: em, temp_password: temp };
+}
+
 const createAdmin = asyncHandler(async (req, res) => {
   requireFields(req.body, ['full_name', 'email']);
-  const em = String(req.body.email).trim().toLowerCase();
-  if (!isAccountEmail(em)) throw new HttpError(400, 'Enter a valid email.');
-  const temp = req.body.password || generatePassword();
-  const [r] = await pool.query(
-    `INSERT INTO Users (full_name, email, phone_number, password, role, must_change_password, created_by)
-     VALUES (?, ?, ?, ?, 'super_admin', TRUE, ?)`, [req.body.full_name.trim(), em, blankToNull(req.body.phone_number), await hash(temp), req.user.user_id]);
-  await audit(req.user.user_id, 'admin.create', 'Users', r.insertId, em);
-  res.status(201).json({ user_id: r.insertId, email: em, temp_password: temp });
+  const account = await insertAdminAccount(pool, req.body, req.user.user_id);
+  await audit(req.user.user_id, 'admin.create', 'Users', account.user_id, account.email);
+  res.status(201).json(account);
 });
 
 const listUsers = asyncHandler(async (req, res) => {
@@ -107,4 +120,4 @@ const resetPassword = asyncHandler(async (req, res) => {
   res.json({ email: u.email, temp_password: temp });
 });
 
-module.exports = { createOfficial, createMemberPair, createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount };
+module.exports = { createOfficial, createMemberPair: createMemberAccounts(false), createRoleAccounts: createMemberAccounts(true), createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount };

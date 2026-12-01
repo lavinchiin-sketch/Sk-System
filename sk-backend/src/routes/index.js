@@ -34,6 +34,7 @@ router.post('/auth/change-password', authenticateLoose, auth.changePassword);
 
 // ----- Users (admin) -----
 router.get('/users', ...admin, users.listUsers);
+router.post('/users/role-accounts', ...admin, users.createRoleAccounts);
 router.post('/users/member-pair', ...admin, users.createMemberPair);
 router.post('/users/officials', ...admin, users.createOfficial);
 router.post('/users/admins', ...admin, users.createAdmin);

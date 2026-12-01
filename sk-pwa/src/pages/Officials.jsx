@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
-import MemberPair from '../components/MemberPair';
+import RoleAccounts from '../components/RoleAccounts';
 import { usePagedList, fmtDate } from '../hooks.js';
 import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Field, Pagination, PageHeader, Tabs } from '../components/ui.jsx';
 
@@ -10,17 +10,17 @@ const ROLES = [['sk_official', 'SK Members'], ['youth', 'Youth Members'], ['supe
 
 export default function Officials({ user, navigate }) {
   const [role, setRole] = useState('sk_official');
-  const [pairOpen, setPairOpen] = useState(false);
+  const [roleAccountsOpen, setRoleAccountsOpen] = useState(false);
   const [listVersion, setListVersion] = useState(0);
   return (
     <div className="space-y-4">
       <PageHeader title="Member Accounts" subtitle="Manage sign-in access for SK members, youth members, and administrators">
-        <button onClick={() => setPairOpen(true)} className="btn-primary text-sm">Create SK and youth accounts</button>
+        <button onClick={() => setRoleAccountsOpen(true)} className="btn-primary text-sm">Create Admin, SK, and Youth accounts</button>
         {role === 'youth' && <button onClick={() => navigate('youth')} className="btn-primary text-sm">Open Youth Profiling</button>}
       </PageHeader>
       <Tabs tabs={ROLES} active={role} onChange={setRole} />
       <AccountList key={`${role}-${listVersion}`} role={role} user={user} />
-      {pairOpen && <MemberPair onClose={(created) => { setPairOpen(false); if (created) setListVersion((version) => version + 1); }} />}
+      {roleAccountsOpen && <RoleAccounts onClose={(created) => { setRoleAccountsOpen(false); if (created) setListVersion((version) => version + 1); }} />}
     </div>
   );
 }
