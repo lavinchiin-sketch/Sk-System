@@ -1,0 +1,114 @@
+// All calls to the SK backend. Every list endpoint returns { data, total, page, limit, pages }.
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const FILE_BASE = API_BASE.replace(/\/api\/?$/, '');
+
+const getToken = () => localStorage.getItem('sk_token');
+const setToken = (t) => (t ? localStorage.setItem('sk_token', t) : localStorage.removeItem('sk_token'));
+const getUser = () => { const r = localStorage.getItem('sk_user'); return r ? JSON.parse(r) : null; };
+const setUser = (u) => (u ? localStorage.setItem('sk_user', JSON.stringify(u)) : localStorage.removeItem('sk_user'));
+export const fileUrl = (p) => (p ? (p.startsWith('http') ? p : `${FILE_BASE}${p}`) : null);
+
+async function request(path, { method = 'GET', body, isForm = false, auth = true } = {}) {
+  const headers = {};
+  if (!isForm) headers['Content-Type'] = 'application/json';
+  if (auth) { const t = getToken(); if (t) headers.Authorization = `Bearer ${t}`; }
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { method, headers, body: isForm ? body : body ? JSON.stringify(body) : undefined });
+  } catch {
+    throw new Error('Cannot reach the server. Check your internet connection or try again in a moment.');
+  }
+  let data; try { data = await res.json(); } catch { data = null; }
+  if (!res.ok) {
+    if (res.status === 401 && auth && getToken()) { setToken(null); setUser(null); window.location.reload(); }
+    const err = new Error((data && data.message) || `Request failed (${res.status})`);
+    err.code = data && data.code; err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+const qs = (params = {}) => {
+  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+  const s = new URLSearchParams(clean).toString();
+  return s ? `?${s}` : '';
+};
+const post = (path, body) => request(path, { method: 'POST', body });
+const patch = (path, body) => request(path, { method: 'PATCH', body });
+
+export const api = {
+  // auth
+  login: (email, password) => request('/auth/login', { method: 'POST', body: { email, password }, auth: false }),
+  updateMe: (p) => patch('/auth/me', p),
+  changePassword: (current_password, new_password) => post('/auth/change-password', { current_password, new_password }),
+  // users (admin)
+  listUsers: (p) => request(`/users${qs(p)}`),
+  createOfficial: (p) => post('/users/officials', p),
+  createAdmin: (p) => post('/users/admins', p),
+  updateUser: (id, p) => patch(`/users/${id}`, p),
+  resetPassword: (id) => post(`/users/${id}/reset-password`, {}),
+  // youth
+  listYouth: (p) => request(`/youth${qs(p)}`),
+  getYouth: (id) => request(`/youth/${id}`),
+  createYouth: (p) => post('/youth', p),
+  importYouth: (rows) => post('/youth/import', { rows }),
+  updateYouth: (id, p) => patch(`/youth/${id}`, p),
+  setYouthStatus: (id, status) => patch(`/youth/${id}/status`, { status }),
+  createYouthAccount: (id, p) => post(`/youth/${id}/create-account`, p),
+  listPuroks: () => request('/youth/puroks'),
+  // events
+  listEvents: (p) => request(`/events${qs(p)}`),
+  getEvent: (id) => request(`/events/${id}`),
+  createEvent: (p) => post('/events', p),
+  updateEvent: (id, p) => patch(`/events/${id}`, p),
+  markAttendance: (id, youth_ids) => post(`/events/${id}/attendance`, { youth_ids }),
+  removeAttendance: (id, youthId) => request(`/events/${id}/attendance/${youthId}`, { method: 'DELETE' }),
+  // budget
+  listCategories: () => request('/budget/categories'),
+  createCategory: (p) => post('/budget/categories', p),
+  updateCategory: (id, p) => patch(`/budget/categories/${id}`, p),
+  listTransactions: (p) => request(`/budget/transactions${qs(p)}`),
+  createTransaction: (fd) => request('/budget/transactions', { method: 'POST', body: fd, isForm: true }),
+  deleteTransaction: (id) => request(`/budget/transactions/${id}`, { method: 'DELETE' }),
+  // projects
+  listProjects: (p) => request(`/projects${qs(p)}`),
+  getProject: (id) => request(`/projects/${id}`),
+  createProject: (p) => post('/projects', p),
+  updateProject: (id, p) => patch(`/projects/${id}`, p),
+  // scholarships
+  listScholarships: () => request('/scholarships'),
+  createScholarship: (p) => post('/scholarships', p),
+  updateScholarship: (id, p) => patch(`/scholarships/${id}`, p),
+  applyScholarship: (id, fd) => request(`/scholarships/${id}/apply`, { method: 'POST', body: fd, isForm: true }),
+  myApplications: () => request('/scholarships/mine'),
+  listApplications: (id, p) => request(`/scholarships/${id}/applications${qs(p)}`),
+  reviewApplication: (id, status, remarks) => patch(`/scholarships/applications/${id}`, { status, remarks }),
+  // documents
+  requestDocument: (p) => post('/documents', p),
+  myRequests: () => request('/documents/mine'),
+  listRequests: (p) => request(`/documents${qs(p)}`),
+  updateRequest: (id, status, remarks) => patch(`/documents/${id}`, { status, remarks }),
+  // SK records and files
+  listRecords: (p) => request(`/records${qs(p)}`),
+  createRecord: (fd) => request('/records', { method: 'POST', body: fd, isForm: true }),
+  deleteRecord: (id) => request(`/records/${id}`, { method: 'DELETE' }),
+  // settings
+  listTerms: () => request('/terms'),
+  createTerm: (p) => post('/terms', p),
+  activateTerm: (id) => post(`/terms/${id}/activate`, {}),
+  getSettings: () => request('/settings'),
+  updateSettings: (p) => patch('/settings', p),
+  // announcements
+  listAnnouncements: (p) => request(`/announcements${qs(p)}`),
+  createAnnouncement: (p) => post('/announcements', p),
+  archiveAnnouncement: (id) => request(`/announcements/${id}`, { method: 'DELETE' }),
+  // notifications
+  listNotifications: (p) => request(`/notifications${qs(p)}`),
+  unreadCount: () => request('/notifications/unread-count'),
+  markRead: (id) => patch(`/notifications/${id}/read`),
+  markAllRead: () => patch('/notifications/read-all'),
+  // dashboards
+  adminDashboard: () => request('/dashboard/admin'),
+  reportsData: () => request('/dashboard/reports'),
+  youthDashboard: () => request('/dashboard/youth'),
+};
+export const auth = { getToken, setToken, getUser, setUser };

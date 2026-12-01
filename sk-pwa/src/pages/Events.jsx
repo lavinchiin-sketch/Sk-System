@@ -1,0 +1,125 @@
+import React, { useEffect, useState } from 'react';
+import { api } from '../api';
+import { usePagedList, peso, fmtDate } from '../hooks.js';
+import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Field, Pagination, PageHeader, Tabs } from '../components/ui.jsx';
+
+const CATS = ['Sports', 'Education', 'Health', 'Environment', 'Livelihood', 'Leadership', 'Social', 'Other'];
+
+export default function Events({ user }) {
+  const isStaff = user.role !== 'youth';
+  const [status, setStatus] = useState(isStaff ? '' : '');
+  const [upcoming, setUpcoming] = useState(isStaff ? '' : '1');
+  const [message, setMessage] = useState(''); const [form, setForm] = useState(null); const [viewId, setViewId] = useState(null);
+  const { list, setPage, error, reload } = usePagedList(api.listEvents, { status: status || undefined, upcoming: upcoming || undefined });
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Events & Activities" subtitle={isStaff ? 'Plan activities and record attendance' : 'See what the SK has planned'}>
+        {isStaff && <button onClick={() => setForm({})} className="btn-primary text-sm">+ New event</button>}
+      </PageHeader>
+      <ErrorBanner message={error} /><SuccessBanner message={message} />
+      {isStaff ? <Tabs tabs={[['', 'All'], ['planned', 'Planned'], ['ongoing', 'Ongoing'], ['completed', 'Completed'], ['cancelled', 'Cancelled']]} active={status} onChange={setStatus} />
+        : <Tabs tabs={[['1', 'Upcoming'], ['', 'All events']]} active={upcoming} onChange={setUpcoming} />}
+      {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="📅" title="No events" /> : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {list.data.map((e) => (
+            <button key={e.event_id} onClick={() => setViewId(e.event_id)} className="card p-4 text-left hover:border-accent transition">
+              <div className="flex justify-between items-start gap-2"><p className="font-medium text-slate-700">{e.title}</p><StatusBadge status={e.status} /></div>
+              <p className="text-xs text-slate-500 mt-1">{fmtDate(e.event_date)}{e.venue ? ` · ${e.venue}` : ''}</p>
+              <div className="flex justify-between text-xs text-slate-400 mt-2"><span>{e.category}</span>{isStaff && <span>{e.attendee_count} attended</span>}</div>
+            </button>
+          ))}
+        </div>
+      )}
+      {list && <Pagination page={list.page} pages={list.pages} onChange={setPage} />}
+      {form && <EventForm event={form} onClose={() => setForm(null)} onDone={() => { setForm(null); setMessage('Event saved.'); reload(); }} />}
+      {viewId && <EventDetail id={viewId} isStaff={isStaff} onClose={() => setViewId(null)} onEdit={(e) => { setViewId(null); setForm(e); }} onChanged={reload} />}
+    </div>
+  );
+}
+
+function EventForm({ event, onClose, onDone }) {
+  const editing = !!event.event_id;
+  const [terms, setTerms] = useState([]);
+  const [f, setF] = useState({ title: '', description: '', category: 'Other', venue: '', event_date: '', start_time: '', end_time: '', budget_allocated: '', term_id: '', status: 'planned',
+    ...Object.fromEntries(Object.entries(event).map(([k, v]) => [k, v ?? ''])) });
+  const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  useEffect(() => { api.listTerms().then((t) => { setTerms(t); if (!editing) { const a = t.find((x) => x.is_active); if (a) setF((p) => ({ ...p, term_id: a.term_id })); } }).catch(() => {}); }, []);
+
+  async function submit(e) {
+    e.preventDefault(); setError('');
+    if (!f.title.trim() || !f.event_date) return setError('Title and date are required.');
+    setBusy(true);
+    try { editing ? await api.updateEvent(event.event_id, f) : await api.createEvent(f); onDone(); } catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+  return (
+    <Modal open onClose={onClose} title={editing ? 'Edit Event' : 'New Event'} wide>
+      <form onSubmit={submit} className="space-y-3">
+        <Field label="Title"><input className="input" value={f.title} onChange={set('title')} /></Field>
+        <Field label="Description"><textarea rows={3} className="input" value={f.description} onChange={set('description')} /></Field>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label="Category"><select className="input" value={f.category} onChange={set('category')}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Venue"><input className="input" value={f.venue} onChange={set('venue')} /></Field>
+          <Field label="Date"><input type="date" className="input" value={String(f.event_date).slice(0, 10)} onChange={set('event_date')} /></Field>
+          <Field label="Budget (₱)"><input type="number" min="0" className="input" value={f.budget_allocated} onChange={set('budget_allocated')} /></Field>
+          <Field label="Start time"><input type="time" className="input" value={String(f.start_time).slice(0, 5)} onChange={set('start_time')} /></Field>
+          <Field label="End time"><input type="time" className="input" value={String(f.end_time).slice(0, 5)} onChange={set('end_time')} /></Field>
+          <Field label="SK term"><select className="input" value={f.term_id} onChange={set('term_id')}><option value="">—</option>{terms.map((t) => <option key={t.term_id} value={t.term_id}>{t.term_name}</option>)}</select></Field>
+          {editing && <Field label="Status"><select className="input" value={f.status} onChange={set('status')}>{['planned', 'ongoing', 'completed', 'cancelled'].map((s) => <option key={s}>{s}</option>)}</select></Field>}
+        </div>
+        {error && <p className="text-sm text-red-600">{error}</p>}
+        <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? 'Saving…' : 'Save event'}</button>
+      </form>
+    </Modal>
+  );
+}
+
+function EventDetail({ id, isStaff, onClose, onEdit, onChanged }) {
+  const [e, setE] = useState(null); const [error, setError] = useState('');
+  const [picker, setPicker] = useState(false); const [q, setQ] = useState(''); const [results, setResults] = useState([]); const [chosen, setChosen] = useState([]);
+  const load = () => api.getEvent(id).then(setE).catch((x) => setError(x.message));
+  useEffect(() => { load(); }, [id]);
+  useEffect(() => { if (!picker) return; const t = setTimeout(() => api.listYouth({ search: q || undefined, limit: 15, status: 'active' }).then((r) => setResults(r.data)).catch(() => {}), 250); return () => clearTimeout(t); }, [q, picker]);
+
+  async function mark() {
+    if (!chosen.length) return;
+    try { await api.markAttendance(id, chosen); setChosen([]); setPicker(false); load(); onChanged(); } catch (x) { setError(x.message); }
+  }
+  async function remove(yid) { try { await api.removeAttendance(id, yid); load(); onChanged(); } catch (x) { setError(x.message); } }
+  if (!e) return <Modal open onClose={onClose} title="Loading…"><Spinner /></Modal>;
+  return (
+    <Modal open onClose={onClose} title={e.title} wide>
+      <div className="space-y-4 text-sm">
+        <ErrorBanner message={error} />
+        <div className="flex items-center gap-2 flex-wrap"><StatusBadge status={e.status} /><span className="text-slate-500">{fmtDate(e.event_date)}{e.start_time ? ` · ${String(e.start_time).slice(0, 5)}` : ''}</span></div>
+        <p className="text-slate-500">{e.venue || 'Venue to be announced'} · {e.category}{isStaff ? ` · Budget ${peso(e.budget_allocated)}` : ''}</p>
+        {e.description && <p className="text-slate-600 whitespace-pre-wrap">{e.description}</p>}
+        {isStaff && (
+          <div className="border-t border-slate-100 pt-3 space-y-2">
+            <div className="flex justify-between items-center"><p className="font-medium text-slate-700">Attendance ({e.attendees.length})</p><button onClick={() => setPicker(!picker)} className="text-xs text-accent font-medium">{picker ? 'Close' : '+ Mark attendance'}</button></div>
+            {picker && (
+              <div className="border border-slate-200 rounded-lg p-3 space-y-2">
+                <input value={q} onChange={(x) => setQ(x.target.value)} placeholder="Search youth by name…" className="input" />
+                <div className="max-h-40 overflow-y-auto space-y-1">
+                  {results.map((y) => (
+                    <label key={y.youth_id} className="flex items-center gap-2 text-sm text-slate-600 py-0.5">
+                      <input type="checkbox" checked={chosen.includes(y.youth_id)} onChange={() => setChosen((c) => c.includes(y.youth_id) ? c.filter((v) => v !== y.youth_id) : [...c, y.youth_id])} />{y.full_name}<span className="text-xs text-slate-400">{y.purok_sitio}</span>
+                    </label>
+                  ))}
+                </div>
+                <button onClick={mark} disabled={!chosen.length} className="btn-primary w-full text-sm py-2">Mark {chosen.length} present</button>
+              </div>
+            )}
+            {e.attendees.length === 0 ? <p className="text-slate-400 text-xs">No attendance recorded yet.</p> : (
+              <div className="max-h-48 overflow-y-auto divide-y divide-slate-50">
+                {e.attendees.map((a) => <div key={a.attendance_id} className="flex justify-between py-1.5"><span className="text-slate-700">{a.full_name} <span className="text-xs text-slate-400">{a.purok_sitio}</span></span><button onClick={() => remove(a.youth_id)} className="text-xs text-red-500">Remove</button></div>)}
+              </div>
+            )}
+          </div>
+        )}
+        {isStaff && <button onClick={() => onEdit(e)} className="btn-secondary w-full">Edit event</button>}
+      </div>
+    </Modal>
+  );
+}

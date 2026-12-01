@@ -1,0 +1,118 @@
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+const { authenticate, authenticateLoose } = require('../middleware/auth');
+const authorize = require('../middleware/rbac');
+const { upload } = require('../middleware/upload');
+
+const auth = require('../controllers/authController');
+const users = require('../controllers/usersController');
+const youth = require('../controllers/youthController');
+const events = require('../controllers/eventsController');
+const budget = require('../controllers/budgetController');
+const programs = require('../controllers/programsController');
+const scholarships = require('../controllers/scholarshipsController');
+const documents = require('../controllers/documentsController');
+const records = require('../controllers/recordsController');
+const settings = require('../controllers/settingsController');
+const dash = require('../controllers/dashboardController');
+const notifs = require('../controllers/notificationsController');
+const announcements = require('../controllers/announcementsController');
+
+const router = express.Router();
+const admin = [authenticate, authorize('super_admin')];
+const staff = [authenticate, authorize('super_admin', 'sk_official')];
+const youthOnly = [authenticate, authorize('youth')];
+const anyone = [authenticate];
+
+// ----- Auth -----
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
+  message: { message: 'Too many sign-in attempts. Please try again in a few minutes.' } });
+router.post('/auth/login', loginLimiter, auth.login);
+router.get('/auth/me', authenticateLoose, auth.me);
+router.patch('/auth/me', authenticateLoose, auth.updateMe);
+router.post('/auth/change-password', authenticateLoose, auth.changePassword);
+
+// ----- Users (admin) -----
+router.get('/users', ...admin, users.listUsers);
+router.post('/users/officials', ...admin, users.createOfficial);
+router.post('/users/admins', ...admin, users.createAdmin);
+router.patch('/users/:id', ...admin, users.updateUser);
+router.post('/users/:id/reset-password', ...admin, users.resetPassword);
+
+// ----- Youth profiling -----
+router.get('/youth/me', ...youthOnly, youth.getMe);
+router.get('/youth/puroks', ...anyone, youth.listPuroks);
+router.post('/youth/import', ...staff, youth.importYouth);
+router.get('/youth', ...staff, youth.listYouth);
+router.post('/youth', ...staff, youth.createYouth);
+router.get('/youth/:id', ...staff, youth.getYouth);
+router.patch('/youth/:id', ...staff, youth.updateYouth);
+router.patch('/youth/:id/status', ...staff, youth.setYouthStatus);
+router.post('/youth/:id/create-account', ...staff, youth.createAccountForYouth);
+
+// ----- Events & attendance -----
+router.get('/events', ...anyone, events.listEvents);
+router.post('/events', ...staff, events.createEvent);
+router.get('/events/:id', ...anyone, events.getEvent);
+router.patch('/events/:id', ...staff, events.updateEvent);
+router.post('/events/:id/attendance', ...staff, events.markAttendance);
+router.delete('/events/:id/attendance/:youthId', ...staff, events.removeAttendance);
+
+// ----- Budget -----
+router.get('/budget/categories', ...staff, budget.listCategories);
+router.post('/budget/categories', ...admin, budget.createCategory);
+router.patch('/budget/categories/:id', ...admin, budget.updateCategory);
+router.get('/budget/transactions', ...staff, budget.listTransactions);
+router.post('/budget/transactions', ...staff, upload.single('receipt'), budget.createTransaction);
+router.delete('/budget/transactions/:id', ...admin, budget.deleteTransaction);
+
+// ----- Programs & projects -----
+router.get('/projects', ...anyone, programs.listProjects);
+router.post('/projects', ...staff, programs.createProject);
+router.get('/projects/:id', ...anyone, programs.getProject);
+router.patch('/projects/:id', ...staff, programs.updateProject);
+
+// ----- Scholarships -----
+router.get('/scholarships', ...anyone, scholarships.listScholarships);
+router.post('/scholarships', ...admin, scholarships.createScholarship);
+router.patch('/scholarships/:id', ...admin, scholarships.updateScholarship);
+router.post('/scholarships/:id/apply', ...youthOnly, upload.single('document'), scholarships.apply);
+router.get('/scholarships/mine', ...youthOnly, scholarships.myApplications);
+router.get('/scholarships/:id/applications', ...staff, scholarships.listApplications);
+router.patch('/scholarships/applications/:id', ...staff, scholarships.reviewApplication);
+
+// ----- Document requests -----
+router.post('/documents', ...youthOnly, documents.createRequest);
+router.get('/documents/mine', ...youthOnly, documents.myRequests);
+router.get('/documents', ...staff, documents.listRequests);
+router.patch('/documents/:id', ...staff, documents.updateRequest);
+
+// ----- SK records and files -----
+router.get('/records', ...staff, records.list);
+router.post('/records', ...staff, upload.single('file'), records.create);
+router.delete('/records/:id', ...admin, records.remove);
+
+// ----- Settings -----
+router.get('/terms', ...anyone, settings.listTerms);
+router.post('/terms', ...admin, settings.createTerm);
+router.post('/terms/:id/activate', ...admin, settings.activateTerm);
+router.get('/settings', ...anyone, settings.getSettings);
+router.patch('/settings', ...admin, settings.updateSettings);
+
+// ----- Announcements -----
+router.get('/announcements', ...anyone, announcements.list);
+router.post('/announcements', ...staff, announcements.create);
+router.delete('/announcements/:id', ...staff, announcements.remove);
+
+// ----- Notifications -----
+router.get('/notifications', ...anyone, notifs.list);
+router.get('/notifications/unread-count', ...anyone, notifs.unreadCount);
+router.patch('/notifications/read-all', ...anyone, notifs.markAllRead);
+router.patch('/notifications/:id/read', ...anyone, notifs.markRead);
+
+// ----- Dashboards -----
+router.get('/dashboard/admin', ...staff, dash.adminDashboard);
+router.get('/dashboard/reports', ...staff, dash.reports);
+router.get('/dashboard/youth', ...youthOnly, dash.youthDashboard);
+
+module.exports = router;

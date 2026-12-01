@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { min-height: 100%; }
+html { scroll-behavior: smooth; }
+body { -webkit-font-smoothing: antialiased; background: #F4F7FB; color: #17243a; }
+button, input, select, textarea { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid rgba(11,61,145,.24); outline-offset: 2px; }
+
+.input { @apply w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-accent disabled:bg-slate-50 disabled:text-slate-400; transition: border-color .15s, box-shadow .15s; }
+.input:focus { border-color: #0B3D91; }
+.btn-primary { @apply bg-accent hover:bg-accent-dark text-white font-semibold px-4 py-2.5 rounded-xl transition disabled:opacity-60; box-shadow: 0 4px 12px rgba(11,61,145,.14); }
+.btn-secondary { @apply bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-4 py-2.5 rounded-xl transition disabled:opacity-60; }
+.btn-danger { @apply bg-red-50 hover:bg-red-100 text-red-700 font-medium px-4 py-2.5 rounded-xl transition disabled:opacity-60; }
+.card { @apply bg-white rounded-2xl shadow-sm border border-slate-100; }
+.badge { @apply text-xs font-semibold px-2 py-1 rounded-full whitespace-nowrap; }
+
+.app-frame { background: radial-gradient(circle at 85% 0%, rgba(226,236,250,.38), transparent 27rem), #F4F7FB; }
+.app-header { background: rgba(255,255,255,.94); border-bottom: 1px solid #e7edf4; backdrop-filter: blur(14px); }
+.brand-mark { background: linear-gradient(145deg, #0b3d91, #1767b9); }
+.nav-item { min-height: 42px; transition: background-color .18s ease, color .18s ease, transform .18s ease; }
+.nav-item:hover { transform: translateX(2px); }
+.card { transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease; }
+.card:hover { box-shadow: 0 12px 28px rgba(22,45,78,.07); }
+.dashboard-welcome { animation: rise-in .42s cubic-bezier(.2,.7,.2,1) both; }
+.login-panel { animation: rise-in .45s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.avatar-circle { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; background: #e8effa; color: #0b3d91; font-size: 11px; font-weight: 800; }
+.status-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: #18a66a; box-shadow: 0 0 0 3px rgba(24,166,106,.12); }
+.section-title { @apply font-bold text-slate-800 text-sm; }
+.metric-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; font-weight: 800; }
+.dashboard-welcome { background: radial-gradient(circle at 92% 10%, rgba(89,157,232,.52), transparent 18rem), linear-gradient(115deg, #0a3476, #0b3d91 60%, #155baa); box-shadow: 0 12px 30px rgba(11,61,145,.12); }
+.welcome-action { border: 1px solid rgba(255,255,255,.24); background: rgba(255,255,255,.16); color: white; padding: 10px 14px; border-radius: 11px; font-size: 12px; font-weight: 700; transition: background .15s; }
+.welcome-action:hover { background: rgba(255,255,255,.24); }
+.welcome-action-light { background: white; color: #0b3d91; }
+.welcome-action-light:hover { background: #eef5ff; }
+
+.login-page { background: radial-gradient(circle at 12% 12%, rgba(41,112,193,.42), transparent 28rem), radial-gradient(circle at 90% 90%, rgba(206,17,38,.12), transparent 24rem), linear-gradient(135deg, #071e46, #0b3d91 62%, #0a2d67); }
+.login-layout { display: grid; grid-template-columns: 1fr; align-items: center; gap: 2.5rem; }
+.login-intro { display: none; }
+.login-panel { box-shadow: 0 24px 75px rgba(2,15,39,.22); border-color: rgba(255,255,255,.55); }
+.eyebrow { font-size: 10px; letter-spacing: .16em; font-weight: 800; }
+.demo-tag { border-radius: 99px; padding: 4px 8px; color: #155baa; background: #dcecff; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
+.demo-button { border: 1px solid #dbe7f5; background: white; color: #16417c; border-radius: 10px; padding: 9px 10px; text-align: left; font-size: 12px; font-weight: 700; transition: border-color .15s, background .15s; }
+.demo-button:hover { border-color: #8eb3df; background: #f8fbff; }
+.demo-button span { display: block; color: #8290a3; font-size: 10px; font-weight: 500; margin-top: 2px; }
+.icon-button { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; background: #f2f5f9; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+@media (min-width: 768px) {
+  .login-layout { grid-template-columns: minmax(0, 1fr) minmax(360px, 420px); gap: 3rem; }
+  .login-intro { display: block; }
+}
+
+/* Lucero coastal theme and richer, accessible interaction */
+:root { --lucero-teal: #087e83; --lucero-deep: #124a59; --lucero-mint: #dff4ec; }
+body { background: #f1f8f6; color: #17343c; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color: rgba(8,126,131,.42); }
+.app-frame { background: radial-gradient(ellipse at 100% 0%, rgba(207,237,226,.65), transparent 34rem), #f1f8f6; }
+.app-header { border-color: #dcebe8; }
+.brand-mark { background: linear-gradient(145deg, #11969a, #075d70); box-shadow: 0 8px 20px rgba(8,126,131,.24); }
+.nav-item[aria-current="page"] { background: linear-gradient(120deg,#087e83,#159c96); box-shadow: 0 7px 18px rgba(8,126,131,.2); }
+.nav-item:hover { transform: translateX(3px); }
+.card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(17,65,69,.11); }
+.dashboard-welcome, .login-page { background: radial-gradient(circle at 87% 20%, rgba(248,217,145,.34), transparent 10rem), linear-gradient(112deg,#124a59 0%,#0a777d 58%,#20a497 100%); }
+.dashboard-welcome { position: relative; isolation: isolate; overflow: hidden; box-shadow: 0 16px 40px rgba(11,104,105,.16); }
+.dashboard-welcome::after { content: ""; position: absolute; z-index: -1; width: 58%; height: 110px; right: -3%; bottom: -62px; border-radius: 50%; transform: rotate(-7deg); background: rgba(115,206,186,.48); animation: coast-drift 10s ease-in-out infinite alternate; }
+.welcome-action-light { color: #087e83; }
+.status-dot { background: #158b65; box-shadow: 0 0 0 3px rgba(21,139,101,.13); }
+.page-motion { animation: page-rise .4s cubic-bezier(.2,.7,.2,1) both; }
+.map-card { border-color: #dcebe8; }
+.map-pin { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px; background: #e2f5ee; color: #087e83; font-size: 22px; }
+.map-open { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 11px; padding: 9px 13px; background: #e5f5f0; color: #087e83; font-size: 12px; font-weight: 750; text-decoration: none; transition: transform .18s ease, background .18s ease; }
+.map-open:hover { transform: translateY(-2px); background: #d3eee5; }
+.barangay-map-frame { display: block; width: 100%; height: min(58vh, 470px); min-height: 260px; border: 0; background: #dcefeb; }
+.modal-backdrop { animation: backdrop-in .18s ease-out both; }
+.modal-panel { animation: modal-in .24s cubic-bezier(.2,.75,.25,1) both; padding-bottom: env(safe-area-inset-bottom); }
+.announcement-card { animation: page-rise .42s both; }
+.announcement-card:nth-child(2) { animation-delay: .04s; }
+.announcement-card:nth-child(3) { animation-delay: .08s; }
+.announcement-card:nth-child(4) { animation-delay: .12s; }
+button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; }
+.btn-primary:active, .btn-secondary:active, .btn-danger:active { transform: scale(.98); }
+.nav-item { min-height: 44px; }
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes page-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes coast-drift { to { transform: translateX(-14px) rotate(-4deg); } }
+@media (max-width: 640px) {
+  .barangay-map-frame { height: 55dvh; min-height: 250px; }
+  .modal-panel { max-height: 92dvh; }
+  .page-motion { animation-duration: .28s; }
+}
+@media (prefers-reduced-motion: reduce) { .dashboard-welcome::after { animation: none; } .page-motion, .announcement-card, .modal-backdrop, .modal-panel { animation: none; } }
