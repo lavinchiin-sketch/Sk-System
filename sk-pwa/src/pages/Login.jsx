@@ -1,47 +1,131 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api, auth } from '../api';
+import BarangayMap from './BarangayMap';
+import './portal.css';
+
+const PORTALS = [
+  { role: 'youth', key: 'youth', title: 'Youth Member', mark: 'KK', description: 'Join barangay activities, apply for scholarships, and request documents.' },
+  { role: 'sk_official', key: 'sk', title: 'SK Member', mark: 'SK', description: 'Maintain the youth registry, organize events, and track programs.' },
+  { role: 'super_admin', key: 'admin', title: 'Admin', mark: 'AD', description: 'Manage accounts, review records, and configure the SK workspace.' },
+];
+const currentRoute = () => window.location.hash.slice(1);
 
 export default function Login({ onLogin }) {
-  const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
-  const [error, setError] = useState(''); const [loading, setLoading] = useState(false);
+  const [route, setRoute] = useState(currentRoute);
+  useEffect(() => {
+    const onHashChange = () => setRoute(currentRoute());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+  useEffect(() => {
+    if (route === 'portals') document.getElementById('portals')?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [route]);
 
-  async function submit(e) {
-    e.preventDefault(); setError(''); setLoading(true);
+  const portal = PORTALS.find((item) => route === `sign-in/${item.key}`);
+  return (
+    <div className="public-portal">
+      <header className="portal-top">
+        <div className="portal-wrap portal-top-inner">
+          <a href="#" className="portal-brand" aria-label="SK Lucero home">
+            <span className="portal-brand-mark" aria-hidden="true">SK</span>
+            <span><strong>SK Lucero</strong><small>Bolinao, Pangasinan</small></span>
+          </a>
+          <nav aria-label="Public navigation">
+            <a href="#barangay-map" aria-current={route === 'barangay-map' ? 'page' : undefined}>Barangay map</a>
+            <a href="#portals" className="portal-top-action">Portals</a>
+          </nav>
+        </div>
+      </header>
+      {portal ? <PortalSignIn key={portal.key} portal={portal} onLogin={onLogin} />
+        : route === 'barangay-map' ? <main className="portal-wrap portal-public-map"><BarangayMap /></main>
+          : <PortalHome />}
+      <footer className="portal-footer portal-wrap">
+        <span>Sangguniang Kabataan ng Barangay Lucero</span>
+        <a href="#barangay-map">Bolinao, Pangasinan ↗</a>
+      </footer>
+    </div>
+  );
+}
+
+function PortalHome() {
+  return (
+    <main className="portal-wrap">
+      <section className="portal-hero">
+        <div>
+          <p className="portal-location">Santiago Island · Bolinao</p>
+          <h1>Serbisyong SK,<br /><span>para sa Lucero.</span></h1>
+          <p>Makilahok sa mga aktibidad, mag-request ng dokumento, o pamahalaan ang mga programa ng barangay sa SK Lucero portal.</p>
+          <a href="#barangay-map" className="portal-map-link">Tingnan ang barangay map <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+      <section id="portals" className="portal-choices" aria-labelledby="portal-title">
+        <h2 id="portal-title">Choose your portal</h2>
+        <div className="portal-grid">
+          {PORTALS.map((portal) => (
+            <a key={portal.key} href={`#sign-in/${portal.key}`} className={`portal-door portal-door-${portal.key}`}>
+              <span className="portal-door-mark" aria-hidden="true">{portal.mark}</span>
+              <h3>{portal.title}</h3>
+              <p>{portal.description}</p>
+              <span className="portal-door-action">Sign in <span aria-hidden="true">→</span></span>
+            </a>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function PortalSignIn({ portal, onLogin }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    setError('');
+    setLoading(true);
     try {
-      const data = await api.login(email.trim(), password);
-      auth.setToken(data.token); auth.setUser(data.user); onLogin(data.user);
-    } catch (err) { setError(err.message); } finally { setLoading(false); }
+      const data = await api.login(email.trim(), password, portal.role);
+      auth.setToken(data.token);
+      auth.setUser(data.user);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      onLogin(data.user);
+    } catch (err) { setError(err.message); }
+    finally { setLoading(false); }
   }
 
   return (
-    <div className="login-page coastal-surface min-h-screen flex items-center justify-center px-4 py-10 sm:px-6">
-      <div className="login-layout w-full max-w-5xl">
-        <div className="login-intro text-white">
-          <div className="flex items-center gap-3 mb-10">
-            <div className="brand-mark w-12 h-12 rounded-2xl text-white font-extrabold flex items-center justify-center text-lg shadow-lg">SK</div>
-            <div><p className="font-bold leading-tight">Sangguniang Kabataan</p><p className="text-xs text-blue-100/75 mt-1">Barangay Lucero · Bolinao, Pangasinan</p></div>
-          </div>
-          <p className="eyebrow text-blue-100/80">YOUTH. SERVICE. TRANSPARENCY.</p>
-          <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold leading-tight">Serbisyong SK,<br/>mas maayos para sa lahat.</h1>
-          <p className="mt-4 max-w-md text-sm leading-6 text-blue-100/80">Isang portal para sa youth records, programa, pondo, scholarship, events, at mga dokumento ng barangay.</p>
-          <div className="login-feature-list mt-8 hidden sm:grid grid-cols-2 gap-3 max-w-lg">
-            <div>✓ &nbsp; Youth profiling at KK records</div><div>✓ &nbsp; Budget at project tracking</div>
-            <div>✓ &nbsp; Events at attendance</div><div>✓ &nbsp; Scholarship at requests</div>
-          </div>
-        </div>
-        <div className="login-panel page-motion card p-6 sm:p-8">
-          <div className="mb-6"><h2 className="text-xl font-bold text-slate-800">Sign in</h2><p className="text-sm text-slate-500 mt-1">Mag-sign in gamit ang account na ibinigay sa iyo.</p></div>
+    <main className="portal-wrap portal-signin">
+      <a className="portal-back" href="#portals">← All portals</a>
+      <div className="portal-signin-grid">
+        <section className={`portal-signin-intro portal-door-${portal.key}`}>
+          <span aria-hidden="true" className="portal-door-mark">{portal.mark}</span>
+          <h1>{portal.title}</h1>
+          <p>{portal.description}</p>
+        </section>
+        <section className="portal-form">
+          <h2>Sign in</h2>
+          <p className="text-sm text-slate-600 mb-5">Gamitin ang email at password na ibinigay ng SK office.</p>
           <form onSubmit={submit} className="space-y-4">
-            <label className="block"><span className="text-sm font-semibold text-slate-700">Email address</span>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input mt-1.5" autoComplete="username" placeholder="name@example.com" required /></label>
-            <label className="block"><span className="text-sm font-semibold text-slate-700">Password</span>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="input mt-1.5" autoComplete="current-password" placeholder="Enter your password" required /></label>
+            <label className="block">
+              <span className="text-sm font-semibold text-slate-700">Email address</span>
+              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="input mt-1.5" autoComplete="username" required />
+            </label>
+            <div>
+              <label htmlFor="portal-password" className="text-sm font-semibold text-slate-700">Password</label>
+              <div className="relative mt-1.5">
+                <input id="portal-password" type={visible ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} className="input pr-20" autoComplete="current-password" required />
+                <button type="button" className="portal-reveal" onClick={() => setVisible(!visible)}>{visible ? 'Hide' : 'Show'}</button>
+              </div>
+            </div>
             {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
             <button type="submit" disabled={loading} className="btn-primary w-full !py-3">{loading ? 'Signing in…' : 'Sign in'}</button>
           </form>
-          <p className="mt-5 text-sm leading-5 text-slate-500">SK and youth members use the same sign-in. Contact your SK office for an account.</p>
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

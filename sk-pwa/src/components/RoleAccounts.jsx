@@ -30,13 +30,24 @@ export default function RoleAccounts({ onClose }) {
     setError('');
     try {
       const { default: writeXlsxFile } = await import('write-excel-file/browser');
+      const portalUrl = (key) => `${window.location.origin}${window.location.pathname}#sign-in/${key}`;
       const rows = [
-        ['Role', 'Name', 'Sign-in email', 'Temporary password'].map((value) => ({ value, fontWeight: 'bold', backgroundColor: '#DFF4EC' })),
-        ['Admin', administrator.full_name, accounts.administrator.email, accounts.administrator.temp_password].map((value) => ({ value, type: String })),
-        ['SK Member', official.full_name, accounts.official.email, accounts.official.temp_password].map((value) => ({ value, type: String })),
-        ['Youth Member', profile.full_name, accounts.youth.email, accounts.youth.temp_password].map((value) => ({ value, type: String })),
+        ['Admin', administrator.full_name, accounts.administrator.email, accounts.administrator.temp_password, portalUrl('admin')],
+        ['SK Member', official.full_name, accounts.official.email, accounts.official.temp_password, portalUrl('sk')],
+        ['Youth Member', profile.full_name, accounts.youth.email, accounts.youth.temp_password, portalUrl('youth')],
       ];
-      await writeXlsxFile(rows, { columns: [18, 25, 34, 25].map((width) => ({ width })), sheet: 'Member accounts' }).toFile('SK-Lucero-Member-Accounts.xlsx');
+      const header = ['Role', 'Name', 'Username (email)', 'Temporary password', 'Sign-in link']
+        .map((value) => ({ value, fontWeight: 'bold', backgroundColor: '#DFF4EC' }));
+      const columns = [18, 28, 40, 26, 65].map((width) => ({ width }));
+      await writeXlsxFile([
+        { sheet: 'Read Me', columns: [{ width: 90 }], data: [
+          ['SK Lucero member accounts'],
+          ['Open the sign-in link on your role’s tab and use the listed email and temporary password.'],
+          ['Set a new password on your first sign-in. Share only the intended account details privately.'],
+        ] },
+        { sheet: 'All Accounts', data: [header, ...rows], columns },
+        ...rows.map((row) => ({ sheet: row[0], data: [header, row], columns })),
+      ]).toFile('SK-Lucero-Member-Accounts.xlsx');
     } catch { setError('The Excel download failed. You can copy the passwords below and try again.'); }
   }
 

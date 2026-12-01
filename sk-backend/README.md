@@ -15,7 +15,7 @@ For an existing database, run `npm run db:init` again before restarting the back
 
 ## Local accounts in Excel
 
-After running `npm ci` and `npm run db:init` in this folder, run `npm run accounts:local` to create an Admin, SK Member, and Youth Member in local MySQL. Open `SK-Lucero-Accounts.xlsx` in this folder for their email usernames and temporary passwords. All three change their temporary password on first sign-in. You can pass a different output path with `npm run accounts:local -- path/to/accounts.xlsx`.
+After running `npm ci` and `npm run db:init` in this folder, run `npm run accounts:local` to create an Admin, SK Member, and Youth Member in local MySQL. Open `SK-Lucero-Accounts.xlsx` in this folder for their role-specific sign-in links, email usernames, and temporary passwords. All three change their temporary password on first sign-in. You can pass a different output path with `npm run accounts:local -- path/to/accounts.xlsx`.
 
 ## Member accounts
 

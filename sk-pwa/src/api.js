@@ -38,7 +38,7 @@ const patch = (path, body) => request(path, { method: 'PATCH', body });
 
 export const api = {
   // auth
-  login: (email, password) => request('/auth/login', { method: 'POST', body: { email, password }, auth: false }),
+  login: (email, password, role) => request('/auth/login', { method: 'POST', body: { email, password, role }, auth: false }),
   updateMe: (p) => patch('/auth/me', p),
   changePassword: (current_password, new_password) => post('/auth/change-password', { current_password, new_password }),
   // users (admin)

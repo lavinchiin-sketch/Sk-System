@@ -20,6 +20,9 @@ const login = asyncHandler(async (req, res) => {
   const u = rows[0];
   if (!u || !(await compare(password, u.password))) throw new HttpError(401, 'Incorrect email or password.');
   if (!u.is_active) throw new HttpError(403, 'This account has been deactivated.');
+  if (req.body.role !== undefined && req.body.role !== u.role) {
+    throw new HttpError(403, 'This account belongs to a different portal. Choose the role assigned by your SK office.');
+  }
 
   await pool.query('UPDATE Users SET last_login_at = NOW() WHERE user_id = ?', [u.user_id]);
   const token = jwt.sign({ user_id: u.user_id, role: u.role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '8h' });

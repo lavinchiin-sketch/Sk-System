@@ -29,16 +29,24 @@ async function main() {
       }, admin.user_id);
       const [profile] = await conn.query('INSERT INTO Youth_profile (full_name, created_by) VALUES (?, ?)', [youthName, admin.user_id]);
       const youth = await createYouthAccount(conn, profile.insertId, { email: email('youth') }, admin.user_id);
-      const sheet = [
-        ['Role', 'Account name', 'Username (email)', 'Temporary password'].map((value) => ({ value, fontWeight: 'bold', backgroundColor: '#DFF4EC' })),
-        ['Admin', adminName, admin.email, admin.temp_password],
-        ['SK Member', officialName, official.email, official.temp_password],
-        ['Youth Member', youthName, youth.email, youth.temp_password],
+      const portalUrl = (key) => `http://localhost:5173/#sign-in/${key}`;
+      const rows = [
+        ['Admin', adminName, admin.email, admin.temp_password, portalUrl('admin')],
+        ['SK Member', officialName, official.email, official.temp_password, portalUrl('sk')],
+        ['Youth Member', youthName, youth.email, youth.temp_password, portalUrl('youth')],
       ];
-      const workbook = await writeXlsxFile(sheet, {
-        sheet: 'Accounts',
-        columns: [18, 26, 40, 26].map((width) => ({ width })),
-      }).toBuffer();
+      const header = ['Role', 'Name', 'Username (email)', 'Temporary password', 'Sign-in link']
+        .map((value) => ({ value, fontWeight: 'bold', backgroundColor: '#DFF4EC' }));
+      const columns = [18, 28, 40, 26, 65].map((width) => ({ width }));
+      const workbook = await writeXlsxFile([
+        { sheet: 'Read Me', columns: [{ width: 90 }], data: [
+          ['SK Lucero local accounts'],
+          ['Start the backend and frontend, then use the sign-in link on your role’s tab.'],
+          ['Set a new password on your first sign-in. Share only the intended account details privately.'],
+        ] },
+        { sheet: 'All Accounts', data: [header, ...rows], columns },
+        ...rows.map((row) => ({ sheet: row[0], data: [header, row], columns })),
+      ]).toBuffer();
       file = await fs.open(output, 'wx', 0o600);
       await file.writeFile(workbook);
       await file.close();
