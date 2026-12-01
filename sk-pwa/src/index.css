@@ -125,3 +125,30 @@ button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; 
 .app-dark .text-accent { color: #78e5d3; }
 .app-dark .btn-primary { background-color: #0d737a; }
 .app-dark :is(.border-slate-50, .border-slate-100, .border-slate-200) { border-color: #37545a; }
+
+.lucero-map-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+.lucero-census-summary {
+  padding: .8rem 1.15rem;
+  border-radius: 1rem;
+  border: 1px solid #ffffff38;
+  background: #082c3659;
+}
+.lucero-map-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  padding: .2rem;
+  border-radius: .8rem;
+  background: #e2f1ee;
+  color: #214e51;
+}
+.lucero-map-toggle button { min-height: 38px; border-radius: .6rem; padding: 0 .75rem; font-size: .8rem; font-weight: 650; }
+.lucero-map-toggle button[aria-pressed="true"] { background: #fff; color: #075d60; box-shadow: 0 1px 3px #173e4729; }
+.app-dark .lucero-map-toggle { background: #29454a; color: #d8ebec; }
+.app-dark .lucero-map-toggle button[aria-pressed="true"] { background: #dff4ec; color: #163b40; }

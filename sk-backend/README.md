@@ -13,6 +13,10 @@ npm run dev
 
 For an existing database, run `npm run db:init` again before restarting the backend. It adds the event sign-up and SK file-sharing tables without resetting existing records.
 
+## Local accounts in Excel
+
+After running `npm ci` and `npm run db:init` in this folder, run `npm run accounts:local` to create an Admin, SK Member, and Youth Member in local MySQL. Open `SK-Lucero-Accounts.xlsx` in this folder for their email usernames and temporary passwords. All three change their temporary password on first sign-in. You can pass a different output path with `npm run accounts:local -- path/to/accounts.xlsx`.
+
 ## Member accounts
 
 - **Excel for Admin, SK, and Youth accounts** — Sign in as the existing administrator and open **Member Accounts → Create Admin, SK, and Youth accounts**. Enter the new administrator and SK member details, then select an existing youth profile without a login. Create all three, then select **Download Excel** before closing the dialog.

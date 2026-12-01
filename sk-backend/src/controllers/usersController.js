@@ -120,4 +120,4 @@ const resetPassword = asyncHandler(async (req, res) => {
   res.json({ email: u.email, temp_password: temp });
 });
 
-module.exports = { createOfficial, createMemberPair: createMemberAccounts(false), createRoleAccounts: createMemberAccounts(true), createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount };
+module.exports = { createOfficial, createMemberPair: createMemberAccounts(false), createRoleAccounts: createMemberAccounts(true), createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount, insertAdminAccount };
