@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { organization } from '../organization';
 import { api, auth } from '../api';
 import BarangayMap from './BarangayMap';
 import './portal.css';
@@ -27,9 +28,9 @@ export default function Login({ onLogin }) {
     <div className="public-portal">
       <header className="portal-top">
         <div className="portal-wrap portal-top-inner">
-          <a href="#" className="portal-brand" aria-label="SK Lucero home">
+          <a href="#" className="portal-brand" aria-label={`${organization.name} home`}>
             <span className="portal-brand-mark" aria-hidden="true">SK</span>
-            <span><strong>SK Lucero</strong><small>Bolinao, Pangasinan</small></span>
+            <span><strong>{organization.name}</strong><small>{organization.location}</small></span>
           </a>
           <nav aria-label="Public navigation">
             <a href="#barangay-map" aria-current={route === 'barangay-map' ? 'page' : undefined}>Barangay map</a>
@@ -41,8 +42,8 @@ export default function Login({ onLogin }) {
         : route === 'barangay-map' ? <main className="portal-wrap portal-public-map"><BarangayMap /></main>
           : <PortalHome />}
       <footer className="portal-footer portal-wrap">
-        <span>Sangguniang Kabataan ng Barangay Lucero</span>
-        <a href="#barangay-map">Bolinao, Pangasinan ↗</a>
+        <span>{organization.community}</span>
+        <a href="#barangay-map">{organization.location || "Location"} ↗</a>
       </footer>
     </div>
   );
@@ -53,9 +54,9 @@ function PortalHome() {
     <main className="portal-wrap">
       <section className="portal-hero">
         <div>
-          <p className="portal-location">Santiago Island · Bolinao</p>
-          <h1>Serbisyong SK,<br /><span>para sa Lucero.</span></h1>
-          <p>Makilahok sa mga aktibidad, mag-request ng dokumento, o pamahalaan ang mga programa ng barangay sa SK Lucero portal.</p>
+          <p className="portal-location">{organization.showLuceroCensus ? "Santiago Island · Bolinao" : organization.location}</p>
+          <h1>{organization.showLuceroCensus ? <>Serbisyong SK,<br /><span>para sa Lucero.</span></> : organization.name}</h1>
+          <p>Makilahok sa mga aktibidad, mag-request ng dokumento, o pamahalaan ang mga programa ng barangay sa portal ng {organization.name}.</p>
           <a href="#barangay-map" className="portal-map-link">Tingnan ang barangay map <span aria-hidden="true">↗</span></a>
         </div>
       </section>

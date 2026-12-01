@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { organization } from './organization';
 import { auth, api } from './api';
 import Login from './pages/Login.jsx';
 import ForcePasswordChange from './pages/ForcePasswordChange.jsx';
@@ -27,6 +28,11 @@ const YOUTH_PAGES = { records: Records, announcements: Announcements, location: 
 export default function App() {
   const [user, setUser] = useState(auth.getUser());
   const [view, setView] = useState('dashboard');
+  const [pageOptions, setPageOptions] = useState({});
+  function navigate(page, options = {}) {
+    setPageOptions(options);
+    setView(page);
+  }
   const [unread, setUnread] = useState(0);
   const [pending, setPending] = useState({ documents: 0, scholarships: 0 });
 
@@ -45,7 +51,7 @@ export default function App() {
     setUser(null);
   }
 
-  if (!user) return <Login onLogin={(u) => { setUser(u); setView('dashboard'); }} />;
+  if (!user) return <Login onLogin={(u) => { setUser(u); navigate('dashboard'); }} />;
   if (user.must_change_password) return <ForcePasswordChange user={user} onDone={setUser} onLogout={logout} />;
 
   const isYouth = user.role === 'youth';
@@ -77,9 +83,9 @@ export default function App() {
   const pages = isYouth ? YOUTH_PAGES : ADMIN_PAGES;
   const Page = pages[view] || pages.dashboard;
   return (
-    <AppShell navItems={NAV} active={view} onNavigate={setView} user={user} brand={{ name: 'SK System', sub: isYouth ? 'Youth Portal' : 'Admin Console' }}
+    <AppShell navItems={NAV} active={view} onNavigate={navigate} user={user} brand={{ name: organization.name, sub: isYouth ? 'Youth Portal' : 'Admin Console' }}
       onLogout={logout}>
-      <Page user={user} navigate={setView} />
+      <Page user={user} navigate={navigate} {...pageOptions} />
     </AppShell>
   );
 }

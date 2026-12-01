@@ -1,4 +1,4 @@
-const { pool } = require('../config/db');
+const { pool, withTx } = require('../config/db');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields } = require('../utils/http');
 const { notify, notifyAdmins } = require('../utils/notify');
 const { audit } = require('../utils/audit');
@@ -14,16 +14,35 @@ const createRequest = asyncHandler(async (req, res) => {
   if (!req.user.youth_id) throw new HttpError(403, 'No youth profile is linked to this account.');
   requireFields(req.body, ['document_type']);
   if (!DOC_TYPES.includes(req.body.document_type)) throw new HttpError(400, 'Invalid document type.');
-  const [r] = await pool.query('INSERT INTO Document_request (youth_id, document_type, purpose) VALUES (?, ?, ?)',
-    [req.user.youth_id, req.body.document_type, blankToNull(req.body.purpose)]);
+  const requestId = await withTx(async (conn) => {
+    const [record] = await conn.query('INSERT INTO Document_request (youth_id, document_type, purpose) VALUES (?, ?, ?)',
+      [req.user.youth_id, req.body.document_type, blankToNull(req.body.purpose)]);
+    await conn.query(
+      "INSERT INTO Document_request_history (request_id, status, recorded_at) SELECT request_id, status, requested_at FROM Document_request WHERE request_id = ?",
+      [record.insertId]);
+    return record.insertId;
+  });
   await notifyAdmins({ title: 'New document request', message: `${req.user.full_name} requested a ${req.body.document_type}.`, type: 'document', link: '/documents' });
-  res.status(201).json({ request_id: r.insertId });
+  res.status(201).json({ request_id: requestId });
 });
 
 // GET /api/documents/mine (youth)
 const myRequests = asyncHandler(async (req, res) => {
-  const [rows] = await pool.query('SELECT * FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC', [req.user.youth_id || 0]);
-  res.json(rows);
+  const youthId = req.user.youth_id || 0;
+  const [rows] = await pool.query('SELECT * FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC', [youthId]);
+  const [history] = await pool.query(
+    `SELECT h.request_id, h.status, h.recorded_at
+     FROM Document_request_history h JOIN Document_request r ON r.request_id = h.request_id
+     WHERE r.youth_id = ? ORDER BY h.history_id`, [youthId]);
+  const byRequest = new Map();
+  for (const item of history) {
+    if (!byRequest.has(item.request_id)) byRequest.set(item.request_id, []);
+    byRequest.get(item.request_id).push(item);
+  }
+  res.json(rows.map((record) => ({
+    ...record,
+    history: byRequest.get(record.request_id) || [{ status: 'pending', recorded_at: record.requested_at }],
+  })));
 });
 
 // GET /api/documents (admin)
@@ -42,12 +61,28 @@ const updateRequest = asyncHandler(async (req, res) => {
   const { status, remarks } = req.body;
   if (!['processing', 'ready', 'released', 'rejected'].includes(status)) throw new HttpError(400, 'Invalid status.');
   if (status === 'rejected' && !String(remarks || '').trim()) throw new HttpError(400, 'Explain why the request was rejected.');
-  const [[r]] = await pool.query('SELECT req.*, y.user_id FROM Document_request req JOIN Youth_profile y ON y.youth_id = req.youth_id WHERE req.request_id = ?', [req.params.id]);
-  if (!r) throw new HttpError(404, 'Request not found.');
-  const released = status === 'released';
-  await pool.query('UPDATE Document_request SET status=?, remarks=?, released_by=?, released_at=? WHERE request_id=?',
-    [status, blankToNull(remarks), released ? req.user.user_id : null, released ? new Date() : null, req.params.id]);
-  if (r.user_id) await notify(r.user_id, { title: `Document request ${status}`, message: r.document_type, type: 'document', link: '/documents' });
+  const record = await withTx(async (conn) => {
+    const [[row]] = await conn.query(
+      'SELECT req.*, y.user_id FROM Document_request req JOIN Youth_profile y ON y.youth_id = req.youth_id WHERE req.request_id = ? FOR UPDATE',
+      [req.params.id]);
+    if (!row) throw new HttpError(404, 'Request not found.');
+    const released = status === 'released';
+    const sameStatus = row.status === status;
+    await conn.query('UPDATE Document_request SET status=?, remarks=?, released_by=?, released_at=? WHERE request_id=?',
+      [status, blankToNull(remarks), released ? (sameStatus ? row.released_by : req.user.user_id) : null,
+       released ? (sameStatus ? row.released_at : new Date()) : null, row.request_id]);
+    if (!sameStatus) {
+      await conn.query(
+        `INSERT INTO Document_request_history (request_id, status, recorded_at)
+         SELECT ?, 'pending', ? WHERE NOT EXISTS (SELECT 1 FROM Document_request_history WHERE request_id = ?)`,
+        [row.request_id, row.requested_at, row.request_id]);
+      await conn.query('INSERT INTO Document_request_history (request_id, status) VALUES (?, ?)', [row.request_id, status]);
+    }
+    return row;
+  });
+  if (record.user_id && record.status !== status) {
+    await notify(record.user_id, { title: `Document request ${status}`, message: record.document_type, type: 'document', link: '/documents' });
+  }
   await audit(req.user.user_id, 'document_request.update', 'Document_request', Number(req.params.id), status);
   res.json({ message: 'Request updated.' });
 });

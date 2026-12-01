@@ -23,7 +23,10 @@ app.use('/uploads', asyncHandler(async (req, res, next) => {
   let filename;
   try { filename = path.posix.basename(decodeURIComponent(req.path)); }
   catch { throw new HttpError(400, 'Invalid file path.'); }
-  const [[record]] = await pool.query('SELECT 1 FROM Sk_record WHERE file_path = ? LIMIT 1', [`/uploads/${filename}`]);
+  const uploadPath = `/uploads/${filename}`;
+  const [[record]] = await pool.query(
+    'SELECT 1 FROM Sk_record WHERE file_path = ? UNION ALL SELECT 1 FROM Scholarship_application WHERE document_path = ? LIMIT 1',
+    [uploadPath, uploadPath]);
   if (record) throw new HttpError(404, 'File not found.');
   next();
 }), express.static(uploadDir, { maxAge: '7d' }));

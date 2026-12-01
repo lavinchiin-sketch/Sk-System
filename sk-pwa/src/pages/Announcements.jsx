@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { organization } from '../organization';
 import { api } from '../api';
 import { usePagedList, useDebounced, fmtDate } from '../hooks.js';
 import { EmptyState, ErrorBanner, Field, Modal, PageHeader, Pagination, Spinner, SuccessBanner } from '../components/ui.jsx';
@@ -20,7 +21,7 @@ export default function Announcements({ user }) {
 
   return (
     <div className="space-y-4 page-motion">
-      <PageHeader title="Announcements" subtitle="Barangay Lucero updates from the SK team">
+      <PageHeader title="Announcements" subtitle={`Updates from ${organization.name}`}>
         {isStaff && <button onClick={() => setFormOpen(true)} className="btn-primary text-sm">+ New announcement</button>}
       </PageHeader>
       <ErrorBanner message={error || listError} /><SuccessBanner message={message} />
@@ -31,7 +32,7 @@ export default function Announcements({ user }) {
             <article key={a.announcement_id} className="card announcement-card p-4 flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2"><span className="badge bg-teal-50 text-teal-700">{a.category}</span>{isStaff && <button onClick={() => archive(a.announcement_id)} className="text-xs text-red-600 hover:underline">Archive</button>}</div>
               <div><h2 className="font-bold text-slate-800 leading-snug">{a.title}</h2><p className="text-sm text-slate-600 mt-2 whitespace-pre-wrap break-words">{a.message}</p></div>
-              <div className="mt-auto pt-2 border-t border-slate-100 flex flex-wrap justify-between gap-1 text-xs text-slate-400"><span>{a.author_name || 'SK Lucero'}</span><time>{fmtDate(a.publish_at || a.created_at)}</time></div>
+              <div className="mt-auto pt-2 border-t border-slate-100 flex flex-wrap justify-between gap-1 text-xs text-slate-400"><span>{a.author_name || organization.name}</span><time>{fmtDate(a.publish_at || a.created_at)}</time></div>
             </article>
           ))}
         </div>

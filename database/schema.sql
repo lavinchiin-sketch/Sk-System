@@ -125,6 +125,21 @@ CREATE TABLE IF NOT EXISTS Event_registration (
   FOREIGN KEY (youth_id) REFERENCES Youth_profile(youth_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS Event_capacity (
+  event_id INT PRIMARY KEY,
+  capacity INT UNSIGNED NOT NULL,
+  FOREIGN KEY (event_id) REFERENCES Event(event_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS Event_waitlist (
+  waitlist_id INT AUTO_INCREMENT PRIMARY KEY,
+  event_id INT NOT NULL,
+  youth_id INT NOT NULL,
+  UNIQUE KEY uq_event_waitlist (event_id, youth_id),
+  FOREIGN KEY (event_id) REFERENCES Event(event_id) ON DELETE CASCADE,
+  FOREIGN KEY (youth_id) REFERENCES Youth_profile(youth_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- 8. BUDGET_CATEGORY — budget line items per term
 CREATE TABLE IF NOT EXISTS Budget_category (
   category_id     INT AUTO_INCREMENT PRIMARY KEY,
@@ -222,6 +237,15 @@ CREATE TABLE IF NOT EXISTS Document_request (
   INDEX idx_request_status (status),
   FOREIGN KEY (youth_id) REFERENCES Youth_profile(youth_id) ON DELETE CASCADE,
   FOREIGN KEY (released_by) REFERENCES Users(user_id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS Document_request_history (
+  history_id   INT AUTO_INCREMENT PRIMARY KEY,
+  request_id   INT NOT NULL,
+  status       ENUM('pending','processing','ready','released','rejected') NOT NULL,
+  recorded_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_document_history_request (request_id, history_id),
+  FOREIGN KEY (request_id) REFERENCES Document_request(request_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- 14. SK_RECORD — official SK resolutions, plans, minutes, and reports

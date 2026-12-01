@@ -11,7 +11,7 @@ npm run db:init
 npm run dev
 ```
 
-For an existing database, run `npm run db:init` again before restarting the backend. It adds the event sign-up and SK file-sharing tables without resetting existing records.
+For an existing database, run `npm run db:init` again before restarting the backend. It adds any missing event, waitlist, request-history, and SK file-sharing tables without resetting existing records. See [release and pilot steps](RELEASE.md) for deployment.
 
 ## Local accounts in Excel
 

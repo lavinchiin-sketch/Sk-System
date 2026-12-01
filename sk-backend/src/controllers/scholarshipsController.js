@@ -1,3 +1,5 @@
+const path = require('node:path');
+const { uploadDir } = require('../middleware/upload');
 const { pool } = require('../config/db');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields, uploadUrl } = require('../utils/http');
 const { notify, notifyAdmins } = require('../utils/notify');
@@ -72,6 +74,18 @@ const listApplications = asyncHandler(async (req, res) => {
   res.json(pageResult(rows, total, pg));
 });
 
+const downloadApplicationDocument = asyncHandler(async (req, res, next) => {
+  const [[record]] = await pool.query(
+    "SELECT document_path FROM Scholarship_application WHERE application_id=? AND (? <> 'youth' OR youth_id=?)",
+    [req.params.id, req.user.role, req.user.youth_id ?? null]);
+  if (!record?.document_path) throw new HttpError(404, 'Application document not found.');
+  const filename = path.basename(record.document_path);
+  res.set('Cache-Control', 'private, no-store');
+  res.download(path.join(uploadDir, filename), `application-${req.params.id}${path.extname(filename)}`, (err) => {
+    if (err) next(err.status === 404 ? new HttpError(404, 'Application document not found.') : err);
+  });
+});
+
 // PATCH /api/scholarships/applications/:id  { status, remarks? }
 const reviewApplication = asyncHandler(async (req, res) => {
   const { status, remarks } = req.body;
@@ -87,4 +101,4 @@ const reviewApplication = asyncHandler(async (req, res) => {
   res.json({ message: `Application ${status}.` });
 });
 
-module.exports = { listScholarships, createScholarship, updateScholarship, apply, myApplications, listApplications, reviewApplication };
+module.exports = { listScholarships, createScholarship, updateScholarship, apply, myApplications, listApplications, reviewApplication, downloadApplicationDocument };

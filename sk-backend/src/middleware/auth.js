@@ -28,6 +28,7 @@ function build(allowMustChange) {
       err.code = 'PASSWORD_CHANGE_REQUIRED';
       throw err;
     }
+    res.set('Cache-Control', 'private, no-store');
     req.user = user;
     next();
   });

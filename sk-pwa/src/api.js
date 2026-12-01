@@ -82,6 +82,7 @@ export const api = {
   createScholarship: (p) => post('/scholarships', p),
   updateScholarship: (id, p) => patch(`/scholarships/${id}`, p),
   applyScholarship: (id, fd) => request(`/scholarships/${id}/apply`, { method: 'POST', body: fd, isForm: true }),
+  downloadApplicationDocument: (id) => request(`/scholarships/applications/${id}/download`, { asBlob: true }),
   myApplications: () => request('/scholarships/mine'),
   listApplications: (id, p) => request(`/scholarships/${id}/applications${qs(p)}`),
   reviewApplication: (id, status, remarks) => patch(`/scholarships/applications/${id}`, { status, remarks }),

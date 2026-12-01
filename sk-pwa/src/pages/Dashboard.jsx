@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { organization } from '../organization';
 import { api } from '../api';
 import { LuceroSummary } from './BarangayMap';
 import { peso, fmtDate } from '../hooks.js';
@@ -9,28 +10,33 @@ export default function Dashboard({ user, navigate }) {
   useEffect(() => { api.adminDashboard().then(setD).catch((e) => setError(e.message)); }, []);
   if (error) return <ErrorBanner message={error} />;
   if (!d) return <Spinner />;
+  const isAdmin = user.role === 'super_admin';
   const used = d.budget.income ? Math.min(100, Math.round((d.budget.expense / d.budget.income) * 100)) : 0;
 
   return (
     <div className="space-y-5">
       <div className="dashboard-welcome rounded-2xl p-5 md:p-7 text-white flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <div><p className="text-xs font-bold tracking-[.14em] uppercase text-blue-100">Barangay Lucero · SK Portal</p>
+        <div><p className="text-xs font-bold tracking-[.14em] uppercase text-blue-100">{organization.community} · {isAdmin ? 'Admin' : 'SK Member'}</p>
           <h1 className="text-2xl md:text-3xl font-extrabold mt-2">Magandang araw, {user.full_name.split(' ')[0]}!</h1>
-          <p className="text-sm text-blue-100 mt-2">{d.term ? `Active term: ${d.term.term_name}` : 'Wala pang active SK term. Maaari mo itong idagdag sa Settings.'}</p>
+          <p className="text-sm text-blue-100 mt-2">{d.term ? `Active term: ${d.term.term_name}` : isAdmin ? 'Wala pang active SK term. Maaari mo itong idagdag sa Settings.' : 'Wala pang active SK term.'}</p>
         </div>
-        {user.role === 'super_admin' && <div className="flex flex-wrap gap-2">
-          <button onClick={() => navigate('youth')} className="welcome-action">View youth registry</button>
-          <button onClick={() => navigate('events')} className="welcome-action welcome-action-light">Open events</button>
-        </div>}
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => navigate(isAdmin ? 'officials' : 'youth')} className="welcome-action">{isAdmin ? 'Manage accounts' : 'Open youth registry'}</button>
+          <button onClick={() => navigate(isAdmin ? 'settings' : 'events')} className="welcome-action welcome-action-light">{isAdmin ? 'SK settings' : 'Manage events'}</button>
+        </div>
       </div>
 
-      <LuceroSummary onOpen={() => navigate('location')} />
-      <div className="grid grid-cols-2 xl:grid-cols-5 gap-3">
+      <section className="card p-4 sm:p-5" aria-label="Review queue">
+        <h2 className="section-title mb-3">Review queue</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button className="btn-secondary text-left" onClick={() => navigate('documents')}>{d.pending.documents} pending document requests →</button>
+          <button className="btn-secondary text-left" onClick={() => navigate('scholarships')}>{d.pending.scholarships} pending scholarship applications →</button>
+        </div>
+      </section>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <StatCard label="Registered Youth" value={d.youth.total} tone="blue" onClick={() => navigate('youth')} />
-        <StatCard label="SK Officials" value={d.officials} onClick={() => user.role === 'super_admin' && navigate('officials')} />
+        <StatCard label="SK Officials" value={d.officials} onClick={isAdmin ? () => navigate('officials') : undefined} />
         <StatCard label="Upcoming Events" value={d.pending.upcoming_events} tone="green" onClick={() => navigate('events')} />
-        <StatCard label="Pending Documents" value={d.pending.documents} tone="amber" onClick={() => navigate('documents')} />
-        <StatCard label="Pending Scholarships" value={d.pending.scholarships} tone="amber" onClick={() => navigate('scholarships')} />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4">
@@ -60,6 +66,7 @@ export default function Dashboard({ user, navigate }) {
         </div>
       </div>
 
+      <LuceroSummary onOpen={() => navigate('location')} />
       <div className="card p-5">
         <div className="flex items-center justify-between mb-3"><h2 className="section-title">Recent Activity</h2><span className="text-[11px] font-medium text-slate-400">Latest system updates</span></div>
         {d.activity.length === 0 ? <p className="text-sm text-slate-400">No activity yet.</p> : (

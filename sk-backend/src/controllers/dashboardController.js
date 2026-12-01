@@ -52,14 +52,25 @@ const youthDashboard = asyncHandler(async (req, res) => {
   if (!req.user.youth_id) throw new HttpError(404, 'No youth profile is linked to this account.');
   const yid = req.user.youth_id;
   const [[y]] = await pool.query('SELECT * FROM Youth_profile WHERE youth_id = ?', [yid]);
-  const [[reqs]] = await pool.query("SELECT SUM(status='pending') AS pending, SUM(status='released') AS released FROM Document_request WHERE youth_id = ?", [yid]);
+  const [[reqs]] = await pool.query("SELECT SUM(status='pending') AS pending, SUM(status='processing') AS processing, SUM(status='ready') AS ready, SUM(status='released') AS released FROM Document_request WHERE youth_id = ?", [yid]);
   const [[apps]] = await pool.query("SELECT SUM(status='pending') AS pending, SUM(status='approved') AS approved FROM Scholarship_application WHERE youth_id = ?", [yid]);
   const [[att]] = await pool.query('SELECT COUNT(*) AS total FROM Event_attendance WHERE youth_id = ?', [yid]);
-  const [upcomingEvents] = await pool.query("SELECT event_id, title, event_date, venue FROM Event WHERE event_date >= CURDATE() AND status != 'cancelled' ORDER BY event_date LIMIT 5");
+  const [upcomingEvents] = await pool.query(
+    `SELECT e.event_id, e.title, e.event_date, e.venue, r.event_id IS NOT NULL AS registered, w.event_id IS NOT NULL AS waitlisted
+     FROM Event e LEFT JOIN Event_registration r ON r.event_id = e.event_id AND r.youth_id = ?
+     LEFT JOIN Event_waitlist w ON w.event_id = e.event_id AND w.youth_id = ?
+     WHERE e.event_date >= CURDATE() AND e.status IN ('planned', 'ongoing')
+     ORDER BY e.event_date, e.event_id LIMIT 5`, [yid, yid]);
+  const [recentRequests] = await pool.query(
+    'SELECT request_id, document_type, requested_at, status FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC LIMIT 4', [yid]);
+  const [recentApplications] = await pool.query(
+    `SELECT a.application_id, s.name, a.applied_at, a.status FROM Scholarship_application a
+     JOIN Scholarship s ON s.scholarship_id = a.scholarship_id
+     WHERE a.youth_id = ? ORDER BY a.application_id DESC LIMIT 4`, [yid]);
   res.json({
-    profile: y, document_requests: { pending: n(reqs.pending), released: n(reqs.released) },
+    profile: y, document_requests: { pending: n(reqs.pending), processing: n(reqs.processing), ready: n(reqs.ready), released: n(reqs.released) },
     scholarship_applications: { pending: n(apps.pending), approved: n(apps.approved) },
-    events_attended: n(att.total), upcoming_events: upcomingEvents,
+    events_attended: n(att.total), upcoming_events: upcomingEvents, recent_requests: recentRequests, recent_applications: recentApplications,
   });
 });
 

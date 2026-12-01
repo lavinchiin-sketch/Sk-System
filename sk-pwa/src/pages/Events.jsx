@@ -5,11 +5,11 @@ import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Fi
 
 const CATS = ['Sports', 'Education', 'Health', 'Environment', 'Livelihood', 'Leadership', 'Social', 'Other'];
 
-export default function Events({ user }) {
+export default function Events({ user, eventId }) {
   const isStaff = user.role !== 'youth';
   const [status, setStatus] = useState(isStaff ? '' : '');
   const [upcoming, setUpcoming] = useState(isStaff ? '' : '1');
-  const [message, setMessage] = useState(''); const [form, setForm] = useState(null); const [viewId, setViewId] = useState(null);
+  const [message, setMessage] = useState(''); const [form, setForm] = useState(null); const [viewId, setViewId] = useState(eventId ?? null);
   const { list, setPage, error, reload } = usePagedList(api.listEvents, { status: status || undefined, upcoming: upcoming || undefined });
 
   return (
@@ -41,7 +41,7 @@ export default function Events({ user }) {
 function EventForm({ event, onClose, onDone }) {
   const editing = !!event.event_id;
   const [terms, setTerms] = useState([]);
-  const [f, setF] = useState({ title: '', description: '', category: 'Other', venue: '', event_date: '', start_time: '', end_time: '', budget_allocated: '', term_id: '', status: 'planned',
+  const [f, setF] = useState({ title: '', description: '', category: 'Other', venue: '', event_date: '', start_time: '', end_time: '', budget_allocated: '', capacity: '', term_id: '', status: 'planned',
     ...Object.fromEntries(Object.entries(event).map(([k, v]) => [k, v ?? ''])) });
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -63,6 +63,7 @@ function EventForm({ event, onClose, onDone }) {
           <Field label="Venue"><input className="input" value={f.venue} onChange={set('venue')} /></Field>
           <Field label="Date"><input type="date" className="input" value={String(f.event_date).slice(0, 10)} onChange={set('event_date')} /></Field>
           <Field label="Budget (₱)"><input type="number" min="0" className="input" value={f.budget_allocated} onChange={set('budget_allocated')} /></Field>
+          <Field label="Registration capacity" hint="Leave blank for unlimited spots."><input type="number" min="1" max="100000" step="1" className="input" value={f.capacity} onChange={set('capacity')} /></Field>
           <Field label="Start time"><input type="time" className="input" value={String(f.start_time).slice(0, 5)} onChange={set('start_time')} /></Field>
           <Field label="End time"><input type="time" className="input" value={String(f.end_time).slice(0, 5)} onChange={set('end_time')} /></Field>
           <Field label="SK term"><select className="input" value={f.term_id} onChange={set('term_id')}><option value="">—</option>{terms.map((t) => <option key={t.term_id} value={t.term_id}>{t.term_name}</option>)}</select></Field>
@@ -92,8 +93,8 @@ function EventDetail({ id, isStaff, onClose, onEdit, onChanged }) {
     setRegistrationBusy(true);
     setError('');
     try {
-      const result = await api.setEventRegistration(id, !e.registered);
-      setE((current) => ({ ...current, ...result }));
+      await api.setEventRegistration(id, !(e.registered || e.waitlisted));
+      await load();
       onChanged();
     } catch (x) { setError(x.message); }
     finally { setRegistrationBusy(false); }
@@ -109,14 +110,15 @@ function EventDetail({ id, isStaff, onClose, onEdit, onChanged }) {
         {!isStaff && (
           <div className="space-y-2">
             {e.registered && <p role="status" className="font-semibold text-accent">You’re signed up.</p>}
+            {e.waitlisted && <p role="status" className="font-semibold text-accent">You’re on the waitlist.</p>}
             {e.registration_open
-              ? <button type="button" onClick={changeRegistration} disabled={registrationBusy} className={e.registered ? 'btn-secondary' : 'btn-primary'}>{e.registered ? 'Cancel sign-up' : 'Sign up for event'}</button>
+              ? <button type="button" onClick={changeRegistration} disabled={registrationBusy} className={(e.registered || e.waitlisted) ? 'btn-secondary' : 'btn-primary'}>{e.registered ? 'Cancel sign-up' : e.waitlisted ? 'Leave waitlist' : e.capacity != null && e.registration_count >= e.capacity ? 'Join waitlist' : 'Sign up for event'}</button>
               : <p className="text-slate-500">Sign-up is closed.</p>}
           </div>
         )}
         {isStaff && (
           <details className="border-t border-slate-100 pt-3">
-            <summary className="cursor-pointer font-semibold text-slate-700">Sign-ups ({e.registrations.length})</summary>
+            <summary className="cursor-pointer font-semibold text-slate-700">Sign-ups ({e.registrations.length}{e.capacity != null ? ` / ${e.capacity}` : ''}) · Waitlist ({e.waitlist_count ?? 0})</summary>
             {e.registrations.length ? <ul className="mt-2 max-h-48 overflow-y-auto space-y-1">{e.registrations.map((r) => <li key={r.youth_id}>{r.full_name}</li>)}</ul> : <p className="mt-2 text-slate-500">Nobody has signed up yet.</p>}
           </details>
         )}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { organization } from '../organization';
 import { api } from '../api';
 import { useDebounced, usePagedList } from '../hooks';
 import { ErrorBanner, Field, Modal, Pagination } from './ui';
@@ -41,13 +42,13 @@ export default function RoleAccounts({ onClose }) {
       const columns = [18, 28, 40, 26, 65].map((width) => ({ width }));
       await writeXlsxFile([
         { sheet: 'Read Me', columns: [{ width: 90 }], data: [
-          ['SK Lucero member accounts'],
+          [`${organization.name} member accounts`],
           ['Open the sign-in link on your role’s tab and use the listed email and temporary password.'],
           ['Set a new password on your first sign-in. Share only the intended account details privately.'],
         ] },
         { sheet: 'All Accounts', data: [header, ...rows], columns },
         ...rows.map((row) => ({ sheet: row[0], data: [header, row], columns })),
-      ]).toFile('SK-Lucero-Member-Accounts.xlsx');
+      ]).toFile(`${organization.name.replace(/[^a-z0-9]+/gi, '-')}-Member-Accounts.xlsx`);
     } catch { setError('The Excel download failed. You can copy the passwords below and try again.'); }
   }
 

@@ -5,12 +5,12 @@ import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Fi
 
 const TYPES = ['Certificate of Indigency', 'Certificate of Residency', 'Good Moral Certificate', 'SK Clearance', 'Barangay ID Endorsement', 'Other'];
 
-export default function Documents({ user }) {
-  return user.role === 'youth' ? <YouthView /> : <StaffView />;
+export default function Documents({ user, startRequest }) {
+  return user.role === 'youth' ? <YouthView startRequest={startRequest} /> : <StaffView />;
 }
 
-function YouthView() {
-  const [list, setList] = useState(null); const [error, setError] = useState(''); const [message, setMessage] = useState(''); const [show, setShow] = useState(false);
+function YouthView({ startRequest }) {
+  const [list, setList] = useState(null); const [error, setError] = useState(''); const [message, setMessage] = useState(''); const [show, setShow] = useState(!!startRequest);
   const load = () => api.myRequests().then(setList).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   return (
@@ -25,6 +25,18 @@ function YouthView() {
               <p className="text-xs text-slate-400">Requested {fmtDate(r.requested_at)}{r.purpose ? ` · ${r.purpose}` : ''}</p>
               {r.status === 'ready' && <p className="text-xs text-indigo-600 mt-1">Ready for pickup at the SK office.</p>}
               {r.remarks && <p className="text-xs text-slate-500 mt-1">Note: {r.remarks}</p>}
+              {r.history?.length > 0 && (
+                <details className="mt-3 border-t border-slate-100 pt-2 text-sm">
+                  <summary className="cursor-pointer font-semibold text-accent">Status history</summary>
+                  <ol className="mt-2 space-y-2">
+                    {r.history.map((item, index) => (
+                      <li key={index} className="flex flex-wrap items-center gap-2">
+                        <StatusBadge status={item.status} /><time className="text-xs text-slate-500">{fmtDate(item.recorded_at)}</time>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
             </div>
           ))}
         </div>

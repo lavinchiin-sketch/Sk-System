@@ -83,6 +83,7 @@ router.patch('/scholarships/:id', ...admin, scholarships.updateScholarship);
 router.post('/scholarships/:id/apply', ...youthOnly, upload.single('document'), scholarships.apply);
 router.get('/scholarships/mine', ...youthOnly, scholarships.myApplications);
 router.get('/scholarships/:id/applications', ...staff, scholarships.listApplications);
+router.get('/scholarships/applications/:id/download', ...anyone, scholarships.downloadApplicationDocument);
 router.patch('/scholarships/applications/:id', ...staff, scholarships.reviewApplication);
 
 // ----- Document requests -----

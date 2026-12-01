@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { api, fileUrl } from '../api';
+import { api } from '../api';
 import { usePagedList, peso, fmtDate } from '../hooks.js';
 import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Field, Pagination, PageHeader, Tabs } from '../components/ui.jsx';
 
@@ -81,6 +81,7 @@ function ScholarshipForm({ s, onClose, onDone }) {
 }
 
 function ApplyModal({ s, onClose, onDone }) {
+  const requirements = (s.requirements || '').split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
   const [file, setFile] = useState(null); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError('');
@@ -89,7 +90,14 @@ function ApplyModal({ s, onClose, onDone }) {
   return (
     <Modal open onClose={onClose} title={`Apply: ${s.name}`}>
       <form onSubmit={submit} className="space-y-3">
-        {s.requirements && <p className="text-sm text-slate-600">Requirements: {s.requirements}</p>}
+        {requirements.length > 0 && (
+          <fieldset className="rounded-lg border border-slate-200 p-3 text-sm">
+            <legend className="px-1 font-semibold text-slate-700">Requirements checklist</legend>
+            {requirements.map((item, index) => (
+              <label key={index} className="flex items-start gap-2 py-1 text-slate-700"><input type="checkbox" className="mt-1" />{item}</label>
+            ))}
+          </fieldset>
+        )}
         <Field label="Supporting document (PDF or image)" hint="Combine your requirements into one file if needed."><input type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" onChange={(e) => setFile(e.target.files[0])} className="text-sm" /></Field>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? 'Submitting…' : 'Submit application'}</button>
@@ -101,6 +109,18 @@ function ApplyModal({ s, onClose, onDone }) {
 function ApplicationsModal({ s, onClose }) {
   const [status, setStatus] = useState('pending'); const [remarks, setRemarks] = useState({});
   const { list, setPage, error, setError, reload } = usePagedList((p) => api.listApplications(s.scholarship_id, p), { status: status || undefined });
+  async function download(application) {
+    try {
+      const file = await api.downloadApplicationDocument(application.application_id);
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      const extension = application.document_path.match(/\.[a-z0-9]+$/i)?.[0] || '';
+      link.href = url;
+      link.download = `application-${application.application_id}${extension}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) { setError(err.message); }
+  }
   async function review(a, st) {
     try { await api.reviewApplication(a.application_id, st, remarks[a.application_id]); reload(); } catch (e) { setError(e.message); }
   }
@@ -112,7 +132,7 @@ function ApplicationsModal({ s, onClose }) {
         {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="🎓" title="No applications here" /> : list.data.map((a) => (
           <div key={a.application_id} className="border border-slate-100 rounded-lg p-3 text-sm space-y-2">
             <div className="flex justify-between gap-2"><div><p className="font-medium text-slate-700">{a.full_name}</p><p className="text-xs text-slate-400">{a.purok_sitio || '—'} · {a.contact_number || '—'} · {fmtDate(a.applied_at)}</p></div><StatusBadge status={a.status} /></div>
-            {a.document_path && <a href={fileUrl(a.document_path)} target="_blank" rel="noreferrer" className="text-xs text-accent">View document →</a>}
+            {a.document_path && <button onClick={() => download(a)} className="text-xs text-accent underline">Download document</button>}
             {a.remarks && <p className="text-xs text-slate-500">Note: {a.remarks}</p>}
             {['pending', 'approved'].includes(a.status) && (
               <div className="flex flex-col sm:flex-row gap-2">

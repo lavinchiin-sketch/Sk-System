@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { organization } from '../organization';
 import { Modal } from './ui';
 
 // Web-first responsive shell: persistent sidebar on md+ screens, top bar + slide-in drawer on phones.
@@ -78,7 +79,7 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
         <header className="app-header sticky top-0 z-30">
           <div className="px-4 md:px-7 h-16 flex items-center gap-3">
             <button onClick={() => setOpen(true)} className="md:hidden icon-button text-slate-600 text-xl leading-none" aria-label="Open navigation">☰</button>
-            <div className="min-w-0 flex-1"><p className="font-bold text-slate-800 truncate">{current?.label || 'Dashboard'}</p><p className="hidden sm:block text-[11px] text-slate-400">Barangay Lucero · Bolinao, Pangasinan</p></div>
+            <div className="min-w-0 flex-1"><p className="font-bold text-slate-800 truncate">{current?.label || 'Dashboard'}</p><p className="hidden sm:block text-[11px] text-slate-400">{[organization.community, organization.location].filter(Boolean).join(' · ')}</p></div>
             <button type="button" onClick={() => setSearchOpen(true)} className="btn-secondary min-h-10 px-3" aria-keyshortcuts="Control+k Meta+k">Search pages <kbd className="hidden lg:inline ml-1 text-xs">Ctrl K</kbd></button>
             <button type="button" aria-label="Dark mode" aria-pressed={dark} onClick={toggleTheme} className="icon-button">{dark ? '☀' : '☾'}</button>
           </div>

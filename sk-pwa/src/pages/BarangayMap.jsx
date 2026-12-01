@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
+import { organization } from '../organization';
 
-const places = [
+const luceroPlaces = [
   { title: 'Lucero', detail: 'Barangay center · Santiago Island', query: '16.4046,119.9131', zoom: 15 },
   { title: 'Barangay Hall', detail: 'Local government office', query: 'Lucero Barangay Hall, Bolinao, Pangasinan', zoom: 17 },
+];
+const places = organization.showLuceroCensus ? luceroPlaces : [
+  { title: organization.community, detail: organization.location, query: organization.mapQuery || [organization.community, organization.location].filter(Boolean).join(', '), zoom: 15 },
 ];
 const psa = 'https://psa.gov.ph/classification/psgc/barangays/0105514000';
 const historical = 'https://www.philatlas.com/luzon/r01/pangasinan/bolinao/lucero.html';
@@ -10,6 +14,7 @@ const population = [[2010, 2960], [2015, 3168], [2020, 3364], [2024, 3256]];
 const format = new Intl.NumberFormat('en-PH');
 
 export function LuceroSummary({ onOpen }) {
+  if (!organization.showLuceroCensus) return <button className="btn-secondary" onClick={onOpen}>Open community map</button>;
   return (
     <section className="card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
       <div>
@@ -33,19 +38,19 @@ export default function BarangayMap() {
     <div className="space-y-5">
       <header className="coastal-surface lucero-map-hero rounded-2xl p-6 sm:p-8 text-white">
         <div>
-          <p className="text-sm text-teal-100">Santiago Island · Bolinao, Pangasinan</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold">Barangay Lucero</h1>
+          <p className="text-sm text-teal-100">{organization.showLuceroCensus ? "Santiago Island · Bolinao, Pangasinan" : organization.location}</p>
+          <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold">{organization.community}</h1>
         </div>
-        <div className="lucero-census-summary">
+        {organization.showLuceroCensus && <div className="lucero-census-summary">
           <strong className="block text-3xl font-extrabold tabular-nums">{format.format(latestCount)}</strong>
           <a href={psa} target="_blank" rel="noreferrer" className="text-sm text-teal-50 underline underline-offset-2">Residents · PSA 2024 census</a>
-        </div>
+        </div>}
       </header>
-      <div className="grid gap-4 xl:grid-cols-[1.8fr_1fr]">
+      <div className={organization.showLuceroCensus ? "grid gap-4 xl:grid-cols-[1.8fr_1fr]" : "grid gap-4"}>
         <section className="card map-card overflow-hidden">
           <div className="p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div><h2 className="font-bold text-slate-800">Explore Lucero</h2><p className="text-xs text-slate-500 mt-1">{place.detail}</p></div>
+              <div><h2 className="font-bold text-slate-800">Explore {organization.community}</h2><p className="text-xs text-slate-500 mt-1">{place.detail}</p></div>
               <a className="map-open" href={directions} target="_blank" rel="noreferrer">Get directions ↗</a>
             </div>
             <div className="flex flex-wrap justify-between gap-x-4 gap-y-3">
@@ -60,13 +65,13 @@ export default function BarangayMap() {
               </div>
             </div>
           </div>
-          <iframe className="barangay-map-frame" title={`${satellite ? 'Satellite' : 'Street'} map of ${place.title}, Lucero, Bolinao`} src={map} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+          <iframe className="barangay-map-frame" title={`${satellite ? 'Satellite' : 'Street'} map of ${place.title}${organization.location ? `, ${organization.location}` : ""}`} src={map} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
           <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <p>{place === places[0] ? 'Approximate barangay center · 16.4046° N, 119.9131° E' : 'Search result for Lucero Barangay Hall'}</p>
+            <p>{organization.showLuceroCensus && (place === places[0] ? 'Approximate barangay center · 16.4046° N, 119.9131° E' : 'Search result for Lucero Barangay Hall')}</p>
             <a href={`https://www.google.com/maps/search/?api=1&query=${query}`} target="_blank" rel="noreferrer" className="text-accent underline">Open map ↗</a>
           </div>
         </section>
-        <section className="card p-5 space-y-4">
+        {organization.showLuceroCensus && <section className="card p-5 space-y-4">
           <h2 className="font-bold text-slate-800">Population by census year</h2>
           <p className="text-xs text-slate-500">All residents counted at each census.</p>
           <ul className="space-y-3">
@@ -87,7 +92,7 @@ export default function BarangayMap() {
             <a className="text-accent underline" href={psa} target="_blank" rel="noreferrer">PSA 2024 ↗</a>
             <a className="text-accent underline" href={historical} target="_blank" rel="noreferrer">PhilAtlas historical data ↗</a>
           </div>
-        </section>
+        </section>}
       </div>
     </div>
   );

@@ -1,13 +1,16 @@
 const { pool, withTx } = require('../config/db');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields } = require('../utils/http');
 const { audit } = require('../utils/audit');
+const { notify } = require('../utils/notify');
 
 const EVENT_SELECT = `
-  SELECT e.*, t.term_name,
+  SELECT e.*, t.term_name, c.capacity,
+    (SELECT COUNT(*) FROM Event_waitlist w WHERE w.event_id=e.event_id) AS waitlist_count,
     (SELECT COUNT(*) FROM Event_attendance a WHERE a.event_id = e.event_id) AS attendee_count,
     (SELECT COUNT(*) FROM Event_registration r WHERE r.event_id = e.event_id) AS registration_count,
     (e.event_date >= CURDATE() AND e.status IN ('planned', 'ongoing')) AS registration_open
-  FROM Event e LEFT JOIN Sk_term t ON t.term_id = e.term_id`;
+  FROM Event e LEFT JOIN Sk_term t ON t.term_id = e.term_id
+  LEFT JOIN Event_capacity c ON c.event_id = e.event_id`;
 
 const listEvents = asyncHandler(async (req, res) => {
   const pg = getPage(req); const q = req.query; const where = []; const params = [];
@@ -28,7 +31,8 @@ const getEvent = asyncHandler(async (req, res) => {
   if (!e) throw new HttpError(404, 'Event not found.');
   if (req.user.role === 'youth') {
     const [[registration]] = await pool.query('SELECT 1 FROM Event_registration WHERE event_id = ? AND youth_id = ?', [e.event_id, req.user.youth_id ?? null]);
-    return res.json({ ...e, registered: !!registration });
+    const [[queued]] = await pool.query('SELECT 1 FROM Event_waitlist WHERE event_id = ? AND youth_id = ?', [e.event_id, req.user.youth_id ?? null]);
+    return res.json({ ...e, registered: !!registration, waitlisted: !!queued });
   }
   const [registrations] = await pool.query(
     `SELECT y.youth_id, y.full_name FROM Event_registration r
@@ -41,31 +45,87 @@ const getEvent = asyncHandler(async (req, res) => {
   res.json({ ...e, attendees, registrations });
 });
 
+async function openEvent(conn, id) {
+  const [[event]] = await conn.query(
+    "SELECT e.title, c.capacity, (e.event_date >= CURDATE() AND e.status IN ('planned','ongoing')) AS registration_open FROM Event e LEFT JOIN Event_capacity c ON c.event_id=e.event_id WHERE e.event_id=? FOR UPDATE", [id]);
+  return event;
+}
+
+async function registrationCount(conn, id) {
+  const [[row]] = await conn.query('SELECT COUNT(*) AS total FROM Event_registration WHERE event_id=?', [id]);
+  return Number(row.total);
+}
+
+// The event row must be locked by the caller before evaluating availability or promoting.
+async function promoteWaitlist(conn, id, event) {
+  if (!event.registration_open) return [];
+  const spaces = event.capacity == null ? null : event.capacity - await registrationCount(conn, id);
+  if (spaces !== null && spaces <= 0) return [];
+  const [rows] = await conn.query(
+    `SELECT w.youth_id,y.user_id FROM Event_waitlist w JOIN Youth_profile y ON y.youth_id=w.youth_id
+     JOIN Users u ON u.user_id=y.user_id
+     WHERE w.event_id=? AND y.status='active' AND u.is_active=TRUE ORDER BY w.waitlist_id`, [id]);
+  const selected = spaces === null ? rows : rows.slice(0, spaces);
+  for (const member of selected) {
+    await conn.query('INSERT INTO Event_registration (event_id,youth_id) VALUES (?,?)', [id, member.youth_id]);
+    await conn.query('DELETE FROM Event_waitlist WHERE event_id=? AND youth_id=?', [id, member.youth_id]);
+  }
+  return selected.map((member) => member.user_id);
+}
+
+async function notifyPromoted(users, title) {
+  await Promise.allSettled(users.map((user) => notify(user, {
+    title: 'Your event spot is confirmed', message: title, type: 'event', link: '/events',
+  })));
+}
+
 const setRegistration = asyncHandler(async (req, res) => {
   const youthId = req.user.youth_id;
   if (!youthId) throw new HttpError(403, 'This account needs a youth profile.');
   const eventId = Number(req.params.id);
-  const registered = req.method === 'POST';
-  await withTx(async (conn) => {
-    const [[event]] = await conn.query(
-      "SELECT (event_date >= CURDATE() AND status IN ('planned', 'ongoing')) AS registration_open FROM Event WHERE event_id = ? FOR UPDATE",
-      [eventId]
-    );
+  const wantsSpot = req.method === 'POST';
+  const result = await withTx(async (conn) => {
+    const event = await openEvent(conn, eventId);
     if (!event) throw new HttpError(404, 'Event not found.');
     if (!event.registration_open) throw new HttpError(409, 'Registration is closed for this event.');
-    if (registered) {
-      const [[profile]] = await conn.query('SELECT status FROM Youth_profile WHERE youth_id = ? FOR UPDATE', [youthId]);
-      if (profile?.status !== 'active') throw new HttpError(403, 'Only active youth profiles can register.');
-      await conn.query(
-        'INSERT INTO Event_registration (event_id, youth_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE registered_at = registered_at',
-        [eventId, youthId]
-      );
-    } else {
-      await conn.query('DELETE FROM Event_registration WHERE event_id = ? AND youth_id = ?', [eventId, youthId]);
+    if (!wantsSpot) {
+      await conn.query('DELETE FROM Event_waitlist WHERE event_id=? AND youth_id=?', [eventId, youthId]);
+      await conn.query('DELETE FROM Event_registration WHERE event_id=? AND youth_id=?', [eventId, youthId]);
+      return { registered: false, waitlisted: false, promoted: await promoteWaitlist(conn, eventId, event), title: event.title };
     }
+    const [[profile]] = await conn.query('SELECT status FROM Youth_profile WHERE youth_id = ? FOR UPDATE', [youthId]);
+    if (profile?.status !== 'active') throw new HttpError(403, 'Only active youth profiles can register.');
+    const promoted = await promoteWaitlist(conn, eventId, event);
+    const [[existing]] = await conn.query('SELECT 1 FROM Event_registration WHERE event_id=? AND youth_id=?', [eventId, youthId]);
+    if (existing) return { registered: true, waitlisted: false, promoted, title: event.title };
+    const full = event.capacity !== null && await registrationCount(conn, eventId) >= event.capacity;
+    if (full) {
+      await conn.query('INSERT INTO Event_waitlist (event_id,youth_id) VALUES (?,?) ON DUPLICATE KEY UPDATE waitlist_id=waitlist_id', [eventId, youthId]);
+    } else {
+      await conn.query('INSERT INTO Event_registration (event_id,youth_id) VALUES (?,?)', [eventId, youthId]);
+      await conn.query('DELETE FROM Event_waitlist WHERE event_id=? AND youth_id=?', [eventId, youthId]);
+    }
+    return { registered: !full, waitlisted: full, promoted, title: event.title };
   });
-  res.json({ registered });
+  await notifyPromoted(result.promoted, result.title);
+  res.json({ registered: result.registered, waitlisted: result.waitlisted });
 });
+
+async function saveCapacity(conn, id, value) {
+  if (value === undefined) return;
+  if (value === null || value === '') {
+    await conn.query('DELETE FROM Event_capacity WHERE event_id=?', [id]);
+    return;
+  }
+  const capacity = Number(value);
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100000) {
+    throw new HttpError(400, 'Capacity must be a whole number from 1 to 100,000.');
+  }
+  if (capacity < await registrationCount(conn, id)) throw new HttpError(409, 'Capacity cannot be lower than the number already signed up.');
+  await conn.query(
+    'INSERT INTO Event_capacity (event_id, capacity) VALUES (?,?) ON DUPLICATE KEY UPDATE capacity=?',
+    [id, capacity, capacity]);
+}
 
 function fields(b) {
   return [blankToNull(b.term_id), b.title.trim(), blankToNull(b.description), b.category || 'Other', blankToNull(b.venue),
@@ -74,20 +134,31 @@ function fields(b) {
 
 const createEvent = asyncHandler(async (req, res) => {
   requireFields(req.body, ['title', 'event_date']);
-  const [r] = await pool.query(
-    `INSERT INTO Event (term_id, title, description, category, venue, event_date, start_time, end_time, budget_allocated, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [...fields(req.body), req.user.user_id]);
-  await audit(req.user.user_id, 'event.create', 'Event', r.insertId, req.body.title);
-  res.status(201).json({ event_id: r.insertId });
+  const eventId = await withTx(async (conn) => {
+    const [row] = await conn.query(
+      `INSERT INTO Event (term_id, title, description, category, venue, event_date, start_time, end_time, budget_allocated, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [...fields(req.body), req.user.user_id]);
+    await saveCapacity(conn, row.insertId, req.body.capacity);
+    return row.insertId;
+  });
+  await audit(req.user.user_id, 'event.create', 'Event', eventId, req.body.title);
+  res.status(201).json({ event_id: eventId });
 });
 
 const updateEvent = asyncHandler(async (req, res) => {
   requireFields(req.body, ['title', 'event_date']);
-  const [r] = await pool.query(
-    `UPDATE Event SET term_id=?, title=?, description=?, category=?, venue=?, event_date=?, start_time=?, end_time=?, budget_allocated=?,
-       status = COALESCE(?, status) WHERE event_id = ?`,
-    [...fields(req.body), ['planned', 'ongoing', 'completed', 'cancelled'].includes(req.body.status) ? req.body.status : null, req.params.id]);
-  if (!r.affectedRows) throw new HttpError(404, 'Event not found.');
+  const id = Number(req.params.id);
+  const result = await withTx(async (conn) => {
+    const [row] = await conn.query(
+      `UPDATE Event SET term_id=?, title=?, description=?, category=?, venue=?, event_date=?, start_time=?, end_time=?, budget_allocated=?,
+         status = COALESCE(?, status) WHERE event_id = ?`,
+      [...fields(req.body), ['planned', 'ongoing', 'completed', 'cancelled'].includes(req.body.status) ? req.body.status : null, id]);
+    if (!row.affectedRows) throw new HttpError(404, 'Event not found.');
+    await saveCapacity(conn, id, req.body.capacity);
+    const event = await openEvent(conn, id);
+    return { title: event.title, promoted: await promoteWaitlist(conn, id, event) };
+  });
+  await notifyPromoted(result.promoted, result.title);
   await audit(req.user.user_id, 'event.update', 'Event', Number(req.params.id), req.body.title);
   res.json({ message: 'Event updated.' });
 });
