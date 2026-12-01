@@ -1,9 +1,32 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Modal } from './ui';
 
 // Web-first responsive shell: persistent sidebar on md+ screens, top bar + slide-in drawer on phones.
 export default function AppShell({ navItems, active, onNavigate, user, onLogout, brand, children }) {
   const [open, setOpen] = useState(false);
-  const go = (k) => { onNavigate(k); setOpen(false); };
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [dark, setDark] = useState(() => localStorage.getItem('sk_theme') === 'dark');
+  const items = navItems.flatMap((group) => group.items);
+  const matches = items.filter((item) => item.label.toLowerCase().includes(query.trim().toLowerCase()));
+  const closeSearch = () => { setSearchOpen(false); setQuery(''); };
+  const go = (key) => { onNavigate(key); setOpen(false); closeSearch(); };
+
+  useEffect(() => {
+    const shortcut = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
+
+  function toggleTheme() {
+    localStorage.setItem('sk_theme', dark ? 'light' : 'dark');
+    setDark(!dark);
+  }
 
   const Nav = () => (
     <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-5">
@@ -15,7 +38,7 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
               <button key={it.key} onClick={() => go(it.key)}
                 aria-current={active === it.key ? 'page' : undefined}
                 className={`nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-left transition ${active === it.key ? 'bg-accent text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}>
-                <span className="w-5 text-center text-base">{it.icon}</span>
+                <span aria-hidden="true" className="w-5 text-center text-base">{it.icon}</span>
                 <span className="flex-1">{it.label}</span>
                 {it.count > 0 && <span className={`text-xs rounded-full px-1.5 py-0.5 ${active === it.key ? 'bg-white text-accent' : 'bg-sk-red text-white'}`}>{it.count}</span>}
               </button>
@@ -40,10 +63,10 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
       <button onClick={onLogout} className="mt-3 w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-500 hover:bg-red-50 hover:text-red-700 transition">↪ &nbsp; Sign out</button>
     </div>
   );
-  const current = navItems.flatMap((g) => g.items).find((i) => i.key === active);
+  const current = items.find((i) => i.key === active);
 
   return (
-    <div className="app-frame min-h-screen flex">
+    <div className={`app-frame min-h-screen flex${dark ? ' app-dark' : ''}`}>
       <aside className="hidden md:flex md:flex-col w-64 shrink-0 border-r border-slate-200 bg-white sticky top-0 h-screen"><Brand /><Nav /><Footer /></aside>
       {open && (
         <div className="fixed inset-0 z-40 md:hidden">
@@ -56,11 +79,24 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
           <div className="px-4 md:px-7 h-16 flex items-center gap-3">
             <button onClick={() => setOpen(true)} className="md:hidden icon-button text-slate-600 text-xl leading-none" aria-label="Open navigation">☰</button>
             <div className="min-w-0 flex-1"><p className="font-bold text-slate-800 truncate">{current?.label || 'Dashboard'}</p><p className="hidden sm:block text-[11px] text-slate-400">Barangay Lucero · Bolinao, Pangasinan</p></div>
-            <span className="hidden sm:inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700"><i className="status-dot" /> SK Management Portal</span>
-            <div className="avatar-circle md:hidden">{user.full_name.split(/\s+/).map((part) => part[0]).slice(0,2).join('').toUpperCase()}</div>
+            <button type="button" onClick={() => setSearchOpen(true)} className="btn-secondary min-h-10 px-3" aria-keyshortcuts="Control+k Meta+k">Search pages <kbd className="hidden lg:inline ml-1 text-xs">Ctrl K</kbd></button>
+            <button type="button" aria-label="Dark mode" aria-pressed={dark} onClick={toggleTheme} className="icon-button">{dark ? '☀' : '☾'}</button>
           </div>
         </header>
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-7 py-6 md:py-8">{children}</main>
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-7 py-6 md:py-8"><div key={active} className="page-motion">{children}</div></main>
+        {searchOpen && (
+          <Modal open title="Search pages" onClose={closeSearch}>
+            <form onSubmit={(event) => { event.preventDefault(); if (matches.length) go(matches[0].key); }}>
+              <input autoFocus className="input" aria-label="Search available pages" placeholder="Find a page…" value={query} onChange={(event) => setQuery(event.target.value)} />
+              <ul className="mt-3 space-y-1 max-h-[45vh] overflow-auto">
+                {matches.map((item) => (
+                  <li key={item.key}><button type="button" className="btn-secondary w-full text-left" onClick={() => go(item.key)}>{item.label}</button></li>
+                ))}
+              </ul>
+              {!matches.length && <p className="mt-3 text-sm text-slate-500">No matching pages.</p>}
+            </form>
+          </Modal>
+        )}
       </div>
     </div>
   );

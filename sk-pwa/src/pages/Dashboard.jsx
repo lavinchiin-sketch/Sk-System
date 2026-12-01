@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
+import { LuceroSummary } from './BarangayMap';
 import { peso, fmtDate } from '../hooks.js';
 import { Spinner, ErrorBanner, StatCard, BarList } from '../components/ui.jsx';
 
@@ -23,6 +24,7 @@ export default function Dashboard({ user, navigate }) {
         </div>}
       </div>
 
+      <LuceroSummary onOpen={() => navigate('location')} />
       <div className="grid grid-cols-2 xl:grid-cols-5 gap-3">
         <StatCard label="Registered Youth" value={d.youth.total} tone="blue" onClick={() => navigate('youth')} />
         <StatCard label="SK Officials" value={d.officials} onClick={() => user.role === 'super_admin' && navigate('officials')} />

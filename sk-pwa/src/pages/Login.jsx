@@ -14,7 +14,7 @@ export default function Login({ onLogin }) {
   }
 
   return (
-    <div className="login-page min-h-screen flex items-center justify-center px-4 py-10 sm:px-6">
+    <div className="login-page coastal-surface min-h-screen flex items-center justify-center px-4 py-10 sm:px-6">
       <div className="login-layout w-full max-w-5xl">
         <div className="login-intro text-white">
           <div className="flex items-center gap-3 mb-10">
@@ -29,7 +29,7 @@ export default function Login({ onLogin }) {
             <div>✓ &nbsp; Events at attendance</div><div>✓ &nbsp; Scholarship at requests</div>
           </div>
         </div>
-        <div className="login-panel card p-6 sm:p-8">
+        <div className="login-panel page-motion card p-6 sm:p-8">
           <div className="mb-6"><h2 className="text-xl font-bold text-slate-800">Sign in</h2><p className="text-sm text-slate-500 mt-1">Mag-sign in gamit ang account na ibinigay sa iyo.</p></div>
           <form onSubmit={submit} className="space-y-4">
             <label className="block"><span className="text-sm font-semibold text-slate-700">Email address</span>

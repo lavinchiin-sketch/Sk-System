@@ -116,6 +116,15 @@ CREATE TABLE IF NOT EXISTS Event_attendance (
   FOREIGN KEY (youth_id) REFERENCES Youth_profile(youth_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS Event_registration (
+  event_id INT NOT NULL,
+  youth_id INT NOT NULL,
+  registered_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (event_id, youth_id),
+  FOREIGN KEY (event_id) REFERENCES Event(event_id) ON DELETE CASCADE,
+  FOREIGN KEY (youth_id) REFERENCES Youth_profile(youth_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- 8. BUDGET_CATEGORY — budget line items per term
 CREATE TABLE IF NOT EXISTS Budget_category (
   category_id     INT AUTO_INCREMENT PRIMARY KEY,
@@ -230,6 +239,11 @@ CREATE TABLE IF NOT EXISTS Sk_record (
   INDEX idx_sk_record_date (record_date),
   FOREIGN KEY (term_id) REFERENCES Sk_term(term_id) ON DELETE SET NULL,
   FOREIGN KEY (uploaded_by) REFERENCES Users(user_id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS Youth_shared_record (
+  record_id INT NOT NULL PRIMARY KEY,
+  FOREIGN KEY (record_id) REFERENCES Sk_record(record_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- 15. NOTIFICATIONS — in-app alerts

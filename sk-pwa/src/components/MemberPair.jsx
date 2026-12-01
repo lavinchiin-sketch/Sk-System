@@ -1,0 +1,92 @@
+import React, { useState } from 'react';
+import { api } from '../api';
+import { useDebounced, usePagedList } from '../hooks';
+import { ErrorBanner, Field, Modal, Pagination } from './ui';
+
+export default function MemberPair({ onClose }) {
+  const [official, setOfficial] = useState({ full_name: '', email: '' });
+  const [query, setQuery] = useState('');
+  const [profile, setProfile] = useState(null);
+  const [email, setEmail] = useState('');
+  const [accounts, setAccounts] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const search = useDebounced(query);
+  const profiles = usePagedList(api.listYouth, { search: search.trim(), has_account: '0', status: 'active', limit: 6 });
+
+  async function create(e) {
+    e.preventDefault();
+    if (!profile || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      setAccounts(await api.createMemberPair({ official, youth: { youth_id: profile.youth_id, email } }));
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+
+  async function download() {
+    setError('');
+    try {
+      const { default: writeXlsxFile } = await import('write-excel-file/browser');
+      const rows = [
+        ['Role', 'Name', 'Sign-in email', 'Temporary password'].map((value) => ({ value, fontWeight: 'bold', backgroundColor: '#DFF4EC' })),
+        ['SK Member', official.full_name, accounts.official.email, accounts.official.temp_password].map((value) => ({ value, type: String })),
+        ['Youth Member', profile.full_name, accounts.youth.email, accounts.youth.temp_password].map((value) => ({ value, type: String })),
+      ];
+      await writeXlsxFile(rows, { columns: [18, 25, 34, 25].map((width) => ({ width })), sheet: 'Member accounts' }).toFile('SK-Lucero-Member-Accounts.xlsx');
+    } catch { setError('The Excel download failed. You can copy the passwords below and try again.'); }
+  }
+
+  return (
+    <Modal open title="Create SK and youth accounts" onClose={() => { if (!busy) onClose(!!accounts); }} wide>
+      <ErrorBanner message={error} />
+      {accounts ? (
+        <div className="space-y-3">
+          <p className="text-sm text-slate-600">Both accounts are ready. Share each temporary password privately. Each member must set a new password at first sign-in.</p>
+          <dl className="grid sm:grid-cols-2 gap-3 text-sm">
+            {Object.entries(accounts).map(([kind, account]) => (
+              <div key={kind} className="card p-3 break-words">
+                <dt className="font-semibold">{kind === 'official' ? 'SK Member' : 'Youth Member'}</dt>
+                <dd>{account.email}</dd><dd className="font-mono">{account.temp_password}</dd>
+              </div>
+            ))}
+          </dl>
+          <button type="button" className="btn-primary" onClick={download}>Download Excel</button>
+        </div>
+      ) : (
+        <form onSubmit={create} className="space-y-4" autoComplete="off">
+          <fieldset className="space-y-2" disabled={busy}>
+            <legend className="font-semibold text-slate-800">SK member</legend>
+            <Field label="SK member full name"><input required className="input" value={official.full_name} onChange={(e) => setOfficial({ ...official, full_name: e.target.value })} /></Field>
+            <Field label="SK member email"><input required type="email" className="input" value={official.email} onChange={(e) => setOfficial({ ...official, email: e.target.value })} /></Field>
+          </fieldset>
+          <fieldset className="space-y-2" disabled={busy}>
+            <legend className="font-semibold text-slate-800">Youth member</legend>
+            {profile ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2 text-sm"><span>{profile.full_name}</span><button type="button" className="text-accent underline" onClick={() => setProfile(null)}>Change profile</button></div>
+                <Field label="Youth member email"><input required type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+              </>
+            ) : (
+              <>
+                <Field label="Find a youth profile without an account"><input className="input" value={query} onChange={(e) => setQuery(e.target.value)} /></Field>
+                <ErrorBanner message={profiles.error} />
+                <div className="space-y-1">
+                  {profiles.list?.data.map((y) => (
+                    <button key={y.youth_id} type="button" className="btn-secondary w-full text-left" onClick={() => { setProfile(y); setEmail(y.email || ''); }}>
+                      {y.full_name}{y.purok_sitio && ` · ${y.purok_sitio}`}
+                    </button>
+                  ))}
+                </div>
+                {profiles.list?.total === 0 && <p className="text-sm text-slate-500">Add a youth profile in Youth Profiling first.</p>}
+                {profiles.list && <Pagination page={profiles.list.page} pages={profiles.list.pages} onChange={profiles.setPage} />}
+              </>
+            )}
+          </fieldset>
+          <button type="submit" disabled={!profile || busy} className="btn-primary w-full">{busy ? 'Creating…' : 'Create both accounts'}</button>
+        </form>
+      )}
+    </Modal>
+  );
+}

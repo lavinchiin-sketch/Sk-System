@@ -68,7 +68,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .dashboard-welcome::after { content: ""; position: absolute; z-index: -1; width: 58%; height: 110px; right: -3%; bottom: -62px; border-radius: 50%; transform: rotate(-7deg); background: rgba(115,206,186,.48); animation: coast-drift 10s ease-in-out infinite alternate; }
 .welcome-action-light { color: #087e83; }
 .status-dot { background: #158b65; box-shadow: 0 0 0 3px rgba(21,139,101,.13); }
-.page-motion { animation: page-rise .4s cubic-bezier(.2,.7,.2,1) both; }
+.page-motion { animation: backdrop-in .35s ease-out; }
 .map-card { border-color: #dcebe8; }
 .map-pin { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px; background: #e2f5ee; color: #087e83; font-size: 22px; }
 .map-open { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 11px; padding: 9px 13px; background: #e5f5f0; color: #087e83; font-size: 12px; font-weight: 750; text-decoration: none; transition: transform .18s ease, background .18s ease; }
@@ -93,3 +93,35 @@ button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; 
   .page-motion { animation-duration: .28s; }
 }
 @media (prefers-reduced-motion: reduce) { .dashboard-welcome::after { animation: none; } .page-motion, .announcement-card, .modal-backdrop, .modal-panel { animation: none; } }
+
+.coastal-surface, .dashboard-welcome {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(125deg, #10394d, #075e66 65%, #087b76);
+}
+.coastal-surface::before, .dashboard-welcome::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 75% 25%, #7fe3c84d, transparent 34%),
+    repeating-radial-gradient(ellipse at 70% 110%, transparent 0 32px, #d1f9f016 33px 34px, transparent 35px 64px);
+  animation: lucero-water 16s ease-in-out infinite alternate;
+}
+.census-bar { transform-origin: left; animation: census-fill .65s ease-out both; }
+@keyframes lucero-water { to { transform: translate3d(5%, -4%, 0) rotate(6deg); } }
+@keyframes census-fill { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .coastal-surface::before, .dashboard-welcome::before, .census-bar { animation: none; }
+}
+
+.app-dark { color-scheme: dark; color: #d8ebec; background: radial-gradient(ellipse at top right, #173d42, #11282e 30rem, #102126); }
+.app-dark :is(.card, .app-header, .bg-white, .input) { background-color: #1a3338; border-color: #37545a; }
+.app-dark :is(.btn-secondary, .icon-button, .bg-slate-50, .bg-slate-100, .hover\:bg-slate-100:hover) { background-color: #29454a; color: #e0f4f3; border-color: #4b6a70; }
+.app-dark :is(.text-slate-800, .text-slate-700, .text-slate-600, .input) { color: #e1f1f0; }
+.app-dark :is(.text-slate-500, .text-slate-400, .input::placeholder) { color: #adc5c9; }
+.app-dark .text-accent { color: #78e5d3; }
+.app-dark .btn-primary { background-color: #0d737a; }
+.app-dark :is(.border-slate-50, .border-slate-100, .border-slate-200) { border-color: #37545a; }

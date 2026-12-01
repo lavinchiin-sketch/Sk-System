@@ -115,24 +115,26 @@ const setYouthStatus = asyncHandler(async (req, res) => {
   res.json({ message: 'Status updated.' });
 });
 
+async function createYouthAccount(conn, id, credentials, createdBy) {
+  const [[y]] = await conn.query('SELECT * FROM Youth_profile WHERE youth_id = ? FOR UPDATE', [id]);
+  if (!y) throw new HttpError(404, 'Youth profile not found.');
+  if (y.user_id) throw new HttpError(409, 'This youth already has a login account.');
+  const email = String(credentials.email || y.email || '').trim().toLowerCase();
+  if (!isAccountEmail(email)) throw new HttpError(400, 'Enter a valid email for this account.');
+  const [dup] = await conn.query('SELECT user_id FROM Users WHERE email = ?', [email]);
+  if (dup.length) throw new HttpError(409, `An account with ${email} already exists.`);
+  const temp = credentials.password || generatePassword();
+  const [u] = await conn.query(
+    `INSERT INTO Users (full_name, email, phone_number, password, role, must_change_password, created_by)
+     VALUES (?, ?, ?, ?, 'youth', TRUE, ?)`, [y.full_name, email, y.contact_number, await hash(temp), createdBy]);
+  await conn.query('UPDATE Youth_profile SET user_id = ?, email = ? WHERE youth_id = ?', [u.insertId, email, id]);
+  return { user_id: u.insertId, email, temp_password: temp };
+}
+
 // POST /api/youth/:id/create-account — give this youth a login (self-service access)
 const createAccountForYouth = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
-  const out = await withTx(async (conn) => {
-    const [[y]] = await conn.query('SELECT * FROM Youth_profile WHERE youth_id = ? FOR UPDATE', [id]);
-    if (!y) throw new HttpError(404, 'Youth profile not found.');
-    if (y.user_id) throw new HttpError(409, 'This youth already has a login account.');
-    const email = String(req.body.email || y.email || '').trim().toLowerCase();
-    if (!isAccountEmail(email)) throw new HttpError(400, 'Enter a valid email for this account.');
-    const [dup] = await conn.query('SELECT user_id FROM Users WHERE email = ?', [email]);
-    if (dup.length) throw new HttpError(409, `An account with ${email} already exists.`);
-    const temp = req.body.password || generatePassword();
-    const [u] = await conn.query(
-      `INSERT INTO Users (full_name, email, phone_number, password, role, must_change_password, created_by)
-       VALUES (?, ?, ?, ?, 'youth', TRUE, ?)`, [y.full_name, email, y.contact_number, await hash(temp), req.user.user_id]);
-    await conn.query('UPDATE Youth_profile SET user_id = ?, email = ? WHERE youth_id = ?', [u.insertId, email, id]);
-    return { user_id: u.insertId, email, temp_password: temp };
-  });
+  const out = await withTx((conn) => createYouthAccount(conn, id, req.body, req.user.user_id));
   await audit(req.user.user_id, 'youth.create_account', 'Youth_profile', id, out.email);
   res.status(201).json(out);
 });
@@ -142,4 +144,4 @@ const listPuroks = asyncHandler(async (req, res) => {
   res.json(rows.map((r) => r.purok_sitio));
 });
 
-module.exports = { listYouth, getYouth, getMe, createYouth, importYouth, updateYouth, setYouthStatus, createAccountForYouth, listPuroks };
+module.exports = { listYouth, getYouth, getMe, createYouth, importYouth, updateYouth, setYouthStatus, createAccountForYouth, createYouthAccount, listPuroks };

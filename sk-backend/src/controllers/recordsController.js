@@ -9,13 +9,17 @@ const TYPES = ['Resolution', 'Meeting Minutes', 'CBYDP', 'ABYIP', 'Annual Budget
 
 const list = asyncHandler(async (req, res) => {
   const pg = getPage(req); const { search, type } = req.query; const where = []; const params = [];
+  if (req.user.role === 'youth') where.push('shared.record_id IS NOT NULL');
   if (type) { where.push('r.record_type=?'); params.push(type); }
   if (search) { where.push('(r.title LIKE ? OR r.description LIKE ?)'); params.push(`%${search}%`, `%${search}%`); }
   const W = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM Sk_record r ${W}`, params);
-  const [rows] = await pool.query(`SELECT r.*,t.term_name,u.full_name AS uploaded_by_name FROM Sk_record r
-    LEFT JOIN Sk_term t ON t.term_id=r.term_id LEFT JOIN Users u ON u.user_id=r.uploaded_by
-    ${W} ORDER BY r.record_date DESC,r.record_id DESC LIMIT ? OFFSET ?`, [...params,pg.limit,pg.offset]);
+  const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM Sk_record r LEFT JOIN Youth_shared_record shared ON shared.record_id = r.record_id ${W}`, params);
+  const [rows] = await pool.query(`SELECT r.record_id,r.title,r.description,r.record_type,r.record_date,t.term_name, SUBSTRING_INDEX(r.file_path, '.', -1) AS file_extension,
+    (shared.record_id IS NOT NULL) AS shared_with_youth,
+    IF(? = 'youth', NULL, u.full_name) AS uploaded_by_name
+    FROM Sk_record r LEFT JOIN Sk_term t ON t.term_id=r.term_id LEFT JOIN Users u ON u.user_id=r.uploaded_by
+    LEFT JOIN Youth_shared_record shared ON shared.record_id=r.record_id
+    ${W} ORDER BY r.record_date DESC,r.record_id DESC LIMIT ? OFFSET ?`, [req.user.role,...params,pg.limit,pg.offset]);
   res.json(pageResult(rows,total,pg));
 });
 
@@ -29,6 +33,36 @@ const create = asyncHandler(async (req,res) => {
   res.status(201).json({record_id:r.insertId});
 });
 
+const setSharing = asyncHandler(async (req, res) => {
+  const [[record]] = await pool.query('SELECT record_id FROM Sk_record WHERE record_id = ?', [req.params.id]);
+  if (!record) throw new HttpError(404, 'Record not found.');
+  if (typeof req.body.shared !== 'boolean') throw new HttpError(400, 'Set sharing to true or false.');
+  const shared = req.body.shared;
+  if (shared) {
+    await pool.query('INSERT INTO Youth_shared_record (record_id) VALUES (?) ON DUPLICATE KEY UPDATE record_id = record_id', [record.record_id]);
+  } else {
+    await pool.query('DELETE FROM Youth_shared_record WHERE record_id = ?', [record.record_id]);
+  }
+  await audit(req.user.user_id, shared ? 'record.share' : 'record.unshare', 'Sk_record', record.record_id);
+  res.json({ shared });
+});
+
+const download = asyncHandler(async (req, res, next) => {
+  const [[record]] = await pool.query(
+    `SELECT r.title, r.file_path FROM Sk_record r
+     LEFT JOIN Youth_shared_record shared ON shared.record_id = r.record_id
+     WHERE r.record_id = ? AND (? <> 'youth' OR shared.record_id IS NOT NULL)`,
+    [req.params.id, req.user.role]
+  );
+  if (!record) throw new HttpError(404, 'Record not found.');
+  const filename = path.basename(record.file_path);
+  const title = record.title.replace(/[\x00-\x1f\x7f/\\]/g, ' ');
+  res.set('Cache-Control', 'private, no-store');
+  res.download(path.join(uploadDir, filename), title + path.extname(filename), (err) => {
+    if (err) next(err.status === 404 ? new HttpError(404, 'The record file is missing.') : err);
+  });
+});
+
 const remove = asyncHandler(async (req,res) => {
   const [[record]] = await pool.query('SELECT * FROM Sk_record WHERE record_id=?',[req.params.id]);
   if (!record) throw new HttpError(404,'Record not found.');
@@ -39,4 +73,4 @@ const remove = asyncHandler(async (req,res) => {
   res.json({message:'Record removed.'});
 });
 
-module.exports = { list, create, remove, TYPES };
+module.exports = { list, create, remove, setSharing, download, TYPES };

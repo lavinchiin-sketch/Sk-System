@@ -8,7 +8,7 @@ const getUser = () => { const r = localStorage.getItem('sk_user'); return r ? JS
 const setUser = (u) => (u ? localStorage.setItem('sk_user', JSON.stringify(u)) : localStorage.removeItem('sk_user'));
 export const fileUrl = (p) => (p ? (p.startsWith('http') ? p : `${FILE_BASE}${p}`) : null);
 
-async function request(path, { method = 'GET', body, isForm = false, auth = true } = {}) {
+async function request(path, { method = 'GET', body, isForm = false, auth = true, asBlob = false } = {}) {
   const headers = {};
   if (!isForm) headers['Content-Type'] = 'application/json';
   if (auth) { const t = getToken(); if (t) headers.Authorization = `Bearer ${t}`; }
@@ -18,6 +18,7 @@ async function request(path, { method = 'GET', body, isForm = false, auth = true
   } catch {
     throw new Error('Cannot reach the server. Check your internet connection or try again in a moment.');
   }
+  if (asBlob && res.ok) return res.blob();
   let data; try { data = await res.json(); } catch { data = null; }
   if (!res.ok) {
     if (res.status === 401 && auth && getToken()) { setToken(null); setUser(null); window.location.reload(); }
@@ -42,6 +43,7 @@ export const api = {
   changePassword: (current_password, new_password) => post('/auth/change-password', { current_password, new_password }),
   // users (admin)
   listUsers: (p) => request(`/users${qs(p)}`),
+  createMemberPair: (p) => post('/users/member-pair', p),
   createOfficial: (p) => post('/users/officials', p),
   createAdmin: (p) => post('/users/admins', p),
   updateUser: (id, p) => patch(`/users/${id}`, p),
@@ -60,6 +62,7 @@ export const api = {
   getEvent: (id) => request(`/events/${id}`),
   createEvent: (p) => post('/events', p),
   updateEvent: (id, p) => patch(`/events/${id}`, p),
+  setEventRegistration: (id, register) => request(`/events/${id}/registration`, { method: register ? 'POST' : 'DELETE' }),
   markAttendance: (id, youth_ids) => post(`/events/${id}/attendance`, { youth_ids }),
   removeAttendance: (id, youthId) => request(`/events/${id}/attendance/${youthId}`, { method: 'DELETE' }),
   // budget
@@ -88,6 +91,8 @@ export const api = {
   listRequests: (p) => request(`/documents${qs(p)}`),
   updateRequest: (id, status, remarks) => patch(`/documents/${id}`, { status, remarks }),
   // SK records and files
+  downloadRecord: (id) => request(`/records/${id}/download`, { asBlob: true }),
+  setRecordSharing: (id, shared) => patch(`/records/${id}/sharing`, { shared }),
   listRecords: (p) => request(`/records${qs(p)}`),
   createRecord: (fd) => request('/records', { method: 'POST', body: fd, isForm: true }),
   deleteRecord: (id) => request(`/records/${id}`, { method: 'DELETE' }),

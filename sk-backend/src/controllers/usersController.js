@@ -3,6 +3,7 @@ const { pool, withTx } = require('../config/db');
 const { hash, generatePassword } = require('../utils/password');
 const { HttpError, asyncHandler, getPage, pageResult, isAccountEmail, DEMO_EMAIL_SUFFIX, blankToNull, requireFields } = require('../utils/http');
 const { audit } = require('../utils/audit');
+const { createYouthAccount } = require('./youthController');
 
 async function createOfficialAccount(conn, { full_name, email, phone_number, term_id, position, committee, purok_sitio, password }, createdBy) {
   const em = String(email).trim().toLowerCase();
@@ -24,6 +25,23 @@ const createOfficial = asyncHandler(async (req, res) => {
   const out = await withTx((conn) => createOfficialAccount(conn, req.body, req.user.user_id));
   await audit(req.user.user_id, 'official.create', 'Sk_official', out.official_id, req.body.email);
   res.status(201).json(out);
+});
+
+const createMemberPair = asyncHandler(async (req, res) => {
+  const { official, youth } = req.body;
+  requireFields(official || {}, ['full_name', 'email']);
+  requireFields(youth || {}, ['youth_id', 'email']);
+  const admin = req.user.user_id;
+  const accounts = await withTx(async (conn) => {
+    const staffAccount = await createOfficialAccount(conn, {
+      full_name: official.full_name, email: official.email, position: 'SK Member',
+    }, admin);
+    const youthAccount = await createYouthAccount(conn, youth.youth_id, { email: youth.email }, admin);
+    return { official: staffAccount, youth: youthAccount };
+  });
+  await audit(admin, 'official.create', 'Sk_official', accounts.official.official_id, accounts.official.email);
+  await audit(admin, 'youth.create_account', 'Youth_profile', youth.youth_id, accounts.youth.email);
+  res.set('Cache-Control', 'no-store').status(201).json(accounts);
 });
 
 const createAdmin = asyncHandler(async (req, res) => {
@@ -89,4 +107,4 @@ const resetPassword = asyncHandler(async (req, res) => {
   res.json({ email: u.email, temp_password: temp });
 });
 
-module.exports = { createOfficial, createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount };
+module.exports = { createOfficial, createMemberPair, createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount };

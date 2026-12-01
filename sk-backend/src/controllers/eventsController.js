@@ -1,10 +1,12 @@
-const { pool } = require('../config/db');
+const { pool, withTx } = require('../config/db');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields } = require('../utils/http');
 const { audit } = require('../utils/audit');
 
 const EVENT_SELECT = `
   SELECT e.*, t.term_name,
-    (SELECT COUNT(*) FROM Event_attendance a WHERE a.event_id = e.event_id) AS attendee_count
+    (SELECT COUNT(*) FROM Event_attendance a WHERE a.event_id = e.event_id) AS attendee_count,
+    (SELECT COUNT(*) FROM Event_registration r WHERE r.event_id = e.event_id) AS registration_count,
+    (e.event_date >= CURDATE() AND e.status IN ('planned', 'ongoing')) AS registration_open
   FROM Event e LEFT JOIN Sk_term t ON t.term_id = e.term_id`;
 
 const listEvents = asyncHandler(async (req, res) => {
@@ -24,10 +26,45 @@ const listEvents = asyncHandler(async (req, res) => {
 const getEvent = asyncHandler(async (req, res) => {
   const [[e]] = await pool.query(`${EVENT_SELECT} WHERE e.event_id = ?`, [req.params.id]);
   if (!e) throw new HttpError(404, 'Event not found.');
+  if (req.user.role === 'youth') {
+    const [[registration]] = await pool.query('SELECT 1 FROM Event_registration WHERE event_id = ? AND youth_id = ?', [e.event_id, req.user.youth_id ?? null]);
+    return res.json({ ...e, registered: !!registration });
+  }
+  const [registrations] = await pool.query(
+    `SELECT y.youth_id, y.full_name FROM Event_registration r
+     JOIN Youth_profile y ON y.youth_id = r.youth_id WHERE r.event_id = ? ORDER BY y.full_name, y.youth_id`,
+    [e.event_id]
+  );
   const [attendees] = await pool.query(
     `SELECT a.attendance_id, a.attended_at, y.youth_id, y.full_name, y.purok_sitio
      FROM Event_attendance a JOIN Youth_profile y ON y.youth_id = a.youth_id WHERE a.event_id = ? ORDER BY y.full_name`, [e.event_id]);
-  res.json({ ...e, attendees });
+  res.json({ ...e, attendees, registrations });
+});
+
+const setRegistration = asyncHandler(async (req, res) => {
+  const youthId = req.user.youth_id;
+  if (!youthId) throw new HttpError(403, 'This account needs a youth profile.');
+  const eventId = Number(req.params.id);
+  const registered = req.method === 'POST';
+  await withTx(async (conn) => {
+    const [[event]] = await conn.query(
+      "SELECT (event_date >= CURDATE() AND status IN ('planned', 'ongoing')) AS registration_open FROM Event WHERE event_id = ? FOR UPDATE",
+      [eventId]
+    );
+    if (!event) throw new HttpError(404, 'Event not found.');
+    if (!event.registration_open) throw new HttpError(409, 'Registration is closed for this event.');
+    if (registered) {
+      const [[profile]] = await conn.query('SELECT status FROM Youth_profile WHERE youth_id = ? FOR UPDATE', [youthId]);
+      if (profile?.status !== 'active') throw new HttpError(403, 'Only active youth profiles can register.');
+      await conn.query(
+        'INSERT INTO Event_registration (event_id, youth_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE registered_at = registered_at',
+        [eventId, youthId]
+      );
+    } else {
+      await conn.query('DELETE FROM Event_registration WHERE event_id = ? AND youth_id = ?', [eventId, youthId]);
+    }
+  });
+  res.json({ registered });
 });
 
 function fields(b) {
@@ -72,4 +109,4 @@ const removeAttendance = asyncHandler(async (req, res) => {
   res.json({ message: 'Removed.' });
 });
 
-module.exports = { listEvents, getEvent, createEvent, updateEvent, markAttendance, removeAttendance };
+module.exports = { listEvents, getEvent, setRegistration, createEvent, updateEvent, markAttendance, removeAttendance };

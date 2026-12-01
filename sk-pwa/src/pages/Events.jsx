@@ -14,7 +14,7 @@ export default function Events({ user }) {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Events & Activities" subtitle={isStaff ? 'Plan activities and record attendance' : 'See what the SK has planned'}>
+      <PageHeader title="Events & Activities" subtitle={isStaff ? 'Plan activities, review sign-ups, and record attendance' : 'Explore and sign up for SK activities'}>
         {isStaff && <button onClick={() => setForm({})} className="btn-primary text-sm">+ New event</button>}
       </PageHeader>
       <ErrorBanner message={error} /><SuccessBanner message={message} />
@@ -26,7 +26,7 @@ export default function Events({ user }) {
             <button key={e.event_id} onClick={() => setViewId(e.event_id)} className="card p-4 text-left hover:border-accent transition">
               <div className="flex justify-between items-start gap-2"><p className="font-medium text-slate-700">{e.title}</p><StatusBadge status={e.status} /></div>
               <p className="text-xs text-slate-500 mt-1">{fmtDate(e.event_date)}{e.venue ? ` · ${e.venue}` : ''}</p>
-              <div className="flex justify-between text-xs text-slate-400 mt-2"><span>{e.category}</span>{isStaff && <span>{e.attendee_count} attended</span>}</div>
+              <div className="flex justify-between text-xs text-slate-400 mt-2"><span>{e.category}</span>{isStaff && <span>{e.registration_count} signed up · {e.attendee_count} attended</span>}</div>
             </button>
           ))}
         </div>
@@ -77,6 +77,7 @@ function EventForm({ event, onClose, onDone }) {
 
 function EventDetail({ id, isStaff, onClose, onEdit, onChanged }) {
   const [e, setE] = useState(null); const [error, setError] = useState('');
+  const [registrationBusy, setRegistrationBusy] = useState(false);
   const [picker, setPicker] = useState(false); const [q, setQ] = useState(''); const [results, setResults] = useState([]); const [chosen, setChosen] = useState([]);
   const load = () => api.getEvent(id).then(setE).catch((x) => setError(x.message));
   useEffect(() => { load(); }, [id]);
@@ -87,6 +88,16 @@ function EventDetail({ id, isStaff, onClose, onEdit, onChanged }) {
     try { await api.markAttendance(id, chosen); setChosen([]); setPicker(false); load(); onChanged(); } catch (x) { setError(x.message); }
   }
   async function remove(yid) { try { await api.removeAttendance(id, yid); load(); onChanged(); } catch (x) { setError(x.message); } }
+  async function changeRegistration() {
+    setRegistrationBusy(true);
+    setError('');
+    try {
+      const result = await api.setEventRegistration(id, !e.registered);
+      setE((current) => ({ ...current, ...result }));
+      onChanged();
+    } catch (x) { setError(x.message); }
+    finally { setRegistrationBusy(false); }
+  }
   if (!e) return <Modal open onClose={onClose} title="Loading…"><Spinner /></Modal>;
   return (
     <Modal open onClose={onClose} title={e.title} wide>
@@ -95,6 +106,20 @@ function EventDetail({ id, isStaff, onClose, onEdit, onChanged }) {
         <div className="flex items-center gap-2 flex-wrap"><StatusBadge status={e.status} /><span className="text-slate-500">{fmtDate(e.event_date)}{e.start_time ? ` · ${String(e.start_time).slice(0, 5)}` : ''}</span></div>
         <p className="text-slate-500">{e.venue || 'Venue to be announced'} · {e.category}{isStaff ? ` · Budget ${peso(e.budget_allocated)}` : ''}</p>
         {e.description && <p className="text-slate-600 whitespace-pre-wrap">{e.description}</p>}
+        {!isStaff && (
+          <div className="space-y-2">
+            {e.registered && <p role="status" className="font-semibold text-accent">You’re signed up.</p>}
+            {e.registration_open
+              ? <button type="button" onClick={changeRegistration} disabled={registrationBusy} className={e.registered ? 'btn-secondary' : 'btn-primary'}>{e.registered ? 'Cancel sign-up' : 'Sign up for event'}</button>
+              : <p className="text-slate-500">Sign-up is closed.</p>}
+          </div>
+        )}
+        {isStaff && (
+          <details className="border-t border-slate-100 pt-3">
+            <summary className="cursor-pointer font-semibold text-slate-700">Sign-ups ({e.registrations.length})</summary>
+            {e.registrations.length ? <ul className="mt-2 max-h-48 overflow-y-auto space-y-1">{e.registrations.map((r) => <li key={r.youth_id}>{r.full_name}</li>)}</ul> : <p className="mt-2 text-slate-500">Nobody has signed up yet.</p>}
+          </details>
+        )}
         {isStaff && (
           <div className="border-t border-slate-100 pt-3 space-y-2">
             <div className="flex justify-between items-center"><p className="font-medium text-slate-700">Attendance ({e.attendees.length})</p><button onClick={() => setPicker(!picker)} className="text-xs text-accent font-medium">{picker ? 'Close' : '+ Mark attendance'}</button></div>

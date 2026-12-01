@@ -1,5 +1,8 @@
 require('dotenv').config();
 const express = require('express');
+const path = require('node:path');
+const { pool } = require('./config/db');
+const { asyncHandler, HttpError } = require('./utils/http');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
@@ -16,7 +19,14 @@ app.use(morgan(process.env.NODE_ENV === 'production' ? 'tiny' : 'dev'));
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-app.use('/uploads', express.static(uploadDir, { maxAge: '7d' }));
+app.use('/uploads', asyncHandler(async (req, res, next) => {
+  let filename;
+  try { filename = path.posix.basename(decodeURIComponent(req.path)); }
+  catch { throw new HttpError(400, 'Invalid file path.'); }
+  const [[record]] = await pool.query('SELECT 1 FROM Sk_record WHERE file_path = ? LIMIT 1', [`/uploads/${filename}`]);
+  if (record) throw new HttpError(404, 'File not found.');
+  next();
+}), express.static(uploadDir, { maxAge: '7d' }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'SK Management System API', version: '1.0.0', time: new Date() }));
 app.use('/api', routes);
 

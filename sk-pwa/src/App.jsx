@@ -22,7 +22,7 @@ import Announcements from './pages/Announcements.jsx';
 
 const ADMIN_PAGES = { announcements: Announcements, location: BarangayMap, dashboard: Dashboard, youth: YouthProfiling, officials: Officials, events: Events, budget: Budget, projects: Projects,
   scholarships: Scholarships, documents: Documents, records: Records, reports: Reports, settings: Settings, notifications: Notifications, profile: Profile };
-const YOUTH_PAGES = { announcements: Announcements, location: BarangayMap, dashboard: YouthHome, events: Events, scholarships: Scholarships, documents: Documents, notifications: Notifications, profile: Profile };
+const YOUTH_PAGES = { records: Records, announcements: Announcements, location: BarangayMap, dashboard: YouthHome, events: Events, scholarships: Scholarships, documents: Documents, notifications: Notifications, profile: Profile };
 
 export default function App() {
   const [user, setUser] = useState(auth.getUser());
@@ -53,7 +53,7 @@ export default function App() {
   const NAV = isYouth ? [
     { section: 'Menu', items: [
       { key: 'dashboard', label: 'Home', icon: '⌂' }, { key: 'events', label: 'Events', icon: '📅' }, { key: 'location', label: 'Barangay Map', icon: '⌖' }, { key: 'announcements', label: 'Announcements', icon: '📢' },
-      { key: 'scholarships', label: 'Scholarships', icon: '🎓' }, { key: 'documents', label: 'Document Requests', icon: '📄' },
+      { key: 'scholarships', label: 'Scholarships', icon: '🎓' }, { key: 'documents', label: 'Document Requests', icon: '📄' }, { key: 'records', label: 'SK Files', icon: '🗂' },
     ] },
     { section: 'Account', items: [{ key: 'notifications', label: 'Notifications', icon: '🔔', count: unread }, { key: 'profile', label: 'Profile', icon: '⚙' }] },
   ] : [

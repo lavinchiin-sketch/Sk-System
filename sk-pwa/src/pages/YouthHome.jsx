@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
+import { LuceroSummary } from './BarangayMap';
 import { fmtDate } from '../hooks.js';
 import { Spinner, ErrorBanner, StatCard } from '../components/ui.jsx';
 
@@ -11,10 +12,11 @@ export default function YouthHome({ user, navigate }) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-slate-800">Hello, {user.full_name.split(' ')[0]}!</h1>
-        <p className="text-sm text-slate-500">{d.profile.purok_sitio || 'Your barangay'} · {d.profile.youth_classification}</p>
+      <div className="coastal-surface rounded-2xl p-5 text-white">
+        <h1 className="text-2xl font-bold">Hello, {user.full_name.split(' ')[0]}!</h1>
+        <p className="text-sm text-teal-50">{d.profile.purok_sitio || 'Your barangay'} · {d.profile.youth_classification}</p>
       </div>
+      <LuceroSummary onOpen={() => navigate('location')} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard label="Events attended" value={d.events_attended} tone="green" />
         <StatCard label="Pending scholarship apps" value={d.scholarship_applications.pending} tone="amber" onClick={() => navigate('scholarships')} />

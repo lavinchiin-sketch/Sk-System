@@ -34,6 +34,7 @@ router.post('/auth/change-password', authenticateLoose, auth.changePassword);
 
 // ----- Users (admin) -----
 router.get('/users', ...admin, users.listUsers);
+router.post('/users/member-pair', ...admin, users.createMemberPair);
 router.post('/users/officials', ...admin, users.createOfficial);
 router.post('/users/admins', ...admin, users.createAdmin);
 router.patch('/users/:id', ...admin, users.updateUser);
@@ -55,6 +56,8 @@ router.get('/events', ...anyone, events.listEvents);
 router.post('/events', ...staff, events.createEvent);
 router.get('/events/:id', ...anyone, events.getEvent);
 router.patch('/events/:id', ...staff, events.updateEvent);
+router.post('/events/:id/registration', ...youthOnly, events.setRegistration);
+router.delete('/events/:id/registration', ...youthOnly, events.setRegistration);
 router.post('/events/:id/attendance', ...staff, events.markAttendance);
 router.delete('/events/:id/attendance/:youthId', ...staff, events.removeAttendance);
 
@@ -88,7 +91,9 @@ router.get('/documents', ...staff, documents.listRequests);
 router.patch('/documents/:id', ...staff, documents.updateRequest);
 
 // ----- SK records and files -----
-router.get('/records', ...staff, records.list);
+router.get('/records', ...anyone, records.list);
+router.get('/records/:id/download', ...anyone, records.download);
+router.patch('/records/:id/sharing', ...admin, records.setSharing);
 router.post('/records', ...staff, upload.single('file'), records.create);
 router.delete('/records/:id', ...admin, records.remove);
 

@@ -11,8 +11,11 @@ npm run db:init
 npm run dev
 ```
 
+For an existing database, run `npm run db:init` again before restarting the backend. It adds the event sign-up and SK file-sharing tables without resetting existing records.
+
 ## Member accounts
 
+- **Excel for two members** — As administrator, open **Member Accounts → Create SK and youth accounts**. Enter the SK member’s details and select an existing youth profile without a login. Create both, then select **Download Excel** before closing the dialog.
 - **SK members** — Sign in as the administrator and go to **Member Accounts → SK Members → Add SK member**. Enter the member’s name, email, and position.
 - **Youth members** — As an administrator or SK member, open **Youth Profiling**. Add or open the youth member’s profile, then enter their email and select **Create youth account**.
 - Share each member’s temporary password privately. Members use the same sign-in page, set a new password at first sign-in, and then see the workspace for their role.
