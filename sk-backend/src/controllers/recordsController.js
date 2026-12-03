@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { pool } = require('../config/db');
+const { isPostgres, pool } = require('../config/db');
 const { uploadDir } = require('../middleware/upload');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields, uploadUrl } = require('../utils/http');
 const { audit } = require('../utils/audit');
@@ -14,9 +14,9 @@ const list = asyncHandler(async (req, res) => {
   if (search) { where.push('(r.title LIKE ? OR r.description LIKE ?)'); params.push(`%${search}%`, `%${search}%`); }
   const W = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM Sk_record r LEFT JOIN Youth_shared_record shared ON shared.record_id = r.record_id ${W}`, params);
-  const [rows] = await pool.query(`SELECT r.record_id,r.title,r.description,r.record_type,r.record_date,t.term_name, SUBSTRING_INDEX(r.file_path, '.', -1) AS file_extension,
+  const [rows] = await pool.query(`SELECT r.record_id,r.title,r.description,r.record_type,r.record_date,t.term_name, ${isPostgres ? "split_part(r.file_path, '.', -1)" : "SUBSTRING_INDEX(r.file_path, '.', -1)"} AS file_extension,
     (shared.record_id IS NOT NULL) AS shared_with_youth,
-    IF(? = 'youth', NULL, u.full_name) AS uploaded_by_name
+    CASE WHEN ? = 'youth' THEN NULL ELSE u.full_name END AS uploaded_by_name
     FROM Sk_record r LEFT JOIN Sk_term t ON t.term_id=r.term_id LEFT JOIN Users u ON u.user_id=r.uploaded_by
     LEFT JOIN Youth_shared_record shared ON shared.record_id=r.record_id
     ${W} ORDER BY r.record_date DESC,r.record_id DESC LIMIT ? OFFSET ?`, [req.user.role,...params,pg.limit,pg.offset]);
@@ -39,7 +39,7 @@ const setSharing = asyncHandler(async (req, res) => {
   if (typeof req.body.shared !== 'boolean') throw new HttpError(400, 'Set sharing to true or false.');
   const shared = req.body.shared;
   if (shared) {
-    await pool.query('INSERT INTO Youth_shared_record (record_id) VALUES (?) ON DUPLICATE KEY UPDATE record_id = record_id', [record.record_id]);
+    await pool.query('INSERT INTO Youth_shared_record (record_id) VALUES (?) ' + (isPostgres ? 'ON CONFLICT (record_id) DO NOTHING' : 'ON DUPLICATE KEY UPDATE record_id = record_id'), [record.record_id]);
   } else {
     await pool.query('DELETE FROM Youth_shared_record WHERE record_id = ?', [record.record_id]);
   }

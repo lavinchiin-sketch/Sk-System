@@ -39,3 +39,11 @@ If you used the old sample seed, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` for a re
 
 Every list endpoint accepts `?page=&limit=` (or `?all=1`) and returns `{ data, total, page, limit, pages }`.
 Health check: `GET /api/health`.
+
+## Supabase PostgreSQL
+
+On the Node.js host, set the secret `DATABASE_URL` to the Supabase **Session pooler** PostgreSQL URI from **Connect** (port 5432). URL-encode the database password. For a server that supports IPv6, the direct PostgreSQL connection also works. The API uses a persistent session for its private schema and time zone. If the host needs the project CA, set `DB_SSL_CA` to the PEM certificate from Supabase. Remote connections verify TLS certificates.
+
+Deploy from `sk-backend` with `npm ci`. Run `npm run db:init` before `npm start`. Initialization creates the SK tables in the private `sk_app` schema. Keep that schema outside Supabase's exposed Data API schemas. Existing local MySQL records require a separate data migration.
+
+Set `NODE_ENV=production`, a random `JWT_SECRET`, the initial `ADMIN_EMAIL` and `ADMIN_PASSWORD`, and `CORS_ORIGINS=https://lavinchiin-sketch.github.io`. Mount a persistent volume at `UPLOAD_DIR` for uploaded files. Once the HTTPS API is running, follow the GitHub Pages build instructions in the frontend README using its public API URL.

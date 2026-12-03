@@ -41,7 +41,7 @@ const updateSettings = asyncHandler(async (req, res) => {
   const [[existing]] = await pool.query('SELECT setting_id FROM Barangay_settings ORDER BY setting_id LIMIT 1');
   if (existing) {
     await pool.query(
-      'UPDATE Barangay_settings SET barangay_name=?, city_municipality=?, province=?, contact_email=?, contact_phone=? WHERE setting_id=?',
+      'UPDATE Barangay_settings SET updated_at=CURRENT_TIMESTAMP, barangay_name=?, city_municipality=?, province=?, contact_email=?, contact_phone=? WHERE setting_id=?',
       [b.barangay_name || 'Barangay', blankToNull(b.city_municipality), blankToNull(b.province), blankToNull(b.contact_email), blankToNull(b.contact_phone), existing.setting_id]);
   } else {
     await pool.query(

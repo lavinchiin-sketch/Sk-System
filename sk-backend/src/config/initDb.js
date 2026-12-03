@@ -2,10 +2,17 @@ require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
-const { dbConfig } = require('./db');
+const { dbConfig, isPostgres } = require('./db');
 
 async function main() {
   const reset = process.argv.includes('--reset');
+  if (isPostgres) {
+    if (reset) throw new Error('db:reset is unavailable for PostgreSQL.');
+    const sql = fs.readFileSync(path.join(__dirname, 'schema.postgres.sql'), 'utf8');
+    await require('./postgres').initialize(sql);
+    console.log('[DB Init] PostgreSQL schema sk_app is ready.');
+    return;
+  }
   const { database, ...serverCfg } = dbConfig;
   const sql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
 
@@ -32,4 +39,4 @@ async function main() {
     await admin.end();
   }
 }
-main();
+main().catch(err => { console.error(err.message); process.exitCode = 1; });

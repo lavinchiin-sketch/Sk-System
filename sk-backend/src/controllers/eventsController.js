@@ -1,4 +1,4 @@
-const { pool, withTx } = require('../config/db');
+const { isPostgres, pool, withTx } = require('../config/db');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields } = require('../utils/http');
 const { audit } = require('../utils/audit');
 const { notify } = require('../utils/notify');
@@ -8,7 +8,7 @@ const EVENT_SELECT = `
     (SELECT COUNT(*) FROM Event_waitlist w WHERE w.event_id=e.event_id) AS waitlist_count,
     (SELECT COUNT(*) FROM Event_attendance a WHERE a.event_id = e.event_id) AS attendee_count,
     (SELECT COUNT(*) FROM Event_registration r WHERE r.event_id = e.event_id) AS registration_count,
-    (e.event_date >= CURDATE() AND e.status IN ('planned', 'ongoing')) AS registration_open
+    (e.event_date >= CURRENT_DATE AND e.status IN ('planned', 'ongoing')) AS registration_open
   FROM Event e LEFT JOIN Sk_term t ON t.term_id = e.term_id
   LEFT JOIN Event_capacity c ON c.event_id = e.event_id`;
 
@@ -19,7 +19,7 @@ const listEvents = asyncHandler(async (req, res) => {
   if (q.category) { where.push('e.category = ?'); params.push(q.category); }
   if (q.from) { where.push('e.event_date >= ?'); params.push(q.from); }
   if (q.to) { where.push('e.event_date <= ?'); params.push(q.to); }
-  if (q.upcoming === '1') where.push("e.event_date >= CURDATE() AND e.status != 'cancelled'");
+  if (q.upcoming === '1') where.push("e.event_date >= CURRENT_DATE AND e.status != 'cancelled'");
   const W = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM Event e ${W}`, params);
   const [rows] = await pool.query(`${EVENT_SELECT} ${W} ORDER BY e.event_date DESC LIMIT ? OFFSET ?`, [...params, pg.limit, pg.offset]);
@@ -47,7 +47,7 @@ const getEvent = asyncHandler(async (req, res) => {
 
 async function openEvent(conn, id) {
   const [[event]] = await conn.query(
-    "SELECT e.title, c.capacity, (e.event_date >= CURDATE() AND e.status IN ('planned','ongoing')) AS registration_open FROM Event e LEFT JOIN Event_capacity c ON c.event_id=e.event_id WHERE e.event_id=? FOR UPDATE", [id]);
+    "SELECT e.title, c.capacity, (e.event_date >= CURRENT_DATE AND e.status IN ('planned','ongoing')) AS registration_open FROM Event e LEFT JOIN Event_capacity c ON c.event_id=e.event_id WHERE e.event_id=? FOR UPDATE" + (isPostgres ? ' OF e' : ''), [id]);
   return event;
 }
 
@@ -100,7 +100,7 @@ const setRegistration = asyncHandler(async (req, res) => {
     if (existing) return { registered: true, waitlisted: false, promoted, title: event.title };
     const full = event.capacity !== null && await registrationCount(conn, eventId) >= event.capacity;
     if (full) {
-      await conn.query('INSERT INTO Event_waitlist (event_id,youth_id) VALUES (?,?) ON DUPLICATE KEY UPDATE waitlist_id=waitlist_id', [eventId, youthId]);
+      await conn.query('INSERT INTO Event_waitlist (event_id,youth_id) VALUES (?,?) ' + (isPostgres ? 'ON CONFLICT (event_id, youth_id) DO NOTHING' : 'ON DUPLICATE KEY UPDATE waitlist_id=waitlist_id'), [eventId, youthId]);
     } else {
       await conn.query('INSERT INTO Event_registration (event_id,youth_id) VALUES (?,?)', [eventId, youthId]);
       await conn.query('DELETE FROM Event_waitlist WHERE event_id=? AND youth_id=?', [eventId, youthId]);
@@ -123,7 +123,7 @@ async function saveCapacity(conn, id, value) {
   }
   if (capacity < await registrationCount(conn, id)) throw new HttpError(409, 'Capacity cannot be lower than the number already signed up.');
   await conn.query(
-    'INSERT INTO Event_capacity (event_id, capacity) VALUES (?,?) ON DUPLICATE KEY UPDATE capacity=?',
+    'INSERT INTO Event_capacity (event_id, capacity) VALUES (?,?) ' + (isPostgres ? 'ON CONFLICT (event_id) DO UPDATE SET capacity=?' : 'ON DUPLICATE KEY UPDATE capacity=?'),
     [id, capacity, capacity]);
 }
 

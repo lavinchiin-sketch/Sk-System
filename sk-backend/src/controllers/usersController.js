@@ -15,7 +15,7 @@ async function createOfficialAccount(conn, { full_name, email, phone_number, ter
     `INSERT INTO Users (full_name, email, phone_number, password, role, must_change_password, created_by)
      VALUES (?, ?, ?, ?, 'sk_official', TRUE, ?)`, [full_name.trim(), em, blankToNull(phone_number), await hash(temp), createdBy || null]);
   const [o] = await conn.query(
-    'INSERT INTO Sk_official (user_id, term_id, position, committee, purok_sitio, date_assumed) VALUES (?, ?, ?, ?, ?, CURDATE())',
+    'INSERT INTO Sk_official (user_id, term_id, position, committee, purok_sitio, date_assumed) VALUES (?, ?, ?, ?, ?, CURRENT_DATE)',
     [u.insertId, term_id || null, position || 'SK Kagawad', blankToNull(committee), blankToNull(purok_sitio)]);
   return { user_id: u.insertId, official_id: o.insertId, email: em, temp_password: temp };
 }
