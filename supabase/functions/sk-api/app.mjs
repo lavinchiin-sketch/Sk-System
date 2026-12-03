@@ -1973,6 +1973,10 @@ var require_app = __commonJS({
       next();
     }), express.static(uploadDir, { maxAge: "7d" }));
     app.get("/api/health", (req, res) => res.json({ status: "ok", service: "SK Management System API", version: "1.0.0", time: /* @__PURE__ */ new Date() }));
+    app.get("/api/ready", asyncHandler(async (req, res) => {
+      await pool.query("SELECT user_id FROM Users LIMIT 0");
+      res.set("Cache-Control", "no-store").json({ status: "ready" });
+    }));
     app.use("/api", routes);
     app.use(notFound);
     app.use(errorHandler);
