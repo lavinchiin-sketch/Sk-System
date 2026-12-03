@@ -10,10 +10,13 @@ build({
   entryPoints: ['src/app.js'],
   outfile: '../supabase/functions/sk-api/app.mjs',
   bundle: true, platform: 'node', format: 'esm', target: 'es2022',
-  banner: { js: '// Generated from sk-backend/src by npm run build:edge.' },
+  define: { 'process.env': 'edgeEnv' },
+  banner: { js: '// Generated from sk-backend/src by npm run build:edge.\nimport { edgeEnv } from "./env.mjs";' },
   plugins: [{
     name: 'deno-dependencies',
     setup(builder) {
+      builder.onResolve({ filter: /^dotenv$/ }, () => ({ path: 'dotenv', namespace: 'no-env-file' }));
+      builder.onLoad({ filter: /.*/, namespace: 'no-env-file' }, () => ({ contents: 'exports.config = () => ({});' }));
       builder.onResolve({ filter: /^\.\/mysql$/ }, () => ({ path: 'unused-mysql', namespace: 'empty' }));
       builder.onLoad({ filter: /.*/, namespace: 'empty' }, () => ({ contents: 'module.exports = {};' }));
       builder.onResolve({ filter: /^[^./]/ }, ({ path: id, namespace }) => {

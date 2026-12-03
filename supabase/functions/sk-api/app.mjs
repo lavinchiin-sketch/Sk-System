@@ -1,4 +1,5 @@
 // Generated from sk-backend/src by npm run build:edge.
+import { edgeEnv } from "./env.mjs";
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __commonJS = (cb, mod) => function __require() {
   try {
@@ -8,35 +9,34 @@ var __commonJS = (cb, mod) => function __require() {
   }
 };
 
-// dependency:dotenv
-import dep from "npm:dotenv@16.6.1";
+// no-env-file:dotenv
 var require_dotenv = __commonJS({
-  "dependency:dotenv"(exports, module) {
-    module.exports = dep;
+  "no-env-file:dotenv"(exports) {
+    exports.config = () => ({});
   }
 });
 
 // dependency:express
-import dep2 from "npm:express@4.22.3";
+import dep from "npm:express@4.22.3";
 var require_express = __commonJS({
   "dependency:express"(exports, module) {
-    module.exports = dep2;
+    module.exports = dep;
   }
 });
 
 // dependency:node:path
-import dep3 from "node:path";
+import dep2 from "node:path";
 var require_node_path = __commonJS({
   "dependency:node:path"(exports, module) {
-    module.exports = dep3;
+    module.exports = dep2;
   }
 });
 
 // dependency:pg
-import dep4 from "npm:pg@8.23.1";
+import dep3 from "npm:pg@8.23.1";
 var require_pg = __commonJS({
   "dependency:pg"(exports, module) {
-    module.exports = dep4;
+    module.exports = dep3;
   }
 });
 
@@ -44,7 +44,7 @@ var require_pg = __commonJS({
 var require_postgres = __commonJS({
   "src/config/postgres.js"(exports, module) {
     var { Pool, types } = require_pg();
-    var url = new URL(process.env.DATABASE_URL);
+    var url = new URL(edgeEnv.DATABASE_URL);
     var isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
     var dbConfig = {
       host: url.hostname.replace(/^\[|\]$/g, ""),
@@ -53,10 +53,10 @@ var require_postgres = __commonJS({
       user: decodeURIComponent(url.username),
       password: decodeURIComponent(url.password)
     };
-    var ca = process.env.DB_SSL_CA?.replace(/\\n/g, "\n");
+    var ca = edgeEnv.DB_SSL_CA?.replace(/\\n/g, "\n");
     var native = new Pool({
       ...dbConfig,
-      ssl: isLocal && process.env.NODE_ENV !== "production" ? false : { rejectUnauthorized: true, ca },
+      ssl: isLocal && edgeEnv.NODE_ENV !== "production" ? false : { rejectUnauthorized: true, ca },
       max: 5,
       connectionTimeoutMillis: 1e4,
       onConnect: async (client) => {
@@ -141,7 +141,7 @@ var require_unused_mysql = __commonJS({
 var require_db = __commonJS({
   "src/config/db.js"(exports, module) {
     require_dotenv().config();
-    var isPostgres = /^postgres(?:ql)?:\/\//i.test(process.env.DATABASE_URL || "");
+    var isPostgres = /^postgres(?:ql)?:\/\//i.test(edgeEnv.DATABASE_URL || "");
     var { pool, dbConfig } = isPostgres ? require_postgres() : require_unused_mysql();
     async function testConnection() {
       try {
@@ -208,26 +208,26 @@ var require_http = __commonJS({
 });
 
 // dependency:cors
-import dep5 from "npm:cors@2.8.6";
+import dep4 from "npm:cors@2.8.6";
 var require_cors = __commonJS({
   "dependency:cors"(exports, module) {
-    module.exports = dep5;
+    module.exports = dep4;
   }
 });
 
 // dependency:helmet
-import dep6 from "npm:helmet@7.2.0";
+import dep5 from "npm:helmet@7.2.0";
 var require_helmet = __commonJS({
   "dependency:helmet"(exports, module) {
-    module.exports = dep6;
+    module.exports = dep5;
   }
 });
 
 // dependency:morgan
-import dep7 from "npm:morgan@1.12.1";
+import dep6 from "npm:morgan@1.12.1";
 var require_morgan = __commonJS({
   "dependency:morgan"(exports, module) {
-    module.exports = dep7;
+    module.exports = dep6;
   }
 });
 
@@ -235,7 +235,7 @@ var require_morgan = __commonJS({
 var require_cors2 = __commonJS({
   "src/config/cors.js"(exports, module) {
     function corsOptions() {
-      const list = (process.env.CORS_ORIGINS || "").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
+      const list = (edgeEnv.CORS_ORIGINS || "").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
       if (list.length === 0) return { origin: true };
       return {
         origin(origin, cb) {
@@ -249,10 +249,10 @@ var require_cors2 = __commonJS({
 });
 
 // dependency:node:fs
-import dep8 from "node:fs";
+import dep7 from "node:fs";
 var require_node_fs = __commonJS({
   "dependency:node:fs"(exports, module) {
-    module.exports = dep8;
+    module.exports = dep7;
   }
 });
 
@@ -263,8 +263,8 @@ var require_fileStore = __commonJS({
     var path = require_node_path();
     var { HttpError } = require_http();
     var { pool } = require_db();
-    var databaseFiles = process.env.SK_FILE_STORE === "postgres";
-    var uploadDir = path.resolve(process.env.UPLOAD_DIR || "uploads");
+    var databaseFiles = edgeEnv.SK_FILE_STORE === "postgres";
+    var uploadDir = path.resolve(edgeEnv.UPLOAD_DIR || "uploads");
     if (!databaseFiles) fs.mkdirSync(uploadDir, { recursive: true });
     async function downloadFile(res, filename, title, next) {
       if (databaseFiles) {
@@ -291,18 +291,18 @@ var require_fileStore = __commonJS({
 });
 
 // dependency:express-rate-limit
-import dep9 from "npm:express-rate-limit@7.5.1";
+import dep8 from "npm:express-rate-limit@7.5.1";
 var require_express_rate_limit = __commonJS({
   "dependency:express-rate-limit"(exports, module) {
-    module.exports = dep9;
+    module.exports = dep8;
   }
 });
 
 // dependency:jsonwebtoken
-import dep10 from "npm:jsonwebtoken@9.0.3";
+import dep9 from "npm:jsonwebtoken@9.0.3";
 var require_jsonwebtoken = __commonJS({
   "dependency:jsonwebtoken"(exports, module) {
-    module.exports = dep10;
+    module.exports = dep9;
   }
 });
 
@@ -330,7 +330,7 @@ var require_auth = __commonJS({
         if (!header.startsWith("Bearer ")) throw new HttpError(401, "Please sign in.");
         let decoded;
         try {
-          decoded = jwt.verify(header.slice(7), process.env.JWT_SECRET);
+          decoded = jwt.verify(header.slice(7), edgeEnv.JWT_SECRET);
         } catch {
           throw new HttpError(401, "Your session expired. Please sign in again.");
         }
@@ -360,26 +360,26 @@ var require_rbac = __commonJS({
 });
 
 // dependency:multer
-import dep11 from "npm:multer@2.5.0";
+import dep10 from "npm:multer@2.5.0";
 var require_multer = __commonJS({
   "dependency:multer"(exports, module) {
-    module.exports = dep11;
+    module.exports = dep10;
   }
 });
 
 // dependency:path
-import dep12 from "node:path";
+import dep11 from "node:path";
 var require_path = __commonJS({
   "dependency:path"(exports, module) {
-    module.exports = dep12;
+    module.exports = dep11;
   }
 });
 
 // dependency:node:crypto
-import dep13 from "node:crypto";
+import dep12 from "node:crypto";
 var require_node_crypto = __commonJS({
   "dependency:node:crypto"(exports, module) {
-    module.exports = dep13;
+    module.exports = dep12;
   }
 });
 
@@ -414,7 +414,7 @@ var require_upload = __commonJS({
     var ALLOWED = /\.(jpe?g|png|webp|pdf|docx?|xlsx?|pptx?|txt|zip)$/i;
     var upload = multer({
       storage: databaseFiles ? postgresStorage : storage,
-      limits: { fileSize: (Number(process.env.MAX_FILE_SIZE_MB) || 8) * 1024 * 1024 },
+      limits: { fileSize: (Number(edgeEnv.MAX_FILE_SIZE_MB) || 8) * 1024 * 1024 },
       fileFilter: (req, file, cb) => ALLOWED.test(file.originalname) ? cb(null, true) : cb(new Error("That file type is not allowed."))
     });
     module.exports = { upload, uploadDir };
@@ -422,10 +422,10 @@ var require_upload = __commonJS({
 });
 
 // dependency:bcryptjs
-import dep14 from "npm:bcryptjs@2.4.3";
+import dep13 from "npm:bcryptjs@2.4.3";
 var require_bcryptjs = __commonJS({
   "dependency:bcryptjs"(exports, module) {
-    module.exports = dep14;
+    module.exports = dep13;
   }
 });
 
@@ -476,7 +476,7 @@ var require_authController = __commonJS({
         throw new HttpError(403, "This account belongs to a different portal. Choose the role assigned by your SK office.");
       }
       await pool.query("UPDATE Users SET last_login_at = NOW() WHERE user_id = ?", [u.user_id]);
-      const token = jwt.sign({ user_id: u.user_id, role: u.role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || "8h" });
+      const token = jwt.sign({ user_id: u.user_id, role: u.role }, edgeEnv.JWT_SECRET, { expiresIn: edgeEnv.JWT_EXPIRES_IN || "8h" });
       res.json({ token, user: sessionUser(await loadUser(u.user_id)) });
     });
     var me = asyncHandler(async (req, res) => res.json(sessionUser(req.user)));
@@ -1949,7 +1949,7 @@ var require_app = __commonJS({
     app.set("trust proxy", 1);
     app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
     app.use(cors(corsOptions()));
-    app.use(morgan(process.env.NODE_ENV === "production" ? "tiny" : "dev"));
+    app.use(morgan(edgeEnv.NODE_ENV === "production" ? "tiny" : "dev"));
     app.use(express.json({ limit: "2mb" }));
     app.use(express.urlencoded({ extended: true }));
     app.use("/uploads", asyncHandler(async (req, res, next) => {
