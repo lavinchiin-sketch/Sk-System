@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { organization } from './organization';
-import { auth, api } from './api';
+import { auth, api, publicPagesOnly } from './api';
 import Login from './pages/Login.jsx';
 import ForcePasswordChange from './pages/ForcePasswordChange.jsx';
 import AppShell from './components/AppShell.jsx';
@@ -26,7 +26,7 @@ const ADMIN_PAGES = { announcements: Announcements, location: BarangayMap, dashb
 const YOUTH_PAGES = { records: Records, announcements: Announcements, location: BarangayMap, dashboard: YouthHome, events: Events, scholarships: Scholarships, documents: Documents, notifications: Notifications, profile: Profile };
 
 export default function App() {
-  const [user, setUser] = useState(auth.getUser());
+  const [user, setUser] = useState(() => publicPagesOnly ? null : auth.getUser());
   const [view, setView] = useState('dashboard');
   const [pageOptions, setPageOptions] = useState({});
   function navigate(page, options = {}) {

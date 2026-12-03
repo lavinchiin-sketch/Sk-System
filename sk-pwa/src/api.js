@@ -1,4 +1,5 @@
 // All calls to the SK backend. Every list endpoint returns { data, total, page, limit, pages }.
+export const publicPagesOnly = import.meta.env.VITE_PUBLIC_ONLY === 'true';
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 const FILE_BASE = API_BASE.replace(/\/api\/?$/, '');
 
@@ -9,6 +10,7 @@ const setUser = (u) => (u ? localStorage.setItem('sk_user', JSON.stringify(u)) :
 export const fileUrl = (p) => (p ? (p.startsWith('http') ? p : `${FILE_BASE}${p}`) : null);
 
 async function request(path, { method = 'GET', body, isForm = false, auth = true, asBlob = false } = {}) {
+  if (publicPagesOnly) throw new Error('Online sign-in and records need a hosted SK backend.');
   const headers = {};
   if (!isForm) headers['Content-Type'] = 'application/json';
   if (auth) { const t = getToken(); if (t) headers.Authorization = `Bearer ${t}`; }

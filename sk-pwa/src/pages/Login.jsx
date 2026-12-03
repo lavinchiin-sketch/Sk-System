@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { organization } from '../organization';
-import { api, auth } from '../api';
+import { api, auth, publicPagesOnly } from '../api';
 import BarangayMap from './BarangayMap';
 import './portal.css';
 
@@ -109,6 +109,9 @@ function PortalSignIn({ portal, onLogin }) {
         </section>
         <section className="portal-form">
           <h2>Sign in</h2>
+          {publicPagesOnly ? (
+            <p className="mt-3 text-sm leading-relaxed text-slate-600">Online sign-in will be available when the SK office connects the hosted backend. You can already explore the public barangay map.</p>
+          ) : <>
           <p className="text-sm text-slate-600 mb-5">Gamitin ang email at password na ibinigay ng SK office.</p>
           <form onSubmit={submit} className="space-y-4">
             <label className="block">
@@ -125,6 +128,7 @@ function PortalSignIn({ portal, onLogin }) {
             {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
             <button type="submit" disabled={loading} className="btn-primary w-full !py-3">{loading ? 'Signing in…' : 'Sign in'}</button>
           </form>
+          </>}
         </section>
       </div>
     </main>
