@@ -1,7 +1,6 @@
-const fs = require('fs');
 const path = require('path');
 const { isPostgres, pool } = require('../config/db');
-const { uploadDir } = require('../middleware/upload');
+const { downloadFile, removeFile } = require('../middleware/fileStore');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields, uploadUrl } = require('../utils/http');
 const { audit } = require('../utils/audit');
 
@@ -58,9 +57,7 @@ const download = asyncHandler(async (req, res, next) => {
   const filename = path.basename(record.file_path);
   const title = record.title.replace(/[\x00-\x1f\x7f/\\]/g, ' ');
   res.set('Cache-Control', 'private, no-store');
-  res.download(path.join(uploadDir, filename), title + path.extname(filename), (err) => {
-    if (err) next(err.status === 404 ? new HttpError(404, 'The record file is missing.') : err);
-  });
+  await downloadFile(res, filename, title + path.extname(filename), next);
 });
 
 const remove = asyncHandler(async (req,res) => {
@@ -68,7 +65,7 @@ const remove = asyncHandler(async (req,res) => {
   if (!record) throw new HttpError(404,'Record not found.');
   await pool.query('DELETE FROM Sk_record WHERE record_id=?',[record.record_id]);
   const filename = path.basename(record.file_path || '');
-  if (filename) await fs.promises.unlink(path.join(uploadDir,filename)).catch((e) => { if (e.code !== 'ENOENT') throw e; });
+  if (filename) await removeFile(filename);
   await audit(req.user.user_id,'record.delete','Sk_record',Number(req.params.id),record.title);
   res.json({message:'Record removed.'});
 });

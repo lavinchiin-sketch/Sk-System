@@ -11,7 +11,8 @@
     "dev": "nodemon server.js",
     "db:init": "node src/config/initDb.js",
     "db:reset": "node src/config/initDb.js --reset",
-    "accounts:local": "node src/scripts/createLocalAccounts.js"
+    "accounts:local": "node src/scripts/createLocalAccounts.js",
+    "build:edge": "node src/scripts/buildEdge.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -29,6 +30,7 @@
     "write-excel-file": "^4.1.1"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "nodemon": "^3.1.4"
   }
 }

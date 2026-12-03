@@ -1,9 +1,23 @@
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
+const { randomUUID } = require('node:crypto');
+const { databaseFiles, uploadDir, removeFile } = require('./fileStore');
+const { pool } = require('../config/db');
 
-const uploadDir = path.resolve(process.env.UPLOAD_DIR || 'uploads');
-fs.mkdirSync(uploadDir, { recursive: true });
+const memory = multer.memoryStorage();
+const postgresStorage = {
+  _handleFile(req, file, callback) {
+    memory._handleFile(req, file, (err, result) => {
+      if (err) return callback(err);
+      const filename = randomUUID() + path.extname(file.originalname).toLowerCase();
+      pool.query('INSERT INTO uploaded_file (filename, contents) VALUES (?,?)', [filename, result.buffer])
+        .then(() => callback(null, { filename, size: result.size }), callback);
+    });
+  },
+  _removeFile(req, file, callback) {
+    removeFile(file.filename).then(() => callback(null), callback);
+  },
+};
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
@@ -15,7 +29,7 @@ const storage = multer.diskStorage({
 
 const ALLOWED = /\.(jpe?g|png|webp|pdf|docx?|xlsx?|pptx?|txt|zip)$/i;
 const upload = multer({
-  storage,
+  storage: databaseFiles ? postgresStorage : storage,
   limits: { fileSize: (Number(process.env.MAX_FILE_SIZE_MB) || 8) * 1024 * 1024 },
   fileFilter: (req, file, cb) => (ALLOWED.test(file.originalname) ? cb(null, true) : cb(new Error('That file type is not allowed.'))),
 });

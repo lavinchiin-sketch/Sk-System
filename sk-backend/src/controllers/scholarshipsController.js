@@ -1,5 +1,5 @@
 const path = require('node:path');
-const { uploadDir } = require('../middleware/upload');
+const { downloadFile } = require('../middleware/fileStore');
 const { pool } = require('../config/db');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields, uploadUrl } = require('../utils/http');
 const { notify, notifyAdmins } = require('../utils/notify');
@@ -81,9 +81,7 @@ const downloadApplicationDocument = asyncHandler(async (req, res, next) => {
   if (!record?.document_path) throw new HttpError(404, 'Application document not found.');
   const filename = path.basename(record.document_path);
   res.set('Cache-Control', 'private, no-store');
-  res.download(path.join(uploadDir, filename), `application-${req.params.id}${path.extname(filename)}`, (err) => {
-    if (err) next(err.status === 404 ? new HttpError(404, 'Application document not found.') : err);
-  });
+  await downloadFile(res, filename, `application-${req.params.id}${path.extname(filename)}`, next);
 });
 
 // PATCH /api/scholarships/applications/:id  { status, remarks? }

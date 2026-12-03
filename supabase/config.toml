@@ -1,0 +1,6 @@
+project_id = "sk-lucero"
+
+[functions.sk-api]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/sk-api/index.ts"
