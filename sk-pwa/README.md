@@ -15,15 +15,12 @@ npm run build
 The repository's Pages source is the root of `main`. The root HTML, manifest,
 service worker, icons, and `pages-assets/` are the published frontend build.
 
-Rebuild the public version from `sk-pwa` with the following command, then
-replace those published files with the corresponding files from `dist/`.
+The production build points at the Supabase Edge Function in `.env.production`.
+From `sk-pwa`, rebuild the Pages files with:
 
 ```bash
-VITE_PUBLIC_ONLY=true npm run build -- --base=/Sk-System/ --assetsDir=pages-assets
+npm run build -- --base=/Sk-System/ --assetsDir=pages-assets
 ```
 
-For hosted sign-in, build with `VITE_PUBLIC_ONLY=false` and
-`VITE_API_BASE_URL` set to the hosted HTTPS backend's `/api` URL. The backend
-must allow the GitHub Pages origin in `CORS_ORIGINS` and use its hosted MySQL
-database. Set these values in the build environment. Keep backend secrets in
-the backend environment.
+Copy the generated assets and root files from `dist/` into the repository root
+and push to `main`. Local development uses the local API by default.

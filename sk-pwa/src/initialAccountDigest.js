@@ -1,0 +1,1 @@
+export const pickupDigest = 'eaff267ddc6c5911aeb2b64827a53ed3d372b947abc58b43cf9fa97fd0eafa9f';

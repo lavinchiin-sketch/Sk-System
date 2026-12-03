@@ -47,3 +47,13 @@ On the Node.js host, set the secret `DATABASE_URL` to the Supabase **Session poo
 Deploy from `sk-backend` with `npm ci`. Run `npm run db:init` before `npm start`. Initialization creates the SK tables in the private `sk_app` schema. Keep that schema outside Supabase's exposed Data API schemas. Existing local MySQL records require a separate data migration.
 
 Set `NODE_ENV=production`, a random `JWT_SECRET`, the initial `ADMIN_EMAIL` and `ADMIN_PASSWORD`, and `CORS_ORIGINS=https://lavinchiin-sketch.github.io`. Mount a persistent volume at `UPLOAD_DIR` for uploaded files. Once the HTTPS API is running, follow the GitHub Pages build instructions in the frontend README using its public API URL.
+
+## Live Supabase Edge Function
+
+The Supabase GitHub integration deploys the migrations and the `sk-api` function
+from `main`. In `sk-backend`, run `npm ci` and `npm run build:edge` after
+changing a controller, middleware, or PostgreSQL adapter. Commit the generated
+function with its source. The function runs the same Express routes using
+Supabase's server-side database connection. Uploaded files are kept in the
+private database. The live database readiness endpoint is
+`/functions/v1/sk-api/api/ready`.

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { organization } from '../organization';
 import { api, auth, publicPagesOnly } from '../api';
+import InitialAccounts from '../components/InitialAccounts';
 import BarangayMap from './BarangayMap';
 import './portal.css';
 
@@ -39,6 +40,7 @@ export default function Login({ onLogin }) {
         </div>
       </header>
       {portal ? <PortalSignIn key={portal.key} portal={portal} onLogin={onLogin} />
+        : route === 'initial-accounts' ? <InitialAccounts />
         : route === 'barangay-map' ? <main className="portal-wrap portal-public-map"><BarangayMap /></main>
           : <PortalHome />}
       <footer className="portal-footer portal-wrap">
