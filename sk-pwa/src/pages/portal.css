@@ -216,3 +216,13 @@
 .service-finder li strong { grid-column:1; }
 @media(min-width:740px) { .service-entrance { grid-template-columns:1.3fr 1fr; } }
 @media(max-width:739px) { .community-cover { min-height:13.5rem; } .cover-copy h1 { font-size:3rem; } }
+@media(max-width:520px) {
+  .service-entrance { margin-top:.75rem; gap:.7rem; }
+  .community-cover { min-height:0; }
+  .cover-copy { padding:1rem 1.15rem 1.45rem; }
+  .cover-copy h1 { font-size:clamp(2.1rem,8vw,2.65rem); margin:.4rem 0 .65rem; }
+  .cover-copy h1 br { display:none; }
+  .cover-copy h1 br::after { content:" "; }
+  .cover-copy .cover-map { min-height:44px; padding:.35rem .75rem; font-size:.83rem; }
+  .role-row { min-width:0; grid-template-columns:auto minmax(0,1fr) auto; }
+}

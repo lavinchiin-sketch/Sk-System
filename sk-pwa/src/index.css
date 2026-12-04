@@ -180,7 +180,7 @@ button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; 
 .app-frame .dashboard-welcome,.app-frame .coastal-surface { background:linear-gradient(110deg,#163d37,var(--portal-ink)); }
 .app-frame .dashboard-welcome h1,.app-frame .coastal-surface h1 { font-family:Georgia,serif; font-weight:500; font-size:clamp(1.8rem,4vw,3rem); }
 .app-frame .card:hover { transform:none; }
-@media(max-width:767px) {
+@media(max-width:1023px) {
   .app-frame main { padding-bottom:calc(5rem + env(safe-area-inset-bottom)); }
   .mobile-shortcuts { position:fixed; z-index:25; bottom:0; inset-inline:0; display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid #a6bdb3; background:white; padding:.3rem .4rem calc(.3rem + env(safe-area-inset-bottom)); }
   .mobile-shortcuts button { display:flex; align-items:center; justify-content:center; gap:.2rem; border-radius:.75rem; min-height:44px; color:#3b524a; font-size:.8rem; font-weight:650; }
@@ -236,9 +236,10 @@ button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; 
 .budget-ring span { width:73%; height:73%; display:grid; place-items:center; background:white; border-radius:50%; color:#263b63; font-weight:700; }
 .app-dark .workspace-links,.app-dark .workspace-home .portal-stat { background:#1a3338; border-color:#37545a; }
 .app-dark .youth-workspace .portal-stat:first-child { background:#293fa7; }
-@media(min-width:1150px) { .staff-workspace { grid-template-columns:minmax(0,1fr) minmax(235px,26%); } .workspace-rail .review-link { flex-basis:100%; } }
-@media(min-width:900px) { .youth-workspace .workspace-links { grid-template-columns:repeat(8,minmax(0,1fr)); } }
-@media(max-width:767px) { .mobile-shortcuts button { flex-direction:column; position:relative; font-size:.68rem; } .mobile-shortcuts small { position:absolute; top:0; left:56%; } }
+.app-frame main { container: workspace / inline-size; }
+@container workspace (min-width:55rem) { .staff-workspace { grid-template-columns:minmax(0,1fr) minmax(235px,26%); } .workspace-rail .review-link { flex-basis:100%; } }
+@container workspace (min-width:48rem) { .youth-workspace .workspace-links { grid-template-columns:repeat(8,minmax(0,1fr)); } }
+@media(max-width:1023px) { .mobile-shortcuts button { flex-direction:column; position:relative; font-size:.68rem; } .mobile-shortcuts small { position:absolute; top:0; left:56%; } }
 
 .activity-controls { display:flex; align-items:end; flex-wrap:wrap; gap:.8rem; padding:1rem; }
 .activity-controls label { display:grid; flex:1 1 11rem; gap:.35rem; font-size:.8rem; font-weight:650; }
@@ -269,7 +270,7 @@ button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; 
 .app-dark .request-filters button:not([aria-pressed=true]) { background:#223b42; color:#e5eef5; }
 @media(max-width:580px) { .request-filters { grid-template-columns:1fr 1fr; } }
 
-@media(min-width:768px) {
+@media(min-width:1024px) {
   .app-frame > aside { background:#112d49; color:white; border-right:0; }
   .app-frame > aside :is(.text-slate-800,.text-slate-700,.text-slate-600) { color:#edf4ff; }
   .app-frame > aside :is(.text-slate-400,.text-slate-500) { color:#bdd0e4; }
@@ -296,4 +297,16 @@ button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; 
   body:has(> .print-request) { overflow:visible!important; background:white; }
   body:has(> .print-request) > :not(.print-request) { display:none!important; }
   body > .print-request { display:block!important; max-width:17cm; margin:1cm auto; }
+}
+
+@container workspace (max-width:20rem) {
+  .youth-workspace .workspace-links { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (pointer:coarse) {
+  .app-frame .input,.public-portal .input { font-size:1rem; }
+}
+@media (max-width:1023px) {
+  .app-header,.portal-top { padding-top:env(safe-area-inset-top); }
+  .app-frame main { padding-left:max(1rem,env(safe-area-inset-left)); padding-right:max(1rem,env(safe-area-inset-right)); }
+  .mobile-shortcuts { padding-left:max(.4rem,env(safe-area-inset-left)); padding-right:max(.4rem,env(safe-area-inset-right)); }
 }

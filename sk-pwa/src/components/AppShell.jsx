@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { Search } from 'lucide-react';
 import { organization } from '../organization';
 import { PageIcon } from './WorkspaceLinks';
 import { Modal } from './ui';
 
-// Web-first responsive shell: persistent sidebar on md+ screens, top bar + slide-in drawer on phones.
 export default function AppShell({ navItems, active, onNavigate, user, onLogout, brand, children }) {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -23,6 +23,13 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
     };
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
+  }, []);
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeDrawer = () => { if (desktop.matches) setOpen(false); };
+    desktop.addEventListener('change', closeDrawer);
+    return () => desktop.removeEventListener('change', closeDrawer);
   }, []);
 
   function toggleTheme() {
@@ -74,9 +81,9 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
 
   return (
     <div data-role={user.role} className={`app-frame min-h-screen flex${dark ? ' app-dark' : ''}`}>
-      <aside className="hidden md:flex md:flex-col w-64 shrink-0 border-r border-slate-200 bg-white sticky top-0 h-screen"><Brand /><Nav /><Footer /></aside>
+      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-slate-200 bg-white sticky top-0 h-dvh"><Brand /><Nav /><Footer /></aside>
       {open && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
           <aside className="absolute left-0 top-0 h-full w-72 max-w-[85%] bg-white flex flex-col shadow-xl"><Brand /><Nav /><Footer /></aside>
         </div>
@@ -84,14 +91,14 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="app-header sticky top-0 z-30">
           <div className="px-4 md:px-7 h-16 flex items-center gap-3">
-            <button onClick={() => setOpen(true)} className="md:hidden icon-button text-slate-600 text-xl leading-none" aria-label="Open navigation">☰</button>
+            <button onClick={() => setOpen(true)} className="lg:hidden icon-button text-slate-600 text-xl leading-none" aria-label="Open navigation">☰</button>
             <div className="min-w-0 flex-1"><p className="font-bold text-slate-800 truncate">{current?.label || 'Dashboard'}</p><p className="hidden sm:block text-[11px] text-slate-400">{[organization.community, organization.location].filter(Boolean).join(' · ')}</p></div>
-            <button type="button" onClick={() => setSearchOpen(true)} className="btn-secondary min-h-10 px-3" aria-keyshortcuts="Control+k Meta+k">Search pages <kbd className="hidden lg:inline ml-1 text-xs">Ctrl K</kbd></button>
+            <button type="button" onClick={() => setSearchOpen(true)} className="btn-secondary min-h-10 px-3" aria-label="Search pages" aria-keyshortcuts="Control+k Meta+k"><Search size={18} className="sm:hidden" aria-hidden="true" /><span className="hidden sm:inline">Search pages</span> <kbd className="hidden lg:inline ml-1 text-xs">Ctrl K</kbd></button>
             <button type="button" aria-label="Dark mode" aria-pressed={dark} onClick={toggleTheme} className="icon-button">{dark ? '☀' : '☾'}</button>
           </div>
         </header>
         <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-7 py-6 md:py-8"><div key={active} className="page-motion">{children}</div></main>
-        <nav className="mobile-shortcuts md:hidden" aria-label="Quick navigation">
+        <nav className="mobile-shortcuts lg:hidden" aria-label="Quick navigation">
           {shortcuts.map(([key, label]) => {
             const item = items.find((entry) => entry.key === key);
             return item && <button key={key} onClick={() => go(key)} aria-current={active === key ? 'page' : undefined}>

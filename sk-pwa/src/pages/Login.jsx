@@ -65,7 +65,7 @@ function PortalHome() {
           {organization.showLuceroCensus && <img src={island} alt="" width="1024" height="680" />}
           <div className="cover-copy">
             <p><Compass size={18} aria-hidden="true" /> {organization.location}</p>
-            <h1>{organization.showLuceroCensus ? <>SK Lucero<br />Community Portal</> : organization.name}</h1>
+            <h1>{organization.showLuceroCensus ? <>SK Lucero <br />Community Portal</> : organization.name}</h1>
             <a className="cover-map" href="#barangay-map">Tuklasin ang mapa <ArrowUpRight size={18} aria-hidden="true" /></a>
           </div>
           {organization.showLuceroCensus && <small>Copernicus Sentinel 2016 · <a href="https://cloudless.eox.at/">EOX</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>}
