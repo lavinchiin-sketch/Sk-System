@@ -6,12 +6,13 @@ import InitialAccounts from '../components/InitialAccounts';
 import LuceroProfile from './LuceroProfile';
 import BarangayMap from './BarangayMap';
 import island from '../assets/lucero-island.webp';
+import { ArrowUpRight, Compass, Users, ShieldCheck, Landmark } from 'lucide-react';
 import './portal.css';
 
 const PORTALS = [
-  { role: 'youth', key: 'youth', title: 'Youth Member', mark: 'KK', description: 'Sumali sa mga aktibidad, mag-apply sa scholarship, o humiling ng dokumento.' },
-  { role: 'sk_official', key: 'sk', title: 'SK Member', mark: 'SK', description: 'I-update ang youth registry, mag-organisa ng aktibidad, at subaybayan ang mga programa.' },
-  { role: 'super_admin', key: 'admin', title: 'Admin', mark: 'AD', description: 'Pamahalaan ang mga account, suriin ang mga rekord, at ayusin ang mga setting.' },
+  { role: 'youth', key: 'youth', title: 'Youth Member', mark: 'KK', Icon: Users, description: 'Sumali sa mga aktibidad, mag-apply sa scholarship, o humiling ng dokumento.' },
+  { role: 'sk_official', key: 'sk', title: 'SK Member', mark: 'SK', Icon: Landmark, description: 'I-update ang youth registry, mag-organisa ng aktibidad, at subaybayan ang mga programa.' },
+  { role: 'super_admin', key: 'admin', title: 'Admin', mark: 'AD', Icon: ShieldCheck, description: 'Pamahalaan ang mga account, suriin ang mga rekord, at ayusin ang mga setting.' },
 ];
 const currentRoute = () => window.location.hash.slice(1);
 
@@ -59,35 +60,26 @@ export default function Login({ onLogin }) {
 function PortalHome() {
   return (
     <main className="portal-wrap">
-      <section className={organization.showLuceroCensus ? "portal-hero island-hero" : "portal-hero"}>
-        <div>
-          <p className="portal-location">{organization.showLuceroCensus ? "Santiago Island · Bolinao" : organization.location}</p>
-          <h1>{organization.showLuceroCensus ? <>Serbisyong SK<br /><span>ng Lucero.</span></> : organization.name}</h1>
-          <p>Makilahok sa mga aktibidad, mag-request ng dokumento, o pamahalaan ang mga programa ng barangay sa portal ng {organization.name}.</p>
-          <div className="hero-actions"><a href="#portals" className="portal-enter">Piliin ang iyong portal <span aria-hidden="true">↓</span></a>
-            {organization.showLuceroCensus && <a href="#barangay-map" className="hero-map">Buksan ang mapa <span aria-hidden="true">↗</span></a>}
+      <div className="service-entrance">
+        <section className="community-cover">
+          {organization.showLuceroCensus && <img src={island} alt="" width="1024" height="680" />}
+          <div className="cover-copy">
+            <p><Compass size={18} aria-hidden="true" /> {organization.location}</p>
+            <h1>{organization.showLuceroCensus ? <>SK Lucero<br />Community Portal</> : organization.name}</h1>
+            <a className="cover-map" href="#barangay-map">Tuklasin ang mapa <ArrowUpRight size={18} aria-hidden="true" /></a>
           </div>
-        </div>
-        {organization.showLuceroCensus && <figure className="hero-satellite">
-          <a className="atlas-window" href="#barangay-map" aria-label="Buksan ang mapa ng Santiago Island"><img src={island} width="1024" height="680" alt="Tanaw mula sa satellite ang Santiago Island sa Bolinao" /><span>Santiago Island ↗</span></a>
-          <figcaption>Copernicus Sentinel 2016 · <a href="https://cloudless.eox.at/">EOX</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
-        </figure>}
-      </section>
-      {organization.showLuceroCensus && <nav className="lucero-jump" aria-label="Impormasyon ng Lucero"><a href="#barangay-profile">Barangay profile</a><a href="#tala-ng-lucero">Mga tala at proyekto</a><a href="#sk-council">Konseho ng SK</a><a href="#ugnayan">Ugnayan</a></nav>}
-      <section id="portals" className="portal-choices" aria-labelledby="portal-title">
-        <div className="role-heading"><h2 id="portal-title">Piliin ang iyong portal</h2><a href="#gabay">Gabay sa pagpasok ↓</a></div>
-        <div className="portal-grid">
-          {PORTALS.map((portal) => (
-            <a key={portal.key} href={`#sign-in/${portal.key}`} className={`portal-door portal-door-${portal.key}`}>
-              <span className="portal-door-mark" aria-hidden="true">{portal.mark}</span>
-              <h3>{portal.title}</h3>
-              <p>{portal.description}</p>
-              <span className="portal-door-action">Sign in <span aria-hidden="true">→</span></span>
-            </a>
-          ))}
-        </div>
-      </section>
+          {organization.showLuceroCensus && <small>Copernicus Sentinel 2016 · <a href="https://cloudless.eox.at/">EOX</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>}
+        </section>
+        <section id="portals" className="role-desk" aria-labelledby="portal-title">
+          <h2 id="portal-title">Pumasok sa portal</h2>
+          {PORTALS.map(({key,title,description,Icon}) => <a className={`role-row role-row-${key}`} key={key} href={`#sign-in/${key}`}>
+            <i><Icon size={23} aria-hidden="true" /></i><span><strong>{title}</strong><small>{description}</small></span><ArrowUpRight size={18} aria-hidden="true" />
+          </a>)}
+          <a href="#gabay" className="entry-help">Gabay sa pagpasok</a>
+        </section>
+      </div>
       <ServiceFinder portals={PORTALS} />
+      {organization.showLuceroCensus && <nav className="lucero-jump" aria-label="Impormasyon ng Lucero"><a href="#barangay-profile">Barangay profile</a><a href="#tala-ng-lucero">Mga tala at proyekto</a><a href="#sk-council">Konseho ng SK</a><a href="#ugnayan">Ugnayan</a></nav>}
       {organization.showLuceroCensus && <LuceroProfile />}
       <section id="gabay" className="portal-guide" lang="fil">
         <h2>Gabay sa pagpasok</h2>

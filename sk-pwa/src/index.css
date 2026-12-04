@@ -268,3 +268,32 @@ button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; 
 .app-dark .ticket-body small { color:#b9cdff; }
 .app-dark .request-filters button:not([aria-pressed=true]) { background:#223b42; color:#e5eef5; }
 @media(max-width:580px) { .request-filters { grid-template-columns:1fr 1fr; } }
+
+@media(min-width:768px) {
+  .app-frame > aside { background:#112d49; color:white; border-right:0; }
+  .app-frame > aside :is(.text-slate-800,.text-slate-700,.text-slate-600) { color:#edf4ff; }
+  .app-frame > aside :is(.text-slate-400,.text-slate-500) { color:#bdd0e4; }
+  .app-frame > aside .nav-item:hover { background:#234663; }
+  .app-frame > aside .nav-item[aria-current=page] { background:#dceaff; color:#17395d; }
+  .app-frame > aside .border-slate-100 { border-color:#36516c; }
+}
+
+.slip-layout { display:grid; align-items:start; gap:1rem; }
+.request-slip { background:#fff; color:#1c324d; border:1px solid #cbd6e4; border-top:5px solid #244884; border-radius:.55rem; padding:1.1rem; overflow-wrap:anywhere; }
+.request-slip header,.slip-link,.slip-print { display:flex; align-items:center; gap:.5rem; }
+.request-slip header { color:#335c92; font-weight:700; }
+.request-slip h3 { margin:.7rem 0 .2rem; font-size:1.18rem; font-weight:750; }
+.request-slip p,.request-slip dt { color:#4b627b; font-size:.8rem; }
+.request-slip dl { margin:.8rem 0 0; }
+.request-slip dl div { padding:.45rem 0; border-top:1px solid #e3eaf2; }
+.request-slip dd { font-weight:600; }
+.slip-link { margin-top:.5rem; color:#315691; min-height:40px; font-weight:650; font-size:.84rem; }
+.app-dark .slip-link { color:#bcd5ff; }
+.slip-print { margin-top:1rem; }
+.print-request { display:none; }
+@media(min-width:680px) { .slip-layout { grid-template-columns:1fr 1fr; } }
+@media print {
+  body:has(> .print-request) { overflow:visible!important; background:white; }
+  body:has(> .print-request) > :not(.print-request) { display:none!important; }
+  body > .print-request { display:block!important; max-width:17cm; margin:1cm auto; }
+}

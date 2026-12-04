@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PageIcon } from './WorkspaceLinks';
 
 const services = {
   youth: [
@@ -30,7 +31,7 @@ export default function ServiceFinder({ portals }) {
       {portals.map(({ key, title }) => <button key={key} type="button" aria-pressed={role === key} onClick={() => setRole(key)}>{title}</button>)}
     </div>
     <ul>{services[role].map(([page, title, description]) => <li key={page}>
-      <a href={`#sign-in/${role}?page=${page}`}><strong>{title}</strong><span>{description}</span><b aria-hidden="true">→</b></a>
+      <a href={`#sign-in/${role}?page=${page}`}><i className="service-symbol"><PageIcon page={page} /></i><strong>{title}</strong><span>{description}</span><b aria-hidden="true">→</b></a>
     </li>)}</ul>
   </section>;
 }

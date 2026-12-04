@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import SlipAction, { RequestSlip } from '../components/RequestSlip';
 import { api } from '../api';
 import { usePagedList, fmtDate } from '../hooks.js';
 import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Field, Pagination, PageHeader, Tabs } from '../components/ui.jsx';
@@ -6,10 +7,10 @@ import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Fi
 const TYPES = ['Certificate of Indigency', 'Certificate of Residency', 'Good Moral Certificate', 'SK Clearance', 'Barangay ID Endorsement', 'Other'];
 
 export default function Documents({ user, startRequest, requestFilter }) {
-  return user.role === 'youth' ? <YouthView startRequest={startRequest} requestFilter={requestFilter} /> : <StaffView />;
+  return user.role === 'youth' ? <YouthView name={user.full_name} startRequest={startRequest} requestFilter={requestFilter} /> : <StaffView />;
 }
 
-function YouthView({ startRequest, requestFilter }) {
+function YouthView({ name, startRequest, requestFilter }) {
   const [list, setList] = useState(null); const [error, setError] = useState(''); const [message, setMessage] = useState(''); const [show, setShow] = useState(!!startRequest);
   const [filter, setFilter] = useState(requestFilter || 'all');
   const groups = [
@@ -34,6 +35,7 @@ function YouthView({ startRequest, requestFilter }) {
               <p className="text-xs text-slate-400">Requested {fmtDate(r.requested_at)}{r.purpose ? ` · ${r.purpose}` : ''}</p>
               {r.status === 'ready' && <p className="text-xs text-indigo-600 mt-1">Ready for pickup at the SK office.</p>}
               {r.remarks && <p className="text-xs text-slate-500 mt-1">Note: {r.remarks}</p>}
+              <SlipAction record={{...r, full_name:name}} />
               {r.history?.length > 0 && (
                 <details className="mt-3 border-t border-slate-100 pt-2 text-sm">
                   <summary className="cursor-pointer font-semibold text-accent">Status history</summary>
@@ -50,23 +52,24 @@ function YouthView({ startRequest, requestFilter }) {
           ))}
         </div>
       )}
-      {show && <RequestForm onClose={() => setShow(false)} onDone={() => { setShow(false); setFilter('all'); setMessage('Request submitted. You will be notified when it is ready.'); load(); }} />}
+      {show && <RequestForm name={name} onClose={() => setShow(false)} onDone={() => { setShow(false); setFilter('all'); setMessage('Request submitted. You will be notified when it is ready.'); load(); }} />}
     </div>
   );
 }
 
-function RequestForm({ onClose, onDone }) {
+function RequestForm({ name, onClose, onDone }) {
   const [type, setType] = useState(TYPES[0]); const [purpose, setPurpose] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   async function submit(e) { e.preventDefault(); setBusy(true); setError(''); try { await api.requestDocument({ document_type: type, purpose }); onDone(); } catch (err) { setError(err.message); } finally { setBusy(false); } }
   return (
-    <Modal open onClose={onClose} title="Request a Document">
+    <Modal open onClose={onClose} title="Request a Document" wide><div className="slip-layout">
       <form onSubmit={submit} className="space-y-3">
         <Field label="Document"><select className="input" value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></Field>
         <Field label="Purpose"><input className="input" value={purpose} onChange={(e) => setPurpose(e.target.value)} placeholder="e.g. School enrollment" /></Field>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? 'Submitting…' : 'Submit request'}</button>
       </form>
-    </Modal>
+      <RequestSlip record={{document_type:type, purpose, full_name:name}} />
+      </div></Modal>
   );
 }
 
@@ -92,6 +95,7 @@ function StaffView() {
               {r.purpose && <p className="text-sm text-slate-600 mt-1">Purpose: {r.purpose}</p>}
               {r.remarks && <p className="text-xs text-slate-500 mt-1">Note: {r.remarks}</p>}
               {r.released_by_name && <p className="text-xs text-slate-400 mt-1">Released by {r.released_by_name}</p>}
+              <SlipAction record={r} />
               {NEXT[r.status] && (
                 <div className="flex flex-col sm:flex-row gap-2 mt-3">
                   <input className="input text-sm" placeholder="Remarks (required to reject)" value={remarks[r.request_id] || ''} onChange={(e) => setRemarks({ ...remarks, [r.request_id]: e.target.value })} />

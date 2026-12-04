@@ -27,12 +27,30 @@ const YOUTH_PAGES = { records: Records, announcements: Announcements, location: 
 
 export default function App() {
   const [user, setUser] = useState(() => publicPagesOnly ? null : auth.getUser());
-  const [view, setView] = useState('dashboard');
-  const [pageOptions, setPageOptions] = useState({});
+  const readPage = () => {
+    const key = window.location.hash.replace(/^#workspace\//, '');
+    const pages = user?.role === 'youth' ? YOUTH_PAGES : ADMIN_PAGES;
+    if (user?.role !== 'super_admin' && ['settings', 'officials'].includes(key)) return 'dashboard';
+    return user && Object.hasOwn(pages,key) ? key : 'dashboard';
+  };
+  const [view, setView] = useState(readPage);
+  const [pageOptions, setPageOptions] = useState(() => window.history.state?.skOptions || {});
   function navigate(page, options = {}) {
+    const hash = '#workspace/' + page;
+    const method = window.location.hash === hash ? 'replaceState' : 'pushState';
+    window.history[method]({skOptions:options}, '', hash);
     setPageOptions(options);
     setView(page);
   }
+  useEffect(() => {
+    if (!user) return;
+    const restore = () => {
+      setView(readPage());
+      setPageOptions(window.history.state?.skOptions || {});
+    };
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, [user]);
   const [unread, setUnread] = useState(0);
   const [pending, setPending] = useState({ documents: 0, scholarships: 0 });
 
@@ -48,6 +66,9 @@ export default function App() {
   function logout() {
     auth.setToken(null);
     auth.setUser(null);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    setView('dashboard');
+    setPageOptions({});
     setUser(null);
   }
 

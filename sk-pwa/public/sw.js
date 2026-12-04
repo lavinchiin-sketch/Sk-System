@@ -1,6 +1,6 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = `sk-system:${scope.pathname}:`;
-const cacheName = `${cachePrefix}v3`;
+const cacheName = `${cachePrefix}v4`;
 const shell = ['.', 'index.html', 'manifest.json'].map((path) => new URL(path, scope).href);
 
 self.addEventListener('install', (event) => {
@@ -19,8 +19,14 @@ self.addEventListener('fetch', (event) => {
   if (event.request.mode !== 'navigate' || !url.href.startsWith(scope.href)) return;
   const path = url.pathname.slice(scope.pathname.length);
   if (/^(api|uploads)(\/|$)/.test(path)) return;
-  event.respondWith(fetch(event.request).catch(async () => {
+  event.respondWith(fetch(event.request, { cache: 'no-cache' }).then(async (response) => {
+    if (response.ok && (path === '' || path === 'index.html')) {
+      const cache = await caches.open(cacheName);
+      await cache.put(new URL('index.html', scope), response.clone());
+    }
+    return response;
+  }).catch(async () => {
     const cache = await caches.open(cacheName);
-    return await cache.match(event.request) || await cache.match(new URL('index.html', scope)) || Response.error();
+    return await cache.match(new URL('index.html', scope)) || Response.error();
   }));
 });
