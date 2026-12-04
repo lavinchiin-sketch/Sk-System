@@ -23,7 +23,7 @@ export default function Login({ onLogin }) {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
   useEffect(() => {
-    if (['portals', 'barangay-profile', 'mga-patakaran', 'sk-council', 'gabay'].includes(route)) document.getElementById(route)?.scrollIntoView();
+    if (['portals', 'barangay-profile', 'mga-patakaran', 'sk-council', 'tala-ng-lucero', 'ugnayan', 'gabay'].includes(route)) document.getElementById(route)?.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [route]);
 
@@ -73,6 +73,7 @@ function PortalHome() {
           <figcaption>Copernicus Sentinel 2016 · <a href="https://cloudless.eox.at/">EOX</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
         </figure>}
       </section>
+      {organization.showLuceroCensus && <nav className="lucero-jump" aria-label="Impormasyon ng Lucero"><a href="#barangay-profile">Barangay profile</a><a href="#tala-ng-lucero">Mga tala at proyekto</a><a href="#sk-council">Konseho ng SK</a><a href="#ugnayan">Ugnayan</a></nav>}
       <section id="portals" className="portal-choices" aria-labelledby="portal-title">
         <div className="role-heading"><h2 id="portal-title">Piliin ang iyong portal</h2><a href="#gabay">Gabay sa pagpasok ↓</a></div>
         <div className="portal-grid">
