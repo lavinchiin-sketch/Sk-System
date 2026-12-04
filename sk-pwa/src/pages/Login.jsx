@@ -8,9 +8,9 @@ import island from '../assets/lucero-island.webp';
 import './portal.css';
 
 const PORTALS = [
-  { role: 'youth', key: 'youth', title: 'Youth Member', mark: 'KK', description: 'Join barangay activities, apply for scholarships, and request documents.' },
-  { role: 'sk_official', key: 'sk', title: 'SK Member', mark: 'SK', description: 'Maintain the youth registry, organize events, and track programs.' },
-  { role: 'super_admin', key: 'admin', title: 'Admin', mark: 'AD', description: 'Manage accounts, review records, and configure the SK workspace.' },
+  { role: 'youth', key: 'youth', title: 'Youth Member', mark: 'KK', description: 'Sumali sa mga aktibidad, mag-apply sa scholarship, o humiling ng dokumento.' },
+  { role: 'sk_official', key: 'sk', title: 'SK Member', mark: 'SK', description: 'I-update ang youth registry, mag-organisa ng aktibidad, at subaybayan ang mga programa.' },
+  { role: 'super_admin', key: 'admin', title: 'Admin', mark: 'AD', description: 'Pamahalaan ang mga account, suriin ang mga rekord, at ayusin ang mga setting.' },
 ];
 const currentRoute = () => window.location.hash.slice(1);
 
@@ -22,7 +22,7 @@ export default function Login({ onLogin }) {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
   useEffect(() => {
-    if (['portals', 'barangay-profile', 'mga-patakaran', 'sk-council'].includes(route)) document.getElementById(route)?.scrollIntoView();
+    if (['portals', 'barangay-profile', 'mga-patakaran', 'sk-council', 'gabay'].includes(route)) document.getElementById(route)?.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [route]);
 
@@ -62,19 +62,17 @@ function PortalHome() {
           <p className="portal-location">{organization.showLuceroCensus ? "Santiago Island · Bolinao" : organization.location}</p>
           <h1>{organization.showLuceroCensus ? <>Serbisyong SK,<br /><span>para sa Lucero.</span></> : organization.name}</h1>
           <p>Makilahok sa mga aktibidad, mag-request ng dokumento, o pamahalaan ang mga programa ng barangay sa portal ng {organization.name}.</p>
-          <a href="#portals" className="portal-enter">Piliin ang iyong portal <span aria-hidden="true">↓</span></a>
+          <div className="hero-actions"><a href="#portals" className="portal-enter">Piliin ang iyong portal <span aria-hidden="true">↓</span></a>
+            {organization.showLuceroCensus && <a href="#barangay-map" className="hero-map">Buksan ang mapa <span aria-hidden="true">↗</span></a>}
+          </div>
         </div>
-        {organization.showLuceroCensus && <figure className="island-chart">
-          <a href="#barangay-map" className="island-chart-link" aria-label="Explore the barangay map of Lucero">
-            <img src={island} width="1024" height="680" alt="Satellite view of Santiago Island around Lucero, Bolinao" />
-            <span className="island-marker"><b>Lucero</b></span>
-            <span className="island-chart-caption">Explore barangay map <span aria-hidden="true">↗</span></span>
-          </a>
-          <figcaption>Modified Copernicus Sentinel data 2016 · <a href="https://cloudless.eox.at/">EOX</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+        {organization.showLuceroCensus && <figure className="hero-satellite">
+          <img src={island} width="1024" height="680" alt="Tanaw mula sa satellite ang Santiago Island sa Bolinao" />
+          <figcaption>Copernicus Sentinel 2016 · <a href="https://cloudless.eox.at/">EOX</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
         </figure>}
       </section>
       <section id="portals" className="portal-choices" aria-labelledby="portal-title">
-        <h2 id="portal-title">Choose your portal</h2>
+        <div className="role-heading"><h2 id="portal-title">Piliin ang iyong portal</h2><a href="#gabay">Gabay sa pagpasok ↓</a></div>
         <div className="portal-grid">
           {PORTALS.map((portal) => (
             <a key={portal.key} href={`#sign-in/${portal.key}`} className={`portal-door portal-door-${portal.key}`}>
@@ -87,6 +85,14 @@ function PortalHome() {
         </div>
       </section>
       {organization.showLuceroCensus && <LuceroProfile />}
+      <section id="gabay" className="portal-guide" lang="fil">
+        <h2>Gabay sa pagpasok</h2>
+        <div>
+          <details><summary>Aling portal ang para sa akin?</summary><p>Piliin ang Youth Member para sa serbisyong pangkabataan, SK Member para sa gawaing pangkonseho, o Admin para sa pangangasiwa ng system.</p></details>
+          <details><summary>Paano kung wala pa akong account?</summary><p>Makipag-ugnayan sa SK office para sa account na angkop sa iyong tungkulin. Kapag mayroon ka nang email at password, gamitin ang mga ito sa iyong portal.</p></details>
+          {organization.showLuceroCensus && <details><summary>Ano ang makikita kahit walang account?</summary><p>Maaari mong tingnan ang <a href="#barangay-map">mapa</a>, <a href="#mga-patakaran">mga patakaran</a>, at <a href="#sk-council">listahan ng konseho</a>.</p></details>}
+        </div>
+      </section>
     </main>
   );
 }
