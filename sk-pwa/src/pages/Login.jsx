@@ -3,6 +3,7 @@ import { organization } from '../organization';
 import { api, auth, publicPagesOnly } from '../api';
 import InitialAccounts from '../components/InitialAccounts';
 import BarangayMap from './BarangayMap';
+import island from '../assets/lucero-island.webp';
 import './portal.css';
 
 const PORTALS = [
@@ -54,13 +55,21 @@ export default function Login({ onLogin }) {
 function PortalHome() {
   return (
     <main className="portal-wrap">
-      <section className="portal-hero">
+      <section className={organization.showLuceroCensus ? "portal-hero island-hero" : "portal-hero"}>
         <div>
           <p className="portal-location">{organization.showLuceroCensus ? "Santiago Island · Bolinao" : organization.location}</p>
           <h1>{organization.showLuceroCensus ? <>Serbisyong SK,<br /><span>para sa Lucero.</span></> : organization.name}</h1>
           <p>Makilahok sa mga aktibidad, mag-request ng dokumento, o pamahalaan ang mga programa ng barangay sa portal ng {organization.name}.</p>
-          <a href="#barangay-map" className="portal-map-link">Tingnan ang barangay map <span aria-hidden="true">↗</span></a>
+          <a href="#portals" className="portal-enter">Piliin ang iyong portal <span aria-hidden="true">↓</span></a>
         </div>
+        {organization.showLuceroCensus && <figure className="island-chart">
+          <a href="#barangay-map" className="island-chart-link" aria-label="Explore the barangay map of Lucero">
+            <img src={island} width="1024" height="680" alt="Satellite view of Santiago Island around Lucero, Bolinao" />
+            <span className="island-marker"><b>Lucero</b></span>
+            <span className="island-chart-caption">Explore barangay map <span aria-hidden="true">↗</span></span>
+          </a>
+          <figcaption>Modified Copernicus Sentinel data 2016 · <a href="https://cloudless.eox.at/">EOX</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+        </figure>}
       </section>
       <section id="portals" className="portal-choices" aria-labelledby="portal-title">
         <h2 id="portal-title">Choose your portal</h2>

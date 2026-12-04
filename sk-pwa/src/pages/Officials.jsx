@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
 import RoleAccounts from '../components/RoleAccounts';
-import { usePagedList, fmtDate } from '../hooks.js';
+import { useDebounced, usePagedList, fmtDate } from '../hooks.js';
 import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Field, Pagination, PageHeader, Tabs } from '../components/ui.jsx';
 
 const POSITIONS = ['SK Chairperson', 'SK Kagawad', 'SK Secretary', 'SK Treasurer', 'SK Member'];
@@ -28,7 +28,10 @@ export default function Officials({ user, navigate }) {
 function AccountList({ role, user }) {
   const [credentials, setCredentials] = useState(null);
   const [message, setMessage] = useState(''); const [showAdd, setShowAdd] = useState(false); const [editing, setEditing] = useState(null);
-  const { list, setPage, error, setError, reload } = usePagedList(api.listUsers, { role });
+  const [search, setSearch] = useState('');
+  const [active, setActive] = useState('');
+  const query = useDebounced(search.trim());
+  const { list, setPage, error, setError, reload } = usePagedList(api.listUsers, { role, search: query, active });
 
   async function toggle(u) { try { await api.updateUser(u.user_id, { is_active: !u.is_active }); reload(); } catch (e) { setError(e.message); } }
   async function reset(u) {
@@ -40,8 +43,13 @@ function AccountList({ role, user }) {
       {role === 'youth'
         ? <p className="text-sm text-slate-600">To issue a youth login, open the member’s profile in Youth Profiling and select Create youth account.</p>
         : <button onClick={() => setShowAdd(true)} className="btn-primary text-sm">{role === 'sk_official' ? '+ Add SK member' : '+ Add administrator'}</button>}
+      <div className="member-filters">
+        <label>Find a member<input className="input" type="search" placeholder="Name or email" value={search} onChange={e => setSearch(e.target.value)} /></label>
+        <label>Account status<select className="input" value={active} onChange={e => setActive(e.target.value)}><option value="">All statuses</option><option value="1">Active</option><option value="0">Inactive</option></select></label>
+        {list && <span className="member-count" role="status">{list.total} {Number(list.total) === 1 ? 'account' : 'accounts'}</span>}
+      </div>
       <ErrorBanner message={error} /><SuccessBanner message={message} />
-      {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="🏛" title="No accounts yet" /> : (
+      {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="🏛" title={search || active ? 'No matching accounts' : 'No accounts yet'} /> : (
         <div className="card overflow-x-auto">
           <table className="w-full text-sm min-w-[640px]">
             <thead><tr className="text-left text-slate-400 border-b border-slate-100"><th className="px-4 py-2 font-medium">Name</th><th className="px-4 py-2 font-medium">Position</th><th className="px-4 py-2 font-medium">Last login</th><th className="px-4 py-2 font-medium">Status</th><th className="px-4 py-2"></th></tr></thead>

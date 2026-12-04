@@ -44,3 +44,22 @@
   .portal-signin-grid { grid-template-columns: 1fr minmax(320px, 430px); }
 }
 @media (prefers-reduced-motion: reduce) { .portal-hero::after { animation: none; } }
+
+/* Island overview and map entry */
+.island-hero { display:grid; align-items:center; gap:clamp(1.5rem,4vw,4rem); padding:clamp(1.4rem,4vw,3.5rem); background:linear-gradient(125deg,#102f32,#164d45); }
+.island-hero::after { opacity:.32; }
+.island-hero h1 { font-family:Georgia,serif; font-weight:500; letter-spacing:-.055em; font-size:clamp(3.15rem,6.4vw,5.7rem); }
+.portal-enter { display:inline-flex; align-items:center; gap:1.2rem; min-height:44px; margin-top:1.3rem; padding:.65rem 1rem; background:#f3d297; border-radius:2rem; color:#203831; font-size:.9rem; font-weight:750; }
+.island-chart { min-width:0; }
+.island-chart-link { display:block; position:relative; overflow:hidden; border:1px solid #d7e9d660; border-radius:1rem; }
+.island-chart-link img { width:100%; aspect-ratio:1.55; object-fit:cover; }
+.island-chart-link::after { content:""; position:absolute; inset:60% 0 0; background:linear-gradient(transparent,#092c30da); pointer-events:none; }
+.island-chart-caption { position:absolute; z-index:1; bottom:.8rem; left:1rem; right:1rem; display:flex; justify-content:space-between; font-size:.9rem; font-weight:720; color:white; }
+.island-marker { position:absolute; top:50%; left:50%; height:12px; width:12px; transform:translate(-50%,-50%); border:2px solid white; background:#f0ad51; border-radius:50%; box-shadow:0 0 0 6px #fff5; }
+.island-marker b { position:absolute; left:16px; top:-10px; background:#103e37; color:white; padding:3px 9px; border-radius:6px; font-size:.78rem; }
+.island-chart figcaption { margin:.4rem .2rem 0; color:#d5e4db; font-size:.65rem; }
+.island-chart figcaption a { text-decoration:underline; }
+.portal-door { position:relative; border-top:4px solid var(--door-ink); }
+.portal-door-action { display:flex; width:100%; justify-content:space-between; margin-top:1rem; padding-top:.75rem; border-top:1px solid #183d3020; }
+.public-portal :is(a,button,input):focus-visible { outline:3px solid #ce8e30; outline-offset:3px; }
+@media(min-width:750px) { .island-hero { grid-template-columns:1.08fr 1fr; } }

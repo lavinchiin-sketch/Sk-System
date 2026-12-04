@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import EventAgenda from '../components/EventAgenda';
 import { organization } from '../organization';
 import { api } from '../api';
 import { LuceroSummary } from './BarangayMap';
@@ -46,23 +47,7 @@ export default function YouthHome({ user, navigate }) {
       <div className="grid lg:grid-cols-3 gap-4">
         <StatusPanel title="Document requests" empty="No document requests yet." items={docs} onOpen={() => navigate('documents')} />
         <StatusPanel title="Scholarship applications" empty="No scholarship applications yet." items={scholarships} onOpen={() => navigate('scholarships')} />
-        <section className="card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="section-title">Upcoming events</h2>
-            <button onClick={() => navigate('events')} className="text-xs font-semibold text-accent hover:underline">View all →</button>
-          </div>
-          {dashboard.upcoming_events.length === 0 ? <p className="text-sm text-slate-500">No upcoming events.</p>
-            : <ul className="divide-y divide-slate-100">
-              {dashboard.upcoming_events.map((event) => (
-                <li key={event.event_id}>
-                  <button onClick={() => navigate('events', { eventId: event.event_id })} className="w-full py-2.5 text-left hover:underline">
-                    <span className="block text-sm font-semibold text-slate-700">{event.title}</span>
-                    <span className="block text-xs text-slate-500">{[fmtDate(event.event_date), event.venue, event.registered ? 'Signed up' : event.waitlisted ? 'Waitlisted' : ''].filter(Boolean).join(' · ')}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>}
-        </section>
+        <EventAgenda events={dashboard.upcoming_events} navigate={navigate} />
       </div>
       <LuceroSummary onOpen={() => navigate('location')} />
     </div>

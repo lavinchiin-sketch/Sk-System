@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import EventAgenda from '../components/EventAgenda';
 import { organization } from '../organization';
 import { api } from '../api';
 import { LuceroSummary } from './BarangayMap';
@@ -28,9 +29,9 @@ export default function Dashboard({ user, navigate }) {
 
       <section className="card p-4 sm:p-5" aria-label="Review queue">
         <h2 className="section-title mb-3">Review queue</h2>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <button className="btn-secondary text-left" onClick={() => navigate('documents')}>{d.pending.documents} pending document requests →</button>
-          <button className="btn-secondary text-left" onClick={() => navigate('scholarships')}>{d.pending.scholarships} pending scholarship applications →</button>
+        <div className="review-actions">
+          <button className="review-link" onClick={() => navigate('documents')}><strong>{d.pending.documents}</strong><span>Pending document requests</span><i aria-hidden="true">→</i></button>
+          <button className="review-link" onClick={() => navigate('scholarships')}><strong>{d.pending.scholarships}</strong><span>Pending scholarship applications</span><i aria-hidden="true">→</i></button>
         </div>
       </section>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -51,19 +52,7 @@ export default function Dashboard({ user, navigate }) {
           <h2 className="section-title mb-4">Youth by Classification</h2>
           <BarList items={d.byClassification} />
         </div>
-        <div className="card p-5">
-          <div className="flex items-center justify-between mb-3"><h2 className="section-title">Upcoming Events</h2><button onClick={() => navigate('events')} className="text-xs font-semibold text-accent hover:underline">View all →</button></div>
-          {d.upcomingEvents.length === 0 ? <p className="text-sm text-slate-400">No upcoming events.</p> : (
-            <div className="space-y-2">
-              {d.upcomingEvents.map((e) => (
-                <div key={e.event_id} className="flex justify-between gap-2 text-sm border-b border-slate-50 last:border-0 pb-2">
-                  <div className="min-w-0"><p className="text-slate-700 truncate">{e.title}</p><p className="text-xs text-slate-400 truncate">{e.venue || '—'}</p></div>
-                  <span className="text-xs text-slate-500 whitespace-nowrap">{fmtDate(e.event_date)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <EventAgenda events={d.upcomingEvents} navigate={navigate} />
       </div>
 
       <LuceroSummary onOpen={() => navigate('location')} />

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { pickupDigest } from '../initialAccountDigest';
 
-const roles = [['admin', 'Admin'], ['sk', 'SK Member'], ['youth', 'Youth Member']];
+const roles = [['admin', 'Admin', 1], ['sk', 'SK Member', 10], ['youth', 'Youth Member', 50]];
 const hex = buffer => [...new Uint8Array(buffer)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 
 export default function InitialAccounts() {
@@ -17,9 +17,12 @@ export default function InitialAccounts() {
         return;
       }
       const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-      const rows = await Promise.all(roles.map(async ([id, role]) => {
+      const accounts = roles.flatMap(([portal, role, total]) => Array.from({ length: total }, (_, index) => ({
+        portal, role, id: index ? portal + String(index + 1).padStart(2, '0') : portal,
+      })));
+      const rows = await Promise.all(accounts.map(async ({ id, role, portal }) => {
         const signature = await crypto.subtle.sign('HMAC', key, encode('SK Lucero initial account/' + id));
-        return [role, id + '@sk-lucero.invalid', hex(signature).slice(0, 32), location.origin + location.pathname + '#sign-in/' + id];
+        return [role, id + '@sk-lucero.invalid', hex(signature).slice(0, 32), location.origin + location.pathname + '#sign-in/' + portal];
       }));
       const header = ['Role', 'Username (email)', 'Temporary password', 'Sign-in link'].map(value => ({ value, fontWeight: 'bold' }));
       const columns = [17, 32, 38, 68].map(width => ({ width }));
@@ -27,7 +30,7 @@ export default function InitialAccounts() {
       await writeWorkbook([
         { sheet: 'Read Me', columns: [{ width: 90 }], data: [['SK Lucero initial accounts'], ['Open the link on your role tab. Change the temporary password at first sign-in.']] },
         { sheet: 'All Accounts', data: [header, ...rows], columns },
-        ...rows.map(row => ({ sheet: row[0], data: [header, row], columns })),
+        ...roles.map(([, role]) => ({ sheet: role, data: [header, ...rows.filter(row => row[0] === role)], columns })),
       ]).toFile('SK-Lucero-Live-Accounts.xlsx');
       setCode('');
       setMessage('Your account workbook has been downloaded.');
