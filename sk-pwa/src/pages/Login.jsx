@@ -62,14 +62,14 @@ function PortalHome() {
       <section className={organization.showLuceroCensus ? "portal-hero island-hero" : "portal-hero"}>
         <div>
           <p className="portal-location">{organization.showLuceroCensus ? "Santiago Island · Bolinao" : organization.location}</p>
-          <h1>{organization.showLuceroCensus ? <>Serbisyong SK,<br /><span>para sa Lucero.</span></> : organization.name}</h1>
+          <h1>{organization.showLuceroCensus ? <>Serbisyong SK<br /><span>ng Lucero.</span></> : organization.name}</h1>
           <p>Makilahok sa mga aktibidad, mag-request ng dokumento, o pamahalaan ang mga programa ng barangay sa portal ng {organization.name}.</p>
           <div className="hero-actions"><a href="#portals" className="portal-enter">Piliin ang iyong portal <span aria-hidden="true">↓</span></a>
             {organization.showLuceroCensus && <a href="#barangay-map" className="hero-map">Buksan ang mapa <span aria-hidden="true">↗</span></a>}
           </div>
         </div>
         {organization.showLuceroCensus && <figure className="hero-satellite">
-          <img src={island} width="1024" height="680" alt="Tanaw mula sa satellite ang Santiago Island sa Bolinao" />
+          <a className="atlas-window" href="#barangay-map" aria-label="Buksan ang mapa ng Santiago Island"><img src={island} width="1024" height="680" alt="Tanaw mula sa satellite ang Santiago Island sa Bolinao" /><span>Santiago Island ↗</span></a>
           <figcaption>Copernicus Sentinel 2016 · <a href="https://cloudless.eox.at/">EOX</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
         </figure>}
       </section>

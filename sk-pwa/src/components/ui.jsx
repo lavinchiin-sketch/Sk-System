@@ -84,7 +84,7 @@ export function StatCard({ label, value, tone, onClick }) {
   const cls = { green: 'border-emerald-200 bg-emerald-50', amber: 'border-amber-200 bg-amber-50', red: 'border-red-200 bg-red-50', blue: 'border-blue-200 bg-blue-50' }[tone] || 'border-slate-100 bg-white';
   const Comp = onClick ? 'button' : 'div';
   return (
-    <Comp onClick={onClick} className={`card p-4 text-left ${cls} ${onClick ? 'hover:shadow-md transition' : ''}`}>
+    <Comp onClick={onClick} className={`portal-stat card p-4 text-left ${cls} ${onClick ? 'hover:shadow-md transition' : ''}`}>
       <p className="text-2xl font-bold text-slate-800 break-words">{value}</p><p className="text-xs text-slate-500 mt-1">{label}</p>
     </Comp>
   );

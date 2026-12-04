@@ -189,3 +189,18 @@ button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; 
   .app-dark .mobile-shortcuts { background:#192f32; }
   .app-dark .mobile-shortcuts button:not([aria-current]) { color:#daebe4; }
 }
+
+@font-face { font-family:'Barlow Condensed'; src:url('./assets/barlow/BarlowCondensed-Bold.ttf') format('truetype'); font-style:normal; font-weight:700; font-display:swap; }
+.app-frame { --banner-color:#245447; --banner-accent:#ffda7a; }
+.app-frame[data-role=sk_official] { --banner-color:#164f55; --banner-accent:#aff0d2; }
+.app-frame[data-role=super_admin] { --banner-color:#223e64; --banner-accent:#c5dbff; }
+.app-frame :is(.dashboard-welcome,.coastal-surface) { background:var(--banner-color); border-bottom:5px solid var(--banner-accent); }
+.app-frame :is(.dashboard-welcome,.coastal-surface)::before { inset:0; background:repeating-radial-gradient(circle at 110% 120%,transparent 0 20px,#ffffff16 21px 23px,transparent 24px 36px); animation:none; }
+.app-frame :is(.dashboard-welcome,.coastal-surface) h1 { font:700 clamp(2.4rem,5vw,4rem)/1.04 'Barlow Condensed',sans-serif; }
+.app-frame .welcome-action-light { background:var(--banner-accent); color:#203d45; }
+.app-frame .portal-stat { border-top:3px solid var(--banner-color); }
+.portal-stat p:first-child { font:700 clamp(2rem,4vw,3rem)/1 'Barlow Condensed',sans-serif; }
+@media(prefers-reduced-motion:no-preference) {
+  .atlas-window { transition:transform .3s ease; }
+  .atlas-window:hover { transform:scale(1.025); }
+}
