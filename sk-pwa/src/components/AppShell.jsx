@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { organization } from '../organization';
+import { PageIcon } from './WorkspaceLinks';
 import { Modal } from './ui';
 
 // Web-first responsive shell: persistent sidebar on md+ screens, top bar + slide-in drawer on phones.
@@ -39,7 +40,7 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
               <button key={it.key} onClick={() => go(it.key)}
                 aria-current={active === it.key ? 'page' : undefined}
                 className={`nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-left transition ${active === it.key ? 'bg-accent text-white font-semibold shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}>
-                <span aria-hidden="true" className="w-5 text-center text-base">{it.icon}</span>
+                <span aria-hidden="true" className="w-5 text-center text-base"><PageIcon page={it.key} /></span>
                 <span className="flex-1">{it.label}</span>
                 {it.count > 0 && <span className={`text-xs rounded-full px-1.5 py-0.5 ${active === it.key ? 'bg-white text-accent' : 'bg-sk-red text-white'}`}>{it.count}</span>}
               </button>
@@ -94,7 +95,7 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
           {shortcuts.map(([key, label]) => {
             const item = items.find((entry) => entry.key === key);
             return item && <button key={key} onClick={() => go(key)} aria-current={active === key ? 'page' : undefined}>
-              <span>{label}</span>{item.count > 0 && <small aria-label={`${item.count} unread`}>{item.count}</small>}
+              <PageIcon page={key} /><span>{label}</span>{item.count > 0 && <small aria-label={`${item.count} unread`}>{item.count}</small>}
             </button>;
           })}
         </nav>

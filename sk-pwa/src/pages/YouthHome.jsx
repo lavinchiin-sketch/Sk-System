@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import WorkspaceLinks from '../components/WorkspaceLinks';
 import EventAgenda from '../components/EventAgenda';
 import { organization } from '../organization';
 import { api } from '../api';
@@ -28,15 +29,11 @@ export default function YouthHome({ user, navigate }) {
   }));
 
   return (
-    <div className="space-y-5">
+    <div className="workspace-home youth-workspace">
       <section className="coastal-surface rounded-2xl p-5 sm:p-7 text-white">
         <p className="text-sm font-semibold text-teal-100">{organization.name} · Youth Portal</p>
         <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold">Hello, {user.full_name.split(' ')[0]}!</h1>
         <p className="mt-1 text-sm text-teal-50">{[profile.purok_sitio, profile.youth_classification].filter(Boolean).join(' · ')}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button onClick={() => navigate('documents', { startRequest: true })} className="welcome-action welcome-action-light">Request a document</button>
-          <button onClick={() => navigate('scholarships')} className="welcome-action">Browse scholarships</button>
-        </div>
       </section>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard label="Ready for pickup" value={requests.ready ?? 0} tone="green" onClick={() => navigate('documents')} />
@@ -44,6 +41,10 @@ export default function YouthHome({ user, navigate }) {
         <StatCard label="Pending scholarships" value={applications.pending} tone="blue" onClick={() => navigate('scholarships')} />
         <StatCard label="Events attended" value={dashboard.events_attended} onClick={() => navigate('events')} />
       </div>
+      <WorkspaceLinks navigate={navigate} links={[
+        ['documents','Request document',{startRequest:true}], ['scholarships','Scholarships'], ['events','Activities'], ['announcements','News'],
+        ['records','SK files'], ['location','Map'], ['notifications','Updates'], ['profile','My profile'],
+      ]} />
       <div className="grid lg:grid-cols-3 gap-4">
         <StatusPanel title="Document requests" empty="No document requests yet." items={docs} onOpen={() => navigate('documents')} />
         <StatusPanel title="Scholarship applications" empty="No scholarship applications yet." items={scholarships} onOpen={() => navigate('scholarships')} />

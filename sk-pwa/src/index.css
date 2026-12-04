@@ -204,3 +204,38 @@ button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; 
   .atlas-window { transition:transform .3s ease; }
   .atlas-window:hover { transform:scale(1.025); }
 }
+
+/* Compact workspaces for the council desk and youth services. */
+.app-frame:not(.app-dark) { background:#f5f7fb; }
+.app-frame .nav-item[aria-current=page] { background:#e9efff; color:#204ab0; box-shadow:none; }
+.workspace-home,.workspace-rail { display:grid; align-content:start; gap:1rem; min-width:0; }
+.staff-workspace { display:grid; gap:1rem; align-items:start; }
+.workspace-home .card,.workspace-rail .card { border-radius:.85rem; box-shadow:0 2px 8px #21355909; }
+.app-frame .workspace-home :is(.dashboard-welcome,.coastal-surface) { background:#ebf1ff; border:1px solid #dbe4fc; color:#1d325c; box-shadow:none; }
+.workspace-home .dashboard-welcome::before,.workspace-home .dashboard-welcome::after,.workspace-home .coastal-surface::before { display:none; }
+.app-frame .workspace-home h1 { font:700 clamp(1.65rem,3vw,2.4rem)/1.12 system-ui,sans-serif; letter-spacing:-.045em; }
+.workspace-home :is(.dashboard-welcome,.coastal-surface) p { color:#495c7e; }
+.workspace-home .welcome-action { background:white; color:#254380; border:1px solid #beccea; }
+.workspace-home .welcome-action-light { background:#254eb0; color:white; }
+.app-frame .workspace-home .portal-stat { border:1px solid #dbe2ee; background:white; }
+.workspace-home .portal-stat p:first-child { font:700 1.75rem/1.15 system-ui,sans-serif; }
+.app-frame .youth-workspace .portal-stat:first-child { background:#293fa7; border-color:#293fa7; }
+.youth-workspace .portal-stat:first-child p { color:white; }
+.workspace-links { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.35rem; padding:.65rem; background:white; border:1px solid #dfe5ee; border-radius:.85rem; }
+.workspace-links button { display:grid; justify-items:center; align-content:start; gap:.45rem; padding:.5rem .15rem; font-size:.76rem; font-weight:600; border-radius:.5rem; }
+.workspace-links button:hover { background:#edf2ff; color:#203d7f; }
+.workspace-links button span { padding:.5rem; color:#3156a6; background:#eaf0ff; border-radius:.6rem; }
+.workspace-links button:nth-child(3n+2) span { background:#e1f2eb; color:#22775f; }
+.workspace-links button:nth-child(3n) span { background:#fff0d8; color:#915a15; }
+.month-days { margin-top:.7rem; display:grid; grid-template-columns:repeat(7,1fr); gap:.22rem; text-align:center; font-size:.76rem; }
+.month-days :is(time,button) { display:grid; place-items:center; min-height:1.85rem; }
+.month-days small { font-weight:700; }
+.month-days button { box-shadow:inset 0 -2px #5386e6; font-weight:700; }
+.month-days [aria-current=date] { background:#2651b1; color:white; border-radius:.5rem; }
+.budget-ring { width:5rem; height:5rem; margin:.7rem auto; display:grid; place-items:center; background:conic-gradient(#3c64c6 var(--spent),#e6ebf4 0); border-radius:50%; }
+.budget-ring span { width:73%; height:73%; display:grid; place-items:center; background:white; border-radius:50%; color:#263b63; font-weight:700; }
+.app-dark .workspace-links,.app-dark .workspace-home .portal-stat { background:#1a3338; border-color:#37545a; }
+.app-dark .youth-workspace .portal-stat:first-child { background:#293fa7; }
+@media(min-width:1150px) { .staff-workspace { grid-template-columns:minmax(0,1fr) minmax(235px,26%); } .workspace-rail .review-link { flex-basis:100%; } }
+@media(min-width:900px) { .youth-workspace .workspace-links { grid-template-columns:repeat(8,minmax(0,1fr)); } }
+@media(max-width:767px) { .mobile-shortcuts button { flex-direction:column; position:relative; font-size:.68rem; } .mobile-shortcuts small { position:absolute; top:0; left:56%; } }
