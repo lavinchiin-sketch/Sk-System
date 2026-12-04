@@ -1,16 +1,20 @@
 import React, { useEffect, useState } from 'react';
+import { CalendarDays, MapPin, Search } from 'lucide-react';
 import { api } from '../api';
-import { usePagedList, peso, fmtDate } from '../hooks.js';
+import { usePagedList, useDebounced, peso, fmtDate } from '../hooks.js';
 import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Field, Pagination, PageHeader, Tabs } from '../components/ui.jsx';
 
 const CATS = ['Sports', 'Education', 'Health', 'Environment', 'Livelihood', 'Leadership', 'Social', 'Other'];
 
 export default function Events({ user, eventId }) {
   const isStaff = user.role !== 'youth';
-  const [status, setStatus] = useState(isStaff ? '' : '');
+  const [status, setStatus] = useState('');
   const [upcoming, setUpcoming] = useState(isStaff ? '' : '1');
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const titleQuery = useDebounced(search.trim());
   const [message, setMessage] = useState(''); const [form, setForm] = useState(null); const [viewId, setViewId] = useState(eventId ?? null);
-  const { list, setPage, error, reload } = usePagedList(api.listEvents, { status: status || undefined, upcoming: upcoming || undefined });
+  const { list, setPage, error, reload } = usePagedList(api.listEvents, { search: titleQuery || undefined, category: category || undefined, status: status || undefined, upcoming: upcoming || undefined });
 
   return (
     <div className="space-y-4">
@@ -18,15 +22,23 @@ export default function Events({ user, eventId }) {
         {isStaff && <button onClick={() => setForm({})} className="btn-primary text-sm">+ New event</button>}
       </PageHeader>
       <ErrorBanner message={error} /><SuccessBanner message={message} />
+      <div className="activity-controls card">
+        <label><span>Event title</span><span className="event-search"><Search size={17} aria-hidden="true" /><input type="search" className="input" placeholder="Search activities…" value={search} onChange={e => setSearch(e.target.value)} /></span></label>
+        <label><span id="event-category-label">Category</span><select aria-labelledby="event-category-label" className="input" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>{CATS.map(cat => <option key={cat}>{cat}</option>)}</select></label>
+        {(category || search) && <button className="btn-secondary" onClick={() => {setCategory('');setSearch('');}}>Clear filters</button>}
+      </div>
       {isStaff ? <Tabs tabs={[['', 'All'], ['planned', 'Planned'], ['ongoing', 'Ongoing'], ['completed', 'Completed'], ['cancelled', 'Cancelled']]} active={status} onChange={setStatus} />
         : <Tabs tabs={[['1', 'Upcoming'], ['', 'All events']]} active={upcoming} onChange={setUpcoming} />}
-      {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="📅" title="No events" /> : (
+      {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="📅" title={category || titleQuery ? "No matching activities" : "No events"} /> : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {list.data.map((e) => (
-            <button key={e.event_id} onClick={() => setViewId(e.event_id)} className="card p-4 text-left hover:border-accent transition">
-              <div className="flex justify-between items-start gap-2"><p className="font-medium text-slate-700">{e.title}</p><StatusBadge status={e.status} /></div>
-              <p className="text-xs text-slate-500 mt-1">{fmtDate(e.event_date)}{e.venue ? ` · ${e.venue}` : ''}</p>
-              <div className="flex justify-between text-xs text-slate-400 mt-2"><span>{e.category}</span>{isStaff && <span>{e.registration_count} signed up · {e.attendee_count} attended</span>}</div>
+            <button key={e.event_id} onClick={() => setViewId(e.event_id)} className="card activity-ticket">
+              <div className="ticket-band"><span><CalendarDays size={16} aria-hidden="true" />{fmtDate(e.event_date)}</span><StatusBadge status={e.status} /></div>
+              <div className="ticket-body"><small>{e.category}</small><h2>{e.title}</h2>
+                {e.venue && <p><MapPin size={15} aria-hidden="true" />{e.venue}</p>}
+                {isStaff && <p>{e.registration_count} signed up · {e.attendee_count} attended</p>}
+              </div>
+              <span className="ticket-open">View activity <span aria-hidden="true">→</span></span>
             </button>
           ))}
         </div>
@@ -99,7 +111,7 @@ function EventDetail({ id, isStaff, onClose, onEdit, onChanged }) {
     } catch (x) { setError(x.message); }
     finally { setRegistrationBusy(false); }
   }
-  if (!e) return <Modal open onClose={onClose} title="Loading…"><Spinner /></Modal>;
+  if (!e) return <Modal open onClose={onClose} title="Loading…"><>{error ? <ErrorBanner message={error} /> : <Spinner />}</></Modal>;
   return (
     <Modal open onClose={onClose} title={e.title} wide>
       <div className="space-y-4 text-sm">

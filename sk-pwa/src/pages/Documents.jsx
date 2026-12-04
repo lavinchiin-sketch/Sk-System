@@ -5,22 +5,31 @@ import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Fi
 
 const TYPES = ['Certificate of Indigency', 'Certificate of Residency', 'Good Moral Certificate', 'SK Clearance', 'Barangay ID Endorsement', 'Other'];
 
-export default function Documents({ user, startRequest }) {
-  return user.role === 'youth' ? <YouthView startRequest={startRequest} /> : <StaffView />;
+export default function Documents({ user, startRequest, requestFilter }) {
+  return user.role === 'youth' ? <YouthView startRequest={startRequest} requestFilter={requestFilter} /> : <StaffView />;
 }
 
-function YouthView({ startRequest }) {
+function YouthView({ startRequest, requestFilter }) {
   const [list, setList] = useState(null); const [error, setError] = useState(''); const [message, setMessage] = useState(''); const [show, setShow] = useState(!!startRequest);
+  const [filter, setFilter] = useState(requestFilter || 'all');
+  const groups = [
+    ['all','All requests',list || []],
+    ['active','In progress',(list || []).filter(r => ['pending','processing'].includes(r.status))],
+    ['ready','Ready for pickup',(list || []).filter(r => r.status === 'ready')],
+    ['closed','Closed',(list || []).filter(r => ['released','rejected'].includes(r.status))],
+  ];
+  const visible = (groups.find(([key]) => key === filter) || groups[0])[2];
   const load = () => api.myRequests().then(setList).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   return (
     <div className="space-y-4 max-w-3xl">
       <PageHeader title="Document Requests" subtitle="Request certificates from the SK office"><button onClick={() => setShow(true)} className="btn-primary text-sm">+ New request</button></PageHeader>
       <ErrorBanner message={error} /><SuccessBanner message={message} />
-      {!list ? <Spinner /> : list.length === 0 ? <EmptyState icon="📄" title="No requests yet" /> : (
+      {list && list.length > 0 && <div className="request-filters" role="group" aria-label="Filter requests">{groups.map(([key,label,rows]) => <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}><strong>{rows.length}</strong>{label}</button>)}</div>}
+      {!list ? <Spinner /> : list.length === 0 ? <EmptyState icon="📄" title="No requests yet" /> : !visible.length ? <EmptyState icon="📄" title="No requests with this status" /> : (
         <div className="space-y-2">
-          {list.map((r) => (
-            <div key={r.request_id} className="card p-4">
+          {visible.map((r) => (
+            <div key={r.request_id} className="card p-4 request-record" data-status={r.status}>
               <div className="flex justify-between gap-2"><p className="font-medium text-slate-700">{r.document_type}</p><StatusBadge status={r.status} /></div>
               <p className="text-xs text-slate-400">Requested {fmtDate(r.requested_at)}{r.purpose ? ` · ${r.purpose}` : ''}</p>
               {r.status === 'ready' && <p className="text-xs text-indigo-600 mt-1">Ready for pickup at the SK office.</p>}
@@ -28,7 +37,7 @@ function YouthView({ startRequest }) {
               {r.history?.length > 0 && (
                 <details className="mt-3 border-t border-slate-100 pt-2 text-sm">
                   <summary className="cursor-pointer font-semibold text-accent">Status history</summary>
-                  <ol className="mt-2 space-y-2">
+                  <ol className="request-timeline">
                     {r.history.map((item, index) => (
                       <li key={index} className="flex flex-wrap items-center gap-2">
                         <StatusBadge status={item.status} /><time className="text-xs text-slate-500">{fmtDate(item.recorded_at)}</time>
@@ -41,7 +50,7 @@ function YouthView({ startRequest }) {
           ))}
         </div>
       )}
-      {show && <RequestForm onClose={() => setShow(false)} onDone={() => { setShow(false); setMessage('Request submitted. You will be notified when it is ready.'); load(); }} />}
+      {show && <RequestForm onClose={() => setShow(false)} onDone={() => { setShow(false); setFilter('all'); setMessage('Request submitted. You will be notified when it is ready.'); load(); }} />}
     </div>
   );
 }
@@ -78,7 +87,7 @@ function StaffView() {
       {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="📄" title="Nothing here" /> : (
         <div className="space-y-3">
           {list.data.map((r) => (
-            <div key={r.request_id} className="card p-4">
+            <div key={r.request_id} className="card p-4 request-record" data-status={r.status}>
               <div className="flex justify-between gap-2 flex-wrap"><div><p className="font-medium text-slate-700">{r.document_type}</p><p className="text-xs text-slate-400">{r.full_name} · {r.purok_sitio || '—'} · {fmtDate(r.requested_at)}</p></div><StatusBadge status={r.status} /></div>
               {r.purpose && <p className="text-sm text-slate-600 mt-1">Purpose: {r.purpose}</p>}
               {r.remarks && <p className="text-xs text-slate-500 mt-1">Note: {r.remarks}</p>}

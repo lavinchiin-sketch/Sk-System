@@ -36,8 +36,8 @@ export default function YouthHome({ user, navigate }) {
         <p className="mt-1 text-sm text-teal-50">{[profile.purok_sitio, profile.youth_classification].filter(Boolean).join(' · ')}</p>
       </section>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard label="Ready for pickup" value={requests.ready ?? 0} tone="green" onClick={() => navigate('documents')} />
-        <StatCard label="Documents in progress" value={requests.pending + (requests.processing ?? 0)} tone="amber" onClick={() => navigate('documents')} />
+        <StatCard label="Ready for pickup" value={requests.ready ?? 0} tone="green" onClick={() => navigate('documents', {requestFilter:'ready'})} />
+        <StatCard label="Documents in progress" value={requests.pending + (requests.processing ?? 0)} tone="amber" onClick={() => navigate('documents', {requestFilter:'active'})} />
         <StatCard label="Pending scholarships" value={applications.pending} tone="blue" onClick={() => navigate('scholarships')} />
         <StatCard label="Events attended" value={dashboard.events_attended} onClick={() => navigate('events')} />
       </div>
