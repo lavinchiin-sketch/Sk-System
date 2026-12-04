@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { organization } from '../organization';
 import { api, auth, publicPagesOnly } from '../api';
+import ServiceFinder, { destinationFor } from '../components/ServiceFinder';
 import InitialAccounts from '../components/InitialAccounts';
 import LuceroProfile from './LuceroProfile';
 import BarangayMap from './BarangayMap';
@@ -26,7 +27,8 @@ export default function Login({ onLogin }) {
     else window.scrollTo(0, 0);
   }, [route]);
 
-  const portal = PORTALS.find((item) => route === `sign-in/${item.key}`);
+  const [path, search] = route.split('?');
+  const portal = PORTALS.find((item) => path === `sign-in/${item.key}`);
   return (
     <div className="public-portal">
       <header className="portal-top">
@@ -42,7 +44,7 @@ export default function Login({ onLogin }) {
           </nav>
         </div>
       </header>
-      {portal ? <PortalSignIn key={portal.key} portal={portal} onLogin={onLogin} />
+      {portal ? <PortalSignIn key={portal.key} portal={portal} destination={destinationFor(portal.key, new URLSearchParams(search).get('page'))} onLogin={onLogin} />
         : route === 'initial-accounts' ? <InitialAccounts />
         : route === 'barangay-map' ? <main className="portal-wrap portal-public-map"><BarangayMap /></main>
           : <PortalHome />}
@@ -84,6 +86,7 @@ function PortalHome() {
           ))}
         </div>
       </section>
+      <ServiceFinder portals={PORTALS} />
       {organization.showLuceroCensus && <LuceroProfile />}
       <section id="gabay" className="portal-guide" lang="fil">
         <h2>Gabay sa pagpasok</h2>
@@ -97,7 +100,7 @@ function PortalHome() {
   );
 }
 
-function PortalSignIn({ portal, onLogin }) {
+function PortalSignIn({ portal, destination, onLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
@@ -113,7 +116,7 @@ function PortalSignIn({ portal, onLogin }) {
       auth.setToken(data.token);
       auth.setUser(data.user);
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      onLogin(data.user);
+      onLogin(data.user, destination);
     } catch (err) { setError(err.message); }
     finally { setLoading(false); }
   }

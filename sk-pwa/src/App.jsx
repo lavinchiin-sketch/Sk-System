@@ -51,7 +51,7 @@ export default function App() {
     setUser(null);
   }
 
-  if (!user) return <Login onLogin={(u) => { setUser(u); navigate('dashboard'); }} />;
+  if (!user) return <Login onLogin={(u, destination) => { setUser(u); navigate(destination); }} />;
   if (user.must_change_password) return <ForcePasswordChange user={user} onDone={setUser} onLogout={logout} />;
 
   const isYouth = user.role === 'youth';
@@ -83,7 +83,7 @@ export default function App() {
   const pages = isYouth ? YOUTH_PAGES : ADMIN_PAGES;
   const Page = pages[view] || pages.dashboard;
   return (
-    <AppShell navItems={NAV} active={view} onNavigate={navigate} user={user} brand={{ name: organization.name, sub: isYouth ? 'Youth Portal' : 'Admin Console' }}
+    <AppShell navItems={NAV} active={view} onNavigate={navigate} user={user} brand={{ name: organization.name, sub: isYouth ? 'Youth Portal' : isAdmin ? 'Admin Console' : 'SK Member Portal' }}
       onLogout={logout}>
       <Page user={user} navigate={navigate} {...pageOptions} />
     </AppShell>

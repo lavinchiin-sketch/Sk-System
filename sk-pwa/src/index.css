@@ -172,3 +172,20 @@ button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; 
 .member-filters label { flex:1 1 11rem; font-size:.8rem; font-weight:650; }
 .member-filters input,.member-filters select { margin-top:.35rem; width:100%; }
 .member-count { padding:.6rem 0; font-size:.82rem; font-variant-numeric:tabular-nums; }
+
+.app-frame { --portal-ink:#195a52; --portal-tint:#e2efe8; }
+.app-frame[data-role=super_admin] { --portal-ink:#694a26; --portal-tint:#f7ecd9; }
+.app-frame[data-role=sk_official] { --portal-ink:#205965; --portal-tint:#ddedef; }
+.app-frame .brand-mark,.app-frame .nav-item[aria-current=page] { background:var(--portal-ink); }
+.app-frame .dashboard-welcome,.app-frame .coastal-surface { background:linear-gradient(110deg,#163d37,var(--portal-ink)); }
+.app-frame .dashboard-welcome h1,.app-frame .coastal-surface h1 { font-family:Georgia,serif; font-weight:500; font-size:clamp(1.8rem,4vw,3rem); }
+.app-frame .card:hover { transform:none; }
+@media(max-width:767px) {
+  .app-frame main { padding-bottom:calc(5rem + env(safe-area-inset-bottom)); }
+  .mobile-shortcuts { position:fixed; z-index:25; bottom:0; inset-inline:0; display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid #a6bdb3; background:white; padding:.3rem .4rem calc(.3rem + env(safe-area-inset-bottom)); }
+  .mobile-shortcuts button { display:flex; align-items:center; justify-content:center; gap:.2rem; border-radius:.75rem; min-height:44px; color:#3b524a; font-size:.8rem; font-weight:650; }
+  .mobile-shortcuts button[aria-current=page] { background:var(--portal-tint); color:var(--portal-ink); }
+  .mobile-shortcuts small { background:#933b38; color:#fff; border-radius:1rem; padding:0 .3rem; }
+  .app-dark .mobile-shortcuts { background:#192f32; }
+  .app-dark .mobile-shortcuts button:not([aria-current]) { color:#daebe4; }
+}

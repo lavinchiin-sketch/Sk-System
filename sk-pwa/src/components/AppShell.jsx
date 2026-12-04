@@ -64,10 +64,15 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
       <button onClick={onLogout} className="mt-3 w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-500 hover:bg-red-50 hover:text-red-700 transition">↪ &nbsp; Sign out</button>
     </div>
   );
+  const shortcuts = [
+    ['dashboard', 'Home'],
+    user.role === 'super_admin' ? ['officials', 'Accounts'] : user.role === 'youth' ? ['documents', 'Requests'] : ['youth', 'Registry'],
+    ['events', 'Events'], ['notifications', 'Updates'],
+  ];
   const current = items.find((i) => i.key === active);
 
   return (
-    <div className={`app-frame min-h-screen flex${dark ? ' app-dark' : ''}`}>
+    <div data-role={user.role} className={`app-frame min-h-screen flex${dark ? ' app-dark' : ''}`}>
       <aside className="hidden md:flex md:flex-col w-64 shrink-0 border-r border-slate-200 bg-white sticky top-0 h-screen"><Brand /><Nav /><Footer /></aside>
       {open && (
         <div className="fixed inset-0 z-40 md:hidden">
@@ -85,6 +90,14 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
           </div>
         </header>
         <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-7 py-6 md:py-8"><div key={active} className="page-motion">{children}</div></main>
+        <nav className="mobile-shortcuts md:hidden" aria-label="Quick navigation">
+          {shortcuts.map(([key, label]) => {
+            const item = items.find((entry) => entry.key === key);
+            return item && <button key={key} onClick={() => go(key)} aria-current={active === key ? 'page' : undefined}>
+              <span>{label}</span>{item.count > 0 && <small aria-label={`${item.count} unread`}>{item.count}</small>}
+            </button>;
+          })}
+        </nav>
         {searchOpen && (
           <Modal open title="Search pages" onClose={closeSearch}>
             <form onSubmit={(event) => { event.preventDefault(); if (matches.length) go(matches[0].key); }}>
