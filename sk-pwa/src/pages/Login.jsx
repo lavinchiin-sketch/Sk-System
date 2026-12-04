@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { organization } from '../organization';
 import { api, auth, publicPagesOnly } from '../api';
 import InitialAccounts from '../components/InitialAccounts';
+import LuceroProfile from './LuceroProfile';
 import BarangayMap from './BarangayMap';
 import island from '../assets/lucero-island.webp';
 import './portal.css';
@@ -21,7 +22,7 @@ export default function Login({ onLogin }) {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
   useEffect(() => {
-    if (route === 'portals') document.getElementById('portals')?.scrollIntoView();
+    if (['portals', 'barangay-profile', 'mga-patakaran', 'sk-council'].includes(route)) document.getElementById(route)?.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [route]);
 
@@ -35,7 +36,8 @@ export default function Login({ onLogin }) {
             <span><strong>{organization.name}</strong><small>{organization.location}</small></span>
           </a>
           <nav aria-label="Public navigation">
-            <a href="#barangay-map" aria-current={route === 'barangay-map' ? 'page' : undefined}>Barangay map</a>
+            {organization.showLuceroCensus && <a href="#barangay-profile">Barangay</a>}
+            <a href="#barangay-map" aria-current={route === 'barangay-map' ? 'page' : undefined}>Mapa</a>
             <a href="#portals" className="portal-top-action">Portals</a>
           </nav>
         </div>
@@ -84,6 +86,7 @@ function PortalHome() {
           ))}
         </div>
       </section>
+      {organization.showLuceroCensus && <LuceroProfile />}
     </main>
   );
 }
