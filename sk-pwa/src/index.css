@@ -310,3 +310,31 @@ button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; 
   .app-frame main { padding-left:max(1rem,env(safe-area-inset-left)); padding-right:max(1rem,env(safe-area-inset-right)); }
   .mobile-shortcuts { padding-left:max(.4rem,env(safe-area-inset-left)); padding-right:max(.4rem,env(safe-area-inset-right)); }
 }
+
+.registry-metrics,.registry-charts,.registry-schedule { display:grid; gap:.75rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.registry-metrics { --columns:5; }
+.youth-metrics { --columns:4; }
+.app-frame .workspace-home .registry-metrics .portal-stat { position:relative; overflow:hidden; background:var(--tile); color:white; border:none; border-radius:.65rem; }
+.registry-metrics > :nth-child(1) { --tile:#147450; }
+.registry-metrics > :nth-child(2) { --tile:#93345c; }
+.registry-metrics > :nth-child(3) { --tile:#2555a5; }
+.registry-metrics > :nth-child(4) { --tile:#384c62; }
+.registry-metrics > :nth-child(5) { --tile:#684096; }
+.registry-metrics .portal-stat p { color:white; position:relative; z-index:1; }
+.registry-metrics .portal-stat::after { content:""; position:absolute; right:-1.4rem; bottom:-2.5rem; width:5rem; height:5rem; border-radius:50%; border:8px solid #ffffff12; pointer-events:none; }
+.registry-desk .dashboard-welcome { padding:1.1rem 1.3rem; }
+.registry-charts .budget-ring { width:6rem; height:6rem; }
+.activity-ledger { width:100%; table-layout:fixed; text-align:left; border-collapse:collapse; font-size:.84rem; }
+.activity-ledger :is(th,td) { padding:.65rem; border-bottom:1px solid #97abc23d; overflow-wrap:anywhere; }
+.activity-ledger th:first-child { width:52%; }
+.activity-ledger thead { background:#7e96bd15; }
+.activity-ledger small { display:block; opacity:.8; }
+@container workspace (min-width:44rem) { .registry-metrics { grid-template-columns:repeat(var(--columns),minmax(0,1fr)); } }
+@container workspace (max-width:38rem) {
+  .registry-charts,.registry-schedule { grid-template-columns:1fr; }
+  .activity-ledger thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .activity-ledger :is(tbody,tr,td) { display:block; }
+  .activity-ledger tr { padding:.6rem 0; border-bottom:1px solid #97abc23d; }
+  .activity-ledger td { padding:.15rem 0; border:none; }
+  .activity-ledger td[data-label]::before { content:attr(data-label) " · "; font-weight:650; }
+}

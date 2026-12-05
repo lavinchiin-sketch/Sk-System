@@ -35,7 +35,7 @@ export default function YouthHome({ user, navigate }) {
         <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold">Hello, {user.full_name.split(' ')[0]}!</h1>
         <p className="mt-1 text-sm text-teal-50">{[profile.purok_sitio, profile.youth_classification].filter(Boolean).join(' · ')}</p>
       </section>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="registry-metrics youth-metrics">
         <StatCard label="Ready for pickup" value={requests.ready ?? 0} tone="green" onClick={() => navigate('documents', {requestFilter:'ready'})} />
         <StatCard label="Documents in progress" value={requests.pending + (requests.processing ?? 0)} tone="amber" onClick={() => navigate('documents', {requestFilter:'active'})} />
         <StatCard label="Pending scholarships" value={applications.pending} tone="blue" onClick={() => navigate('scholarships')} />
