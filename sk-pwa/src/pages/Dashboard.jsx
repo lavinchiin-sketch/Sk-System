@@ -1,3 +1,4 @@
+import CoastalArt from '../components/CoastalArt';
 import React, { useEffect, useState } from 'react';
 import MonthOverview from '../components/MonthOverview';
 import WorkspaceLinks from '../components/WorkspaceLinks';
@@ -19,7 +20,7 @@ export default function Dashboard({ user, navigate }) {
   return (
     <div className="registry-desk workspace-home">
       <div className="dashboard-welcome rounded-2xl p-5 md:p-7 text-white flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <div><p className="text-xs font-bold tracking-[.14em] uppercase text-blue-100">{organization.community} · {isAdmin ? 'Admin' : 'SK Member'}</p>
+        <CoastalArt /><div><p className="text-xs font-bold tracking-[.14em] uppercase text-blue-100">{organization.community} · {isAdmin ? 'Admin' : 'SK Member'}</p>
           <h1 className="text-2xl md:text-3xl font-extrabold mt-2">{isAdmin ? 'Admin dashboard' : 'SK council dashboard'}</h1>
           <p className="text-sm text-blue-100 mt-2">{d.term ? `Active term: ${d.term.term_name}` : isAdmin ? 'Wala pang active SK term. Maaari mo itong idagdag sa Settings.' : 'Wala pang active SK term.'}</p>
         </div>

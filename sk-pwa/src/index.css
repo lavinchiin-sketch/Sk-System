@@ -338,3 +338,27 @@ button, .btn-primary, .btn-secondary, .btn-danger { touch-action: manipulation; 
   .activity-ledger td { padding:.15rem 0; border:none; }
   .activity-ledger td[data-label]::before { content:attr(data-label) " · "; font-weight:650; }
 }
+
+/* Contours of water, shared by the public cover and role workspaces. */
+.coastal-art { position:absolute; inset:0; overflow:hidden; pointer-events:none; isolation:isolate; }
+.coastal-art i { position:absolute; right:-14%; bottom:-82%; width:70%; height:145%; border-radius:46%; box-shadow:0 0 0 1px #97f7da80,0 0 0 7px #7bdec42b,0 0 0 17px #97f7da55,0 0 0 25px #77f4cd33,0 0 0 39px #b3eacf55,0 0 0 51px #97f7da33; transform:rotate(-20deg); }
+.coastal-art i:nth-child(2) { right:-25%; bottom:-38%; width:54%; height:130%; opacity:.66; }
+.coastal-art i:nth-child(3) { bottom:auto; top:-116%; right:8%; opacity:.45; }
+.community-cover > .coastal-art { z-index:-1; }
+.community-cover::after { z-index:-2; }
+.community-cover > img { z-index:-3; }
+.app-frame .workspace-home :is(.dashboard-welcome,.coastal-surface),.portal-signin-intro { position:relative; isolation:isolate; overflow:hidden; }
+.app-frame .workspace-home :is(.dashboard-welcome,.coastal-surface) { background:linear-gradient(115deg,#0d2f44,#125963); color:white; border:0; padding:clamp(1.1rem,2.6vw,2.3rem); border-radius:1.2rem; }
+.app-frame .workspace-home :is(.dashboard-welcome,.coastal-surface) p { color:#d5eae7; }
+.app-frame .workspace-home :is(.dashboard-welcome,.coastal-surface) > .coastal-art,.portal-signin-intro > .coastal-art { z-index:-1; }
+.desk-page-heading { padding:clamp(.95rem,2vw,1.55rem); border:1px solid #bacfdb; border-left:5px solid #197c80; border-radius:.9rem; background:linear-gradient(105deg,#fff,#edf5f5); }
+.app-dark .desk-page-heading { background:linear-gradient(110deg,#162e39,#1e4149); border-color:#496974; }
+@keyframes lucero-tide { from { transform:translate(-4%,3%) rotate(-28deg); } to { transform:translate(3%,-3%) rotate(-8deg); } }
+@keyframes desk-arrival { from { opacity:.5; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+@media(prefers-reduced-motion:no-preference) {
+  .coastal-art i { animation:lucero-tide 4.6s ease-in-out both; }
+  .coastal-art i:nth-child(2) { animation-direction:reverse; }
+  .registry-metrics > *,.role-desk .role-row { animation:desk-arrival .36s ease-out backwards; }
+  .registry-metrics > :nth-child(2),.role-row:nth-of-type(2) { animation-delay:.07s; }
+  .registry-metrics > :nth-child(n+3),.role-row:nth-of-type(3) { animation-delay:.14s; }
+}

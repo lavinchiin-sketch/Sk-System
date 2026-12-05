@@ -226,3 +226,16 @@
   .cover-copy .cover-map { min-height:44px; padding:.35rem .75rem; font-size:.83rem; }
   .role-row { min-width:0; grid-template-columns:auto minmax(0,1fr) auto; }
 }
+
+.public-portal { background:linear-gradient(155deg,#e9f4f2,#f4f5fa 45%,#faf8f0); }
+.community-cover { background-color:#123543; }
+.community-cover .cover-copy h1 { text-shadow:0 3px 20px #08213666; }
+.role-desk .role-row { background:#edf1fd; border:1px solid #d3dff0; border-radius:.85rem; padding:.75rem; margin-top:.55rem; }
+.role-desk .role-row-sk { background:#e7f5ef; border-color:#c7e5d9; }
+.role-desk .role-row-admin { background:#fff4df; border-color:#f1ddba; }
+.portal-signin-intro { background:linear-gradient(135deg,#17354a,#1c625c); color:#f5fbfb; }
+.portal-signin-intro .portal-door-mark { background:#fff; color:#155762; }
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .role-row > svg,.cover-map svg { transition:transform .2s ease; }
+  .role-row:hover > svg,.cover-map:hover svg { transform:translate(3px,-3px); }
+}

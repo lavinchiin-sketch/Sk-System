@@ -1,3 +1,4 @@
+import CoastalArt from '../components/CoastalArt';
 import React, { useEffect, useState } from 'react';
 import WorkspaceLinks from '../components/WorkspaceLinks';
 import EventAgenda from '../components/EventAgenda';
@@ -31,7 +32,7 @@ export default function YouthHome({ user, navigate }) {
   return (
     <div className="workspace-home youth-workspace">
       <section className="coastal-surface rounded-2xl p-5 sm:p-7 text-white">
-        <p className="text-sm font-semibold text-teal-100">{organization.name} · Youth Portal</p>
+        <CoastalArt /><p className="text-sm font-semibold text-teal-100">{organization.name} · Youth Portal</p>
         <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold">Hello, {user.full_name.split(' ')[0]}!</h1>
         <p className="mt-1 text-sm text-teal-50">{[profile.purok_sitio, profile.youth_classification].filter(Boolean).join(' · ')}</p>
       </section>

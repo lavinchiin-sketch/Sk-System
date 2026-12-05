@@ -1,3 +1,4 @@
+import CoastalArt from '../components/CoastalArt';
 import React, { useEffect, useState } from 'react';
 import { organization } from '../organization';
 import { api, auth, publicPagesOnly } from '../api';
@@ -63,6 +64,7 @@ function PortalHome() {
       <div className="service-entrance">
         <section className="community-cover">
           {organization.showLuceroCensus && <img src={island} alt="" width="1024" height="680" />}
+          <CoastalArt />
           <div className="cover-copy">
             <p><Compass size={18} aria-hidden="true" /> {organization.location}</p>
             <h1>{organization.showLuceroCensus ? <>SK Lucero <br />Community Portal</> : organization.name}</h1>
@@ -119,7 +121,7 @@ function PortalSignIn({ portal, destination, onLogin }) {
       <a className="portal-back" href="#portals">← All portals</a>
       <div className="portal-signin-grid">
         <section className={`portal-signin-intro portal-door-${portal.key}`}>
-          <span aria-hidden="true" className="portal-door-mark">{portal.mark}</span>
+          <CoastalArt /><span aria-hidden="true" className="portal-door-mark"><portal.Icon size={28} /></span>
           <h1>{portal.title}</h1>
           <p>{portal.description}</p>
         </section>
