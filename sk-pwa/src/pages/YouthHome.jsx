@@ -54,7 +54,7 @@ export default function YouthHome({ user, navigate }) {
         <StatusPanel title="Scholarship applications" empty="No scholarship applications yet." items={scholarships} onOpen={() => navigate('scholarships')} />
         <EventAgenda events={dashboard.upcoming_events} navigate={navigate} />
       </div>
-      <LuceroSummary onOpen={() => navigate('location')} />
+      {organization.showLuceroCensus && <details className="workspace-disclosure"><summary>Populasyon at mapa</summary><LuceroSummary onOpen={() => navigate('location')} /></details>}
     </div>
   );
 }

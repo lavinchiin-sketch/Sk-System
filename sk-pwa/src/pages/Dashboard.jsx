@@ -39,10 +39,6 @@ export default function Dashboard({ user, navigate }) {
           <h1 className="text-2xl md:text-3xl font-extrabold mt-2">{isAdmin ? 'Admin dashboard' : 'SK council dashboard'}</h1>
           <p className="text-sm text-blue-100 mt-2">{d.term ? `Active term: ${d.term.term_name}` : isAdmin ? 'Wala pang active SK term. Maaari mo itong idagdag sa Settings.' : 'Wala pang active SK term.'}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => navigate(isAdmin ? 'officials' : 'youth')} className="welcome-action">{isAdmin ? 'Manage accounts' : 'Open youth registry'}</button>
-          <button onClick={() => navigate(isAdmin ? 'settings' : 'events')} className="welcome-action welcome-action-light">{isAdmin ? 'SK settings' : 'Manage events'}</button>
-        </div>
       </div>
 
       {isAdmin ? <WorkspaceLinks navigate={navigate} links={[['officials','Accounts'],['reports','Reports'],['budget','Budget'],['settings','Settings']]} /> :
@@ -50,6 +46,7 @@ export default function Dashboard({ user, navigate }) {
           <button onClick={() => navigate('documents')}><strong>{d.pending.documents}</strong><span>Document requests</span><b aria-hidden="true">→</b></button>
           <button onClick={() => navigate('scholarships')}><strong>{d.pending.scholarships}</strong><span>Scholarship applications</span><b aria-hidden="true">→</b></button>
         </section>}
+      {!isAdmin && <WorkspaceLinks navigate={navigate} links={[['youth','Registry'],['events','Events'],['projects','Projects'],['reports','Reports']]} />}
       {!isAdmin && <NextEvent event={d.upcomingEvents?.[0]} navigate={navigate} />}
       <div className="registry-metrics">
         <StatCard label="Registered Youth" value={d.youth.total} tone="blue" onClick={() => navigate('youth')} />
@@ -60,7 +57,7 @@ export default function Dashboard({ user, navigate }) {
       </div>
 
       {isAdmin && activityLog}
-      <div className="registry-charts">
+      <details className="workspace-disclosure"><summary>Budget at youth statistics</summary><div className="registry-charts">
         <div className="card p-5 lg:col-span-1">
           <div className="flex items-center justify-between mb-3"><h2 className="section-title">Budget Utilization</h2><span className="metric-icon bg-blue-50 text-blue-700">₱</span></div>
           <p className="text-2xl font-bold text-slate-800">{peso(d.budget.balance)}</p>
@@ -75,14 +72,16 @@ export default function Dashboard({ user, navigate }) {
 
       </div>
 
-      {!isAdmin && <WorkspaceLinks navigate={navigate} links={[['youth','Registry'],['projects','Projects'],['budget','Budget'],['reports','Reports']]} />}
+
+      </details>
       {!isAdmin && activityLog}
       {isAdmin && <NextEvent event={d.upcomingEvents?.[0]} navigate={navigate} />}
-      <div className="registry-schedule">
+      <details className="workspace-disclosure"><summary>Kalendaryo at mga aktibidad</summary><div className="registry-schedule">
         <MonthOverview events={d.upcomingEvents} navigate={navigate} />
         <EventAgenda events={d.upcomingEvents} navigate={navigate} />
       </div>
-      <LuceroSummary onOpen={() => navigate('location')} />
+      </details>
+      <details hidden={!organization.showLuceroCensus} className="workspace-disclosure"><summary>Populasyon at mapa</summary><LuceroSummary onOpen={() => navigate('location')} /></details>
     </div>
   );
 }

@@ -13,7 +13,8 @@ async function request(path, { method = 'GET', body, isForm = false, auth = true
   if (publicPagesOnly) throw new Error('Online sign-in and records need a hosted SK backend.');
   const headers = {};
   if (!isForm) headers['Content-Type'] = 'application/json';
-  if (auth) { const t = getToken(); if (t) headers.Authorization = `Bearer ${t}`; }
+  const token = auth ? getToken() : null;
+  if (token) headers.Authorization = `Bearer ${token}`;
   let res;
   try {
     res = await fetch(`${API_BASE}${path}`, { method, headers, body: isForm ? body : body ? JSON.stringify(body) : undefined });
@@ -23,7 +24,7 @@ async function request(path, { method = 'GET', body, isForm = false, auth = true
   if (asBlob && res.ok) return res.blob();
   let data; try { data = await res.json(); } catch { data = null; }
   if (!res.ok) {
-    if (res.status === 401 && auth && getToken()) { setToken(null); setUser(null); window.location.reload(); }
+    if (res.status === 401 && token && getToken() === token) { setToken(null); setUser(null); window.location.reload(); }
     const err = new Error((data && data.message) || `Request failed (${res.status})`);
     err.code = data && data.code; err.status = res.status;
     throw err;

@@ -284,3 +284,11 @@
   .entry-roles button span { display:none; }
 }
 .entry-catalog-head a { display:inline-flex; align-items:center; gap:.45rem; min-height:44px; }
+
+.community-page { padding-block:clamp(1.25rem,4vw,3rem); }
+.community-page h1 { font:700 clamp(1.85rem,4vw,3rem)/1.1 system-ui,sans-serif; letter-spacing:-.04em; }
+.community-sections { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:1.25rem; }
+.community-sections a { padding:.65rem .85rem; border-radius:.55rem; background:#fff; border:1px solid #cad6dc; text-decoration:none; }
+.community-sections a[aria-current=page] { background:#184d48; color:white; }
+.community-page .lucero-directory section { padding-top:1.5rem; }
+.portal-top a[aria-current=page] { text-decoration:underline; text-underline-offset:.25rem; }

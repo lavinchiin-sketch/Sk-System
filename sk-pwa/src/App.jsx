@@ -3,6 +3,7 @@ import { organization } from './organization';
 import { auth, api, publicPagesOnly } from './api';
 import Login from './pages/Login.jsx';
 import ForcePasswordChange from './pages/ForcePasswordChange.jsx';
+import { syncUploads } from './recordQueue';
 import AppShell from './components/AppShell.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import YouthProfiling from './pages/YouthProfiling.jsx';
@@ -27,6 +28,21 @@ const YOUTH_PAGES = { records: Records, announcements: Announcements, location: 
 
 export default function App() {
   const [user, setUser] = useState(() => publicPagesOnly ? null : auth.getUser());
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const connection = () => setOnline(navigator.onLine);
+    const session = event => {
+      if (!event.key || event.key === 'sk_user') window.location.reload();
+    };
+    window.addEventListener('online', connection);
+    window.addEventListener('offline', connection);
+    window.addEventListener('storage', session);
+    return () => {
+      window.removeEventListener('online', connection);
+      window.removeEventListener('offline', connection);
+      window.removeEventListener('storage', session);
+    };
+  }, []);
   const readPage = () => {
     const key = window.location.hash.replace(/^#workspace\//, '');
     const pages = user?.role === 'youth' ? YOUTH_PAGES : ADMIN_PAGES;
@@ -50,6 +66,15 @@ export default function App() {
     };
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
+  }, [user]);
+  useEffect(() => {
+    if (!user || user.must_change_password || user.role === 'youth') return;
+    const sync = () => syncUploads(user.user_id).catch(() => {});
+    sync();
+    const timer = setInterval(sync, 30000);
+    const events = ['online','focus','record-queue-wake'];
+    events.forEach(name => window.addEventListener(name,sync));
+    return () => { clearInterval(timer); events.forEach(name => window.removeEventListener(name,sync)); };
   }, [user]);
   const [unread, setUnread] = useState(0);
   const [pending, setPending] = useState({ documents: 0, scholarships: 0 });
@@ -106,6 +131,11 @@ export default function App() {
   return (
     <AppShell navItems={NAV} active={view} onNavigate={navigate} user={user} brand={{ name: organization.name, sub: isYouth ? 'Youth Portal' : isAdmin ? 'Admin Console' : 'SK Member Portal' }}
       onLogout={logout}>
+      {!online && view !== 'records' && !isYouth && <aside className="card p-4 mb-4" role="status">
+        <strong>You’re offline</strong>
+        <p className="text-sm mb-2">You can still save a file on this device and send it when you reconnect.</p>
+        <button className="btn-secondary" onClick={() => navigate('records')}>Open offline uploads</button>
+      </aside>}
       <Page user={user} navigate={navigate} {...pageOptions} />
     </AppShell>
   );

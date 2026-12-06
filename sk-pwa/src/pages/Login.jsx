@@ -4,7 +4,7 @@ import { organization } from '../organization';
 import { api, auth, publicPagesOnly } from '../api';
 import ServiceFinder, { destinationFor } from '../components/ServiceFinder';
 import InitialAccounts from '../components/InitialAccounts';
-import LuceroProfile from './LuceroProfile';
+import LuceroProfile, { communitySections } from './LuceroProfile';
 import BarangayMap from './BarangayMap';
 import island from '../assets/lucero-island.webp';
 import { ArrowUpRight, Compass, Users, ShieldCheck, Landmark } from 'lucide-react';
@@ -25,11 +25,12 @@ export default function Login({ onLogin }) {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
   useEffect(() => {
-    if (['portals', 'barangay-profile', 'mga-patakaran', 'sk-council', 'tala-ng-lucero', 'ugnayan', 'gabay'].includes(route)) document.getElementById(route)?.scrollIntoView();
+    if (route === 'portals') document.getElementById(route)?.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [route]);
 
   const [path, search] = route.split('?');
+  const communityPage = organization.showLuceroCensus && communitySections.some(([id]) => id === route);
   const portal = PORTALS.find((item) => path === `sign-in/${item.key}`);
   return (
     <div className="public-portal">
@@ -40,7 +41,7 @@ export default function Login({ onLogin }) {
             <span><strong>{organization.name}</strong><small>{organization.location}</small></span>
           </a>
           <nav aria-label="Public navigation">
-            {organization.showLuceroCensus && <a href="#barangay-profile">Barangay</a>}
+            {organization.showLuceroCensus && <a href="#barangay-profile" aria-current={communityPage ? 'page' : undefined}>Barangay</a>}
             <a href="#barangay-map" aria-current={route === 'barangay-map' ? 'page' : undefined}>Mapa</a>
             <a href="#portals" className="portal-top-action">Portals</a>
           </nav>
@@ -49,7 +50,8 @@ export default function Login({ onLogin }) {
       {portal ? <PortalSignIn key={portal.key} portal={portal} destination={destinationFor(portal.key, new URLSearchParams(search).get('page'))} onLogin={onLogin} />
         : route === 'initial-accounts' ? <InitialAccounts />
         : route === 'barangay-map' ? <main className="portal-wrap portal-public-map"><BarangayMap /></main>
-          : <PortalHome />}
+        : communityPage ? <main className="portal-wrap community-page"><LuceroProfile active={route} /></main>
+        : route === 'gabay' ? <PortalGuide /> : <PortalHome />}
       <footer className="portal-footer portal-wrap">
         <span>{organization.community}</span>
         <a href="#barangay-map">{organization.location || "Location"} ↗</a>
@@ -68,16 +70,22 @@ function PortalHome() {
           <div className="cover-copy">
             <p><Compass size={18} aria-hidden="true" /> {organization.location}</p>
             <h1>{organization.showLuceroCensus ? <>SK Lucero<br /><em>Community Portal</em></> : organization.name}</h1>
-            <a className="cover-map" href="#barangay-map">Tuklasin ang mapa <ArrowUpRight size={18} aria-hidden="true" /></a>
+            <a className="cover-map" href="#portals">Piliin ang portal <ArrowUpRight size={18} aria-hidden="true" /></a>
           </div>
           {organization.showLuceroCensus && <small>Copernicus Sentinel 2016 · <a href="https://cloudless.eox.at/">EOX</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>}
         </section>
       </div>
       <ServiceFinder portals={PORTALS} />
-      {organization.showLuceroCensus && <nav className="lucero-jump" aria-label="Impormasyon ng Lucero"><a href="#barangay-profile">Barangay profile</a><a href="#tala-ng-lucero">Mga tala at proyekto</a><a href="#sk-council">Konseho ng SK</a><a href="#ugnayan">Ugnayan</a></nav>}
-      {organization.showLuceroCensus && <LuceroProfile />}
+    </main>
+  );
+}
+
+function PortalGuide() {
+  return (
+    <main className="portal-wrap community-page">
+      <a className="portal-back" href="#portals">← Mga portal</a>
       <section id="gabay" className="portal-guide" lang="fil">
-        <h2>Gabay sa pagpasok</h2>
+        <h1>Gabay sa pagpasok</h1>
         <div>
           <details><summary>Aling portal ang para sa akin?</summary><p>Piliin ang Youth Member para sa serbisyong pangkabataan, SK Member para sa gawaing pangkonseho, o Admin para sa pangangasiwa ng system.</p></details>
           <details><summary>Paano kung wala pa akong account?</summary><p>Makipag-ugnayan sa SK office para sa account na angkop sa iyong tungkulin. Kapag mayroon ka nang email at password, gamitin ang mga ito sa iyong portal.</p></details>

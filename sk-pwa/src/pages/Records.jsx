@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { queuedRecords, saveUpload, manageUpload } from '../recordQueue';
 import { api } from '../api';
 import { useDebounced, usePagedList, fmtDate } from '../hooks.js';
 import { ErrorBanner, EmptyState, Modal, Field, Pagination, PageHeader, Spinner, SuccessBanner } from '../components/ui.jsx';
@@ -11,6 +12,37 @@ export default function Records({ user }) {
   const q = useDebounced(search);
   const {list,setPage,error,setError,reload} = usePagedList(api.listRecords,{search:q || undefined,type:type || undefined});
   const isYouth = user.role === 'youth';
+  const [queue,setQueue] = useState([]);
+  const [online,setOnline] = useState(navigator.onLine);
+  const refresh = React.useRef(reload);
+  refresh.current = reload;
+  React.useEffect(() => {
+    let active=true;
+    const read = () => {
+      if (!isYouth && user.user_id) queuedRecords(user.user_id).then(rows => {if(active) setQueue(rows);}).catch(() => {});
+    };
+    const connection = () => {setOnline(navigator.onLine); if(navigator.onLine) refresh.current();};
+    const uploaded = () => {setNotice('Record uploaded to the SK office.'); refresh.current();};
+    read();
+    window.addEventListener('online',connection);
+    window.addEventListener('offline',connection);
+    window.addEventListener('record-uploaded',uploaded);
+    window.addEventListener('record-queue-changed',read);
+    const timer=setInterval(() => {read(); if(document.visibilityState==='visible' && navigator.onLine) refresh.current();},30000);
+    return () => {
+      active=false;
+      clearInterval(timer);
+      window.removeEventListener('online',connection);
+      window.removeEventListener('offline',connection);
+      window.removeEventListener('record-uploaded',uploaded);
+      window.removeEventListener('record-queue-changed',read);
+    };
+  }, [isYouth,user.user_id]);
+  async function updateQueue(row,retry) {
+    const prompt=retry ? 'Check the records list first. Send this file again?' : 'Remove this local copy from the upload queue?';
+    if (!window.confirm(prompt)) return;
+    try {await manageUpload(row.id,user.user_id,retry);} catch(e) {setError(e.message);}
+  }
   async function download(record) {
     try {
       const file = await api.downloadRecord(record.record_id);
@@ -41,12 +73,15 @@ export default function Records({ user }) {
     <PageHeader title={isYouth ? "SK Files" : "Records & Files"} subtitle={isYouth ? "Files shared by your SK office" : "Organize SK resolutions, plans, minutes, budgets, and reports"}>
       {!isYouth && <button onClick={() => setShow(true)} className="btn-primary text-sm">＋ Upload record</button>}
     </PageHeader>
-    <ErrorBanner message={error}/><SuccessBanner message={notice}/>
+    {!online && <p className="card p-3" role="status">{isYouth ? 'Offline. Reconnect to view shared files.' : 'Offline. Files you add will wait on this device until you reconnect.'}</p>}
+    {queue.length>0 && <section className="card p-4 space-y-2"><h2 className="section-title">Uploads on this device</h2>{queue.map(row=><article key={row.id} className="border-t pt-2"><strong>{row.form.title}</strong><p className="text-sm" role="status">{row.status==='waiting'?'Waiting to sync':'Awaiting confirmation. Check the records list before retrying.'}</p>{row.message && <p>{row.message}</p>}
+      {row.status==='unconfirmed' && <button className="btn-secondary" onClick={()=>updateQueue(row,true)}>Retry upload</button>} <button className="btn-secondary" onClick={()=>updateQueue(row,false)}>Remove local copy</button></article>)}</section>}
+    <ErrorBanner message={online ? error : ''}/><SuccessBanner message={notice}/>
     <div className="card p-3 sm:p-4 flex flex-col sm:flex-row gap-3">
       <label className="flex-1"><span className="sr-only">Search records</span><input className="input" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search title or description…"/></label>
       <label className="sm:w-60"><span className="sr-only">Filter by type</span><select className="input" value={type} onChange={e=>setType(e.target.value)}><option value="">All record types</option>{TYPES.map(t=><option key={t}>{t}</option>)}</select></label>
     </div>
-    {!list ? <Spinner/> : list.data.length===0 ? <div className="card"><EmptyState icon="🗂" title="No records found" hint={isYouth ? "Files will appear here when the SK office shares them." : "Upload an SK record or change your search filter."}/></div> : <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+    {!list ? (online && !error ? <Spinner/> : null) : list.data.length===0 ? <div className="card"><EmptyState icon="🗂" title="No records found" hint={isYouth ? "Files will appear here when the SK office shares them." : "Upload an SK record or change your search filter."}/></div> : <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
       {list.data.map(r=><article key={r.record_id} className="card p-4 flex flex-col min-h-52">
         <div className="flex items-start gap-3"><div className="record-icon">{ICONS[r.record_type] || '▣'}</div><div className="min-w-0 flex-1"><span className="badge bg-blue-50 text-blue-700">{r.record_type}</span><h2 className="font-bold text-slate-800 mt-2 leading-snug">{r.title}</h2></div></div>
         {r.description && <p className="text-xs text-slate-500 mt-3 line-clamp-2">{r.description}</p>}
@@ -60,15 +95,38 @@ export default function Records({ user }) {
       </article>)}
     </div>}
     {list && <Pagination page={list.page} pages={list.pages} onChange={setPage}/>}
-    {show && <UploadModal onClose={()=>setShow(false)} onDone={()=>{setShow(false);setNotice('SK record uploaded.');reload();}}/>}
+    {show && <UploadModal owner={user.user_id} onClose={()=>setShow(false)} onDone={queued=>{setShow(false);setNotice(queued?'File saved on this device for sync.':'SK record uploaded.');if(!queued)reload();}}/>}
   </div>;
 }
 
-function UploadModal({onClose,onDone}) {
+function UploadModal({owner,onClose,onDone}) {
   const [busy,setBusy]=useState(false); const [error,setError]=useState(''); const [terms,setTerms]=useState([]); const [form,setForm]=useState({title:'',record_type:TYPES[0],record_date:'',term_id:'',description:''}); const [file,setFile]=useState(null);
   React.useEffect(()=>{api.listTerms().then(setTerms).catch(()=>{});},[]);
   const change=(key,value)=>setForm({...form,[key]:value});
-  async function submit(e) { e.preventDefault();setBusy(true);setError('');try { const body=new FormData();Object.entries(form).forEach(([k,v])=>{if(v)body.append(k,v);});if(file)body.append('file',file);await api.createRecord(body);onDone(); }catch(err){setError(err.message);}finally{setBusy(false);} }
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      if (navigator.locks && window.indexedDB) {
+        await saveUpload(owner, form, file);
+        onDone(true);
+        return;
+      }
+      if (!navigator.onLine) throw new Error('This browser needs an internet connection to upload.');
+      const body = new FormData();
+      for (const [key, value] of Object.entries(form)) {
+        if (value) body.append(key, value);
+      }
+      body.append('file', file);
+      await api.createRecord(body);
+      onDone();
+    } catch (err) {
+      setError(err.name === 'QuotaExceededError' ? 'Device storage is full. Free some space and save again.' : err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return <Modal open onClose={onClose} title="Upload SK Record" wide>
     <form onSubmit={submit} className="space-y-3">
       <Field label="Record title"><input className="input" value={form.title} onChange={e=>change('title',e.target.value)} placeholder="e.g. SK Resolution No. 01" required maxLength={180}/></Field>
@@ -76,7 +134,7 @@ function UploadModal({onClose,onDone}) {
       <Field label="SK term"><select className="input" value={form.term_id} onChange={e=>change('term_id',e.target.value)}><option value="">No term selected</option>{terms.map(t=><option key={t.term_id} value={t.term_id}>{t.term_name}{t.is_active?' · Active':''}</option>)}</select></Field>
       <Field label="Description"><textarea className="input min-h-20" value={form.description} onChange={e=>change('description',e.target.value)} placeholder="Short note to help find this file later" maxLength={1000}/></Field>
       <Field label="File (PDF, image, or office document)" hint="Maximum 8 MB."><input className="input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" onChange={e=>setFile(e.target.files?.[0]||null)} required/></Field>
-      {error && <ErrorBanner message={error}/>}<button className="btn-primary w-full" disabled={busy}>{busy?'Uploading…':'Upload record'}</button>
+      {error && <ErrorBanner message={error}/>}<button className="btn-primary w-full" disabled={busy}>{busy?'Saving…':navigator.onLine?'Upload record':'Save for sync'}</button>
     </form>
   </Modal>;
 }

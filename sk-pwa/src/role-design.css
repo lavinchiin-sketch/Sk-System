@@ -47,3 +47,8 @@
 .workspace-home .section-title { font-size:1rem; letter-spacing:-.02em; }
 .record-reference { display:block; color:#526578; margin-bottom:.35rem; font-size:.76rem; font-variant-numeric:tabular-nums; }
 .app-dark .record-reference { color:#b9cbd4; }
+
+.workspace-disclosure { border:1px solid #ccdae1; border-radius:.8rem; background:#fff; }
+.workspace-disclosure summary { padding:1rem; cursor:pointer; font-weight:650; }
+.workspace-disclosure[open] > :not(summary) { margin:0 .8rem .8rem; }
+.app-dark .workspace-disclosure { background:#20343c; border-color:#4a616a; }
