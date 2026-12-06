@@ -239,3 +239,13 @@
   .role-row > svg,.cover-map svg { transition:transform .2s ease; }
   .role-row:hover > svg,.cover-map:hover svg { transform:translate(3px,-3px); }
 }
+
+.service-finder { border-top:4px solid #1e7169; box-shadow:0 8px 24px #173d4e09; }
+.finder-controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem; padding:1rem 0; }
+.finder-search { display:flex; align-items:center; gap:.65rem; background:#f5f8fb; color:#3e5466; border:1px solid #bccbd8; border-radius:.75rem; padding:.6rem .85rem; }
+.finder-search:focus-within { outline:2px solid #277c75; }
+.finder-search input { min-width:0; width:100%; background:transparent; font-size:1rem; }
+.finder-controls .service-switch { margin:0; }
+.service-finder p[role=status] { padding:1rem; background:#f3f6f8; border-radius:.65rem; }
+.service-finder p[role=status] button { text-decoration:underline; }
+@media(max-width:550px) { .finder-search { width:100%; } }

@@ -1,3 +1,4 @@
+import NextEvent from '../components/NextEvent';
 import CoastalArt from '../components/CoastalArt';
 import React, { useEffect, useState } from 'react';
 import MonthOverview from '../components/MonthOverview';
@@ -30,6 +31,7 @@ export default function Dashboard({ user, navigate }) {
         </div>
       </div>
 
+      <NextEvent event={d.upcomingEvents?.[0]} navigate={navigate} />
       <div className="registry-metrics">
         <StatCard label="Registered Youth" value={d.youth.total} tone="blue" onClick={() => navigate('youth')} />
         <StatCard label="SK Officials" value={d.officials} onClick={isAdmin ? () => navigate('officials') : undefined} />

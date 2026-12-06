@@ -1,3 +1,4 @@
+import NextEvent from '../components/NextEvent';
 import CoastalArt from '../components/CoastalArt';
 import React, { useEffect, useState } from 'react';
 import WorkspaceLinks from '../components/WorkspaceLinks';
@@ -33,9 +34,11 @@ export default function YouthHome({ user, navigate }) {
     <div className="workspace-home youth-workspace">
       <section className="coastal-surface rounded-2xl p-5 sm:p-7 text-white">
         <CoastalArt /><p className="text-sm font-semibold text-teal-100">{organization.name} · Youth Portal</p>
-        <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold">Hello, {user.full_name.split(' ')[0]}!</h1>
+        <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold">Kumusta, {user.full_name.split(' ')[0]}!</h1>
         <p className="mt-1 text-sm text-teal-50">{[profile.purok_sitio, profile.youth_classification].filter(Boolean).join(' · ')}</p>
+        {Number(requests.ready) > 0 && <button className="pickup-action" onClick={() => navigate('documents', {requestFilter:'ready'})}>Tingnan ang handa nang kunin ({requests.ready}) →</button>}
       </section>
+      <NextEvent event={dashboard.upcoming_events?.[0]} navigate={navigate} />
       <div className="registry-metrics youth-metrics">
         <StatCard label="Ready for pickup" value={requests.ready ?? 0} tone="green" onClick={() => navigate('documents', {requestFilter:'ready'})} />
         <StatCard label="Documents in progress" value={requests.pending + (requests.processing ?? 0)} tone="amber" onClick={() => navigate('documents', {requestFilter:'active'})} />
