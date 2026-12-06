@@ -117,7 +117,7 @@ function PortalSignIn({ portal, destination, onLogin }) {
   }
 
   return (
-    <main className="portal-wrap portal-signin">
+    <main className="portal-wrap portal-signin" data-entry={portal.key}>
       <a className="portal-back" href="#portals">← All portals</a>
       <div className="portal-signin-grid">
         <section className={`portal-signin-intro portal-door-${portal.key}`}>

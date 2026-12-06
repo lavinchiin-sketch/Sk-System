@@ -38,6 +38,10 @@ export default function YouthHome({ user, navigate }) {
         <p className="mt-1 text-sm text-teal-50">{[profile.purok_sitio, profile.youth_classification].filter(Boolean).join(' · ')}</p>
         {Number(requests.ready) > 0 && <button className="pickup-action" onClick={() => navigate('documents', {requestFilter:'ready'})}>Tingnan ang handa nang kunin ({requests.ready}) →</button>}
       </section>
+      <WorkspaceLinks navigate={navigate} links={[
+        ['documents','Request document',{startRequest:true}], ['scholarships','Scholarships'], ['events','Activities'], ['announcements','News'],
+        ['records','SK files'], ['location','Map'], ['notifications','Updates'], ['profile','My profile'],
+      ]} />
       <NextEvent event={dashboard.upcoming_events?.[0]} navigate={navigate} />
       <div className="registry-metrics youth-metrics">
         <StatCard label="Ready for pickup" value={requests.ready ?? 0} tone="green" onClick={() => navigate('documents', {requestFilter:'ready'})} />
@@ -45,10 +49,6 @@ export default function YouthHome({ user, navigate }) {
         <StatCard label="Pending scholarships" value={applications.pending} tone="blue" onClick={() => navigate('scholarships')} />
         <StatCard label="Events attended" value={dashboard.events_attended} onClick={() => navigate('events')} />
       </div>
-      <WorkspaceLinks navigate={navigate} links={[
-        ['documents','Request document',{startRequest:true}], ['scholarships','Scholarships'], ['events','Activities'], ['announcements','News'],
-        ['records','SK files'], ['location','Map'], ['notifications','Updates'], ['profile','My profile'],
-      ]} />
       <div className="grid lg:grid-cols-3 gap-4">
         <StatusPanel title="Document requests" empty="No document requests yet." items={docs} onOpen={() => navigate('documents')} />
         <StatusPanel title="Scholarship applications" empty="No scholarship applications yet." items={scholarships} onOpen={() => navigate('scholarships')} />

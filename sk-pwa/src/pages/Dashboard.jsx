@@ -18,8 +18,22 @@ export default function Dashboard({ user, navigate }) {
   const isAdmin = user.role === 'super_admin';
   const used = Number(d.budget.income) > 0 ? Math.round((d.budget.expense / d.budget.income) * 100) : null;
 
+  const activityLog = (
+    <div className="card p-5"><div className="flex items-center justify-between mb-3"><h2 className="section-title">Recent Activity</h2><span className="text-[11px] font-medium text-slate-400">Latest system updates</span></div>
+        {d.activity.length === 0 ? <p className="text-sm text-slate-400">No activity yet.</p> : (
+          <table className="activity-ledger"><caption className="sr-only">Recent activity</caption>
+            <thead><tr><th>Activity</th><th>Recorded by</th><th>Date</th></tr></thead>
+            <tbody>{d.activity.map(a => <tr key={a.log_id}>
+              <td>{a.action.replace(/[._]/g, ' ')}{a.details && <small>{a.details}</small>}</td>
+              <td data-label="Recorded by">{a.full_name || '—'}</td>
+              <td data-label="Date">{fmtDate(a.created_at)}</td>
+            </tr>)}</tbody>
+          </table>
+        )}
+      </div>
+  );
   return (
-    <div className="registry-desk workspace-home">
+    <div className={`registry-desk workspace-home ${isAdmin ? 'admin-console' : 'council-desk'}`}>
       <div className="dashboard-welcome rounded-2xl p-5 md:p-7 text-white flex flex-col md:flex-row md:items-center justify-between gap-5">
         <CoastalArt /><div><p className="text-xs font-bold tracking-[.14em] uppercase text-blue-100">{organization.community} · {isAdmin ? 'Admin' : 'SK Member'}</p>
           <h1 className="text-2xl md:text-3xl font-extrabold mt-2">{isAdmin ? 'Admin dashboard' : 'SK council dashboard'}</h1>
@@ -31,15 +45,21 @@ export default function Dashboard({ user, navigate }) {
         </div>
       </div>
 
-      <NextEvent event={d.upcomingEvents?.[0]} navigate={navigate} />
+      {isAdmin ? <WorkspaceLinks navigate={navigate} links={[['officials','Accounts'],['reports','Reports'],['budget','Budget'],['settings','Settings']]} /> :
+        <section className="council-inbox" aria-label="Mga kailangang suriin"><h2>Mga kailangang suriin</h2>
+          <button onClick={() => navigate('documents')}><strong>{d.pending.documents}</strong><span>Document requests</span><b aria-hidden="true">→</b></button>
+          <button onClick={() => navigate('scholarships')}><strong>{d.pending.scholarships}</strong><span>Scholarship applications</span><b aria-hidden="true">→</b></button>
+        </section>}
+      {!isAdmin && <NextEvent event={d.upcomingEvents?.[0]} navigate={navigate} />}
       <div className="registry-metrics">
         <StatCard label="Registered Youth" value={d.youth.total} tone="blue" onClick={() => navigate('youth')} />
         <StatCard label="SK Officials" value={d.officials} onClick={isAdmin ? () => navigate('officials') : undefined} />
         <StatCard label="Upcoming Events" value={d.pending.upcoming_events} tone="green" onClick={() => navigate('events')} />
-        <StatCard label="Pending documents" value={d.pending.documents} onClick={() => navigate('documents')} />
-        <StatCard label="Pending scholarships" value={d.pending.scholarships} onClick={() => navigate('scholarships')} />
+        {isAdmin && <StatCard label="Pending documents" value={d.pending.documents} onClick={() => navigate('documents')} />}
+        {isAdmin && <StatCard label="Pending scholarships" value={d.pending.scholarships} onClick={() => navigate('scholarships')} />}
       </div>
 
+      {isAdmin && activityLog}
       <div className="registry-charts">
         <div className="card p-5 lg:col-span-1">
           <div className="flex items-center justify-between mb-3"><h2 className="section-title">Budget Utilization</h2><span className="metric-icon bg-blue-50 text-blue-700">₱</span></div>
@@ -55,21 +75,9 @@ export default function Dashboard({ user, navigate }) {
 
       </div>
 
-      <WorkspaceLinks navigate={navigate} links={[[isAdmin?'officials':'youth',isAdmin?'Accounts':'Registry'],['projects','Projects'],['budget','Budget'],['reports','Reports']]} />
-
-      <div className="card p-5">
-        <div className="flex items-center justify-between mb-3"><h2 className="section-title">Recent Activity</h2><span className="text-[11px] font-medium text-slate-400">Latest system updates</span></div>
-        {d.activity.length === 0 ? <p className="text-sm text-slate-400">No activity yet.</p> : (
-          <table className="activity-ledger"><caption className="sr-only">Recent activity</caption>
-            <thead><tr><th>Activity</th><th>Recorded by</th><th>Date</th></tr></thead>
-            <tbody>{d.activity.map(a => <tr key={a.log_id}>
-              <td>{a.action.replace(/[._]/g, ' ')}{a.details && <small>{a.details}</small>}</td>
-              <td data-label="Recorded by">{a.full_name || '—'}</td>
-              <td data-label="Date">{fmtDate(a.created_at)}</td>
-            </tr>)}</tbody>
-          </table>
-        )}
-      </div>
+      {!isAdmin && <WorkspaceLinks navigate={navigate} links={[['youth','Registry'],['projects','Projects'],['budget','Budget'],['reports','Reports']]} />}
+      {!isAdmin && activityLog}
+      {isAdmin && <NextEvent event={d.upcomingEvents?.[0]} navigate={navigate} />}
       <div className="registry-schedule">
         <MonthOverview events={d.upcomingEvents} navigate={navigate} />
         <EventAgenda events={d.upcomingEvents} navigate={navigate} />

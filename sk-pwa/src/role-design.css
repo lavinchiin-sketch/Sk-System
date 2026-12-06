@@ -1,0 +1,35 @@
+/* Carry the role identity from sign-in through navigation and service pages. */
+[data-role="youth"], [data-entry="youth"] { --desk-base:#382a6e; --desk-end:#6550a3; --desk-accent:#684aa8; --desk-wash:#f2edff; }
+[data-role="sk_official"], [data-entry="sk"] { --desk-base:#124b42; --desk-end:#247c63; --desk-accent:#22765b; --desk-wash:#e1f5ea; }
+[data-role="super_admin"], [data-entry="admin"] { --desk-base:#293548; --desk-end:#4c5669; --desk-accent:#946019; --desk-wash:#fff1d4; }
+
+.portal-signin[data-entry] .portal-signin-intro,
+.app-frame .workspace-home :is(.dashboard-welcome,.coastal-surface) { background:linear-gradient(110deg,var(--desk-base),var(--desk-end)); }
+.app-frame .brand-mark { background:var(--desk-accent); }
+.app-frame .app-header { border-top:3px solid var(--desk-accent); }
+.app-frame .desk-page-heading { border-left-color:var(--desk-accent); }
+.app-frame .mobile-shortcuts button[aria-current="page"] { background:var(--desk-wash); color:var(--desk-base); }
+@media(min-width:1024px) {
+  .app-frame[data-role] > aside { background:var(--desk-base); }
+  .app-frame[data-role] > aside .nav-item[aria-current=page] { color:var(--desk-base); background:var(--desk-wash); }
+}
+.youth-workspace .workspace-links { gap:.6rem; background:transparent; padding:0; border:none; }
+.youth-workspace .workspace-links button { background:white; color:#38304c; border:1px solid #dfd7ee; box-shadow:0 3px 9px #4632680c; border-radius:1rem; }
+.app-dark .youth-workspace .workspace-links button { background:#302d41; color:#eee7ff; border-color:#51465d; }
+.council-desk .registry-metrics { --columns:3; }
+.council-inbox { display:grid; gap:.6rem; padding:1rem; background:#eff7f1; border:1px solid #b8d6c8; border-radius:1rem; }
+.council-inbox h2 { font-size:1rem; font-weight:750; color:#194e3e; }
+.council-inbox button { display:flex; text-align:left; align-items:center; gap:.75rem; background:#fff; border:1px solid #c3dbcf; border-radius:.65rem; color:#174b3e; padding:.7rem; }
+.council-inbox button strong { min-width:2.5rem; padding:.15rem; border-radius:.4rem; background:#d9f0e1; text-align:center; font-size:1.3rem; }
+.council-inbox b { margin-left:auto; }
+.admin-console .workspace-links { border-radius:.45rem; border-top:3px solid #b98037; }
+.admin-console .activity-ledger thead { background:#f8edd9; color:#503b23; }
+.admin-console .dashboard-welcome .coastal-art i { border-radius:12%; }
+@container workspace (min-width:40rem) {
+  .council-inbox { grid-template-columns:1fr 1fr; }
+  .council-inbox h2 { grid-column:1/-1; }
+}
+.app-dark .council-inbox { background:#183931; border-color:#3c6355; }
+.app-dark .council-inbox h2 { color:#c4ebd8; }
+.app-dark .council-inbox button { background:#24483c; color:#edf8ef; border-color:#476e5d; }
+.app-dark .council-inbox button strong { background:#315f4d; }
