@@ -3,32 +3,24 @@ import { useEffect, useState, useRef } from 'react';
 // Shared paginated-list pattern. A filter change fetches page 1 exactly once;
 // only an explicit page change fetches again (no duplicate requests).
 export function usePagedList(fetchFn, filters = {}) {
-  const [page, setPage] = useState(1);
+  const filtersKey = JSON.stringify(filters);
+  const [cursor, setCursor] = useState({filtersKey, page:1});
+  const page = cursor.filtersKey === filtersKey ? cursor.page : 1;
+  const setPage = nextPage => setCursor({filtersKey, page:nextPage});
   const [list, setList] = useState(null);
   const [error, setError] = useState('');
-  const filtersKey = JSON.stringify(filters);
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
-
+  const fetchRef = useRef(fetchFn);
+  fetchRef.current = fetchFn;
   useEffect(() => {
     let cancelled = false;
-    setPage(1);
-    fetchFn({ ...filtersRef.current, page: 1 })
-      .then((d) => { if (!cancelled) { setList(d); setError(''); } })
-      .catch((e) => { if (!cancelled) setError(e.message); });
+    if (cursor.filtersKey !== filtersKey) setCursor({filtersKey,page:1});
+    fetchRef.current({ ...filtersRef.current, page })
+      .then(data => { if (!cancelled) { setList(data); setError(''); } })
+      .catch(err => { if (!cancelled) setError(err.message); });
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtersKey]);
-
-  useEffect(() => {
-    if (page === 1) return;
-    let cancelled = false;
-    fetchFn({ ...filtersRef.current, page })
-      .then((d) => { if (!cancelled) { setList(d); setError(''); } })
-      .catch((e) => { if (!cancelled) setError(e.message); });
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
+  }, [filtersKey, page]);
 
   const reload = () => fetchFn({ ...filtersRef.current, page }).then((d) => { setList(d); setError(''); }).catch((e) => setError(e.message));
   return { list, page, setPage, error, setError, reload };

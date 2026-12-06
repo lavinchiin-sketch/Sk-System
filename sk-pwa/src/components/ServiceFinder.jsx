@@ -4,25 +4,25 @@ import { PageIcon } from './WorkspaceLinks';
 
 const services = {
   youth: [
-    ['documents', 'Humiling ng dokumento', 'Magpadala ng request at tingnan ang status nito.'],
-    ['scholarships', 'Maghanap ng scholarship', 'Tingnan ang mga programa at ang iyong aplikasyon.'],
-    ['events', 'Tingnan ang mga aktibidad', 'Alamin ang iskedyul ng mga event ng SK.'],
-    ['announcements','Basahin ang mga anunsiyo','Mga paalala at balita mula sa SK.'],
-    ['records','Hanapin ang SK files','Tingnan ang mga file na ibinahagi sa kabataan.'],
+    ['documents','Request a document','Submit a request or track its progress.'],
+    ['scholarships','Find a scholarship','Explore programs and follow your application.'],
+    ['events','Explore activities','Find event dates, venues, and registration.'],
+    ['announcements','Read announcements','Updates from the SK office.'],
+    ['records','Browse shared files','Open files shared with youth members.'],
   ],
   sk: [
-    ['youth', 'Buksan ang youth registry', 'Hanapin at i-update ang mga tala ng kabataan.'],
-    ['events', 'Pamahalaan ang aktibidad', 'Ayusin ang iskedyul at detalye ng event.'],
-    ['documents', 'Suriin ang mga request', 'Tingnan ang mga kahilingan para sa dokumento.'],
-    ['projects','Subaybayan ang mga proyekto','Buksan ang talaan ng mga programa at proyekto.'],
-    ['scholarships','Suriin ang scholarship','Tingnan ang mga programa at aplikante.'],
+    ['youth','Youth registry','Find and update youth profiles.'],
+    ['events','Manage activities','Schedule events and record attendance.'],
+    ['documents','Review requests','Process documents requested by residents.'],
+    ['projects','Track projects','Review council programs and project progress.'],
+    ['scholarships','Review scholarships','See programs and applications.'],
   ],
   admin: [
-    ['officials', 'Pamahalaan ang mga account', 'Hanapin ang mga miyembro at ayusin ang kanilang access.'],
-    ['reports', 'Tingnan ang mga ulat', 'Buksan ang mga ulat ng barangay.'],
-    ['settings', 'Ayusin ang mga setting', 'Pamahalaan ang mga termino at configuration ng SK.'],
-    ['budget','Buksan ang badyet','Tingnan ang kita at gastusin ng SK.'],
-    ['events','Pamahalaan ang mga aktibidad','Tingnan ang iskedyul at mga kalahok.'],
+    ['officials','Manage accounts','Review members and account access.'],
+    ['reports','View reports','Open barangay reports and summaries.'],
+    ['settings','Office settings','Manage SK terms and system settings.'],
+    ['budget','Review budget','See council income and spending.'],
+    ['events','Manage activities','Review schedules and attendance.'],
   ],
 };
 
@@ -37,18 +37,18 @@ export default function ServiceFinder({ portals }) {
   const portal = portals.find(item => item.key === role);
   return <section id="portals" className="service-finder entry-directory" aria-labelledby="services-title" data-selected={role}>
     <div className="entry-selector">
-      <h2 id="services-title">Piliin ang iyong portal</h2>
-      <div className="entry-roles" role="group" aria-label="Tungkulin">
+      <h2 id="services-title">Choose your portal</h2>
+      <div className="entry-roles" role="group" aria-label="Portal role">
         {portals.map(({ key, title, Icon }) => <button type="button" key={key} aria-pressed={role === key} onClick={() => {setRole(key); setQuery('');}}>
           <Icon size={20} aria-hidden="true" /><strong>{title}</strong><span aria-hidden="true">›</span>
         </button>)}
       </div>
-      <a href="#gabay" className="entry-help">Gabay sa pagpasok</a>
+      <a href="#gabay" className="entry-help">Sign-in guide</a>
     </div>
     <div className="entry-catalog">
       <div className="entry-catalog-head"><h3>{portal.title}</h3><a href={`#sign-in/${role}`}>Sign in <ArrowUpRight size={16} aria-hidden="true" /></a></div>
-      <label className="finder-search"><Search size={18} aria-hidden="true" /><input type="search" aria-label="Hanapin ang serbisyo" placeholder="Hanapin ang serbisyo…" value={query} onChange={event => setQuery(event.target.value)} /></label>
-      {matches.length === 0 && <p role="status">Walang tugmang serbisyo. <button onClick={() => setQuery('')}>Ipakita lahat</button></p>}
+      <label className="finder-search"><Search size={18} aria-hidden="true" /><input type="search" aria-label="Search services" placeholder="Search services…" value={query} onChange={event => setQuery(event.target.value)} /></label>
+      {matches.length === 0 && <p role="status">No matching services. <button onClick={() => setQuery('')}>Show all</button></p>}
       <ul>{matches.map(([page, title, description]) => <li key={page}>
         <a href={`#sign-in/${role}?page=${page}`}><i className="service-symbol"><PageIcon page={page} /></i><strong>{title}</strong><span>{description}</span><b aria-hidden="true">→</b></a>
       </li>)}</ul>

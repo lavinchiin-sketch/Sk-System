@@ -9,7 +9,7 @@ export default function NextEvent({ event, navigate }) {
     <time dateTime={String(event.event_date).slice(0,10)} aria-label={fmtDate(event.event_date)}>
       <small>{date.toLocaleString('en-PH',{month:'short'})}</small><strong>{date.getDate()}</strong>
     </time>
-    <span><small><CalendarDays size={14} aria-hidden="true" /> Susunod na aktibidad</small><b>{event.title}</b>
+    <span><small><CalendarDays size={14} aria-hidden="true" /> Next activity</small><b>{event.title}</b>
       {event.venue && <span className="event-venue"><MapPin size={14} aria-hidden="true" />{event.venue}</span>}
     </span><ArrowUpRight size={20} aria-hidden="true" />
   </button>;

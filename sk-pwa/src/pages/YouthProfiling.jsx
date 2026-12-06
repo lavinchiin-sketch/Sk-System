@@ -32,7 +32,7 @@ export default function YouthProfiling() {
 
       {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="👥" title="No youth found" hint="Use Bulk import to add many at once." /> : (
         <div className="card overflow-x-auto">
-          <table className="w-full text-sm min-w-[720px]">
+          <table className="responsive-list w-full text-sm min-w-[720px]">
             <thead><tr className="text-left text-slate-400 border-b border-slate-100">
               <th className="px-4 py-2 font-medium">Name</th><th className="px-4 py-2 font-medium">Age / Sex</th><th className="px-4 py-2 font-medium">Purok</th>
               <th className="px-4 py-2 font-medium">Classification</th><th className="px-4 py-2 font-medium">Login</th><th className="px-4 py-2 font-medium">Status</th>
@@ -40,14 +40,14 @@ export default function YouthProfiling() {
             <tbody>
               {list.data.map((y) => (
                 <tr key={y.youth_id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50">
-                  <td className="px-4 py-2.5"><button onClick={() => setViewId(y.youth_id)} className="text-left font-medium text-accent hover:underline">{y.full_name}</button><p className="text-xs text-slate-400">{y.contact_number || '—'}</p></td>
-                  <td className="px-4 py-2.5 text-slate-600">{y.age ?? '—'} / {y.sex || '—'}</td>
-                  <td className="px-4 py-2.5 text-slate-600">{y.purok_sitio || '—'}</td>
-                  <td className="px-4 py-2.5 text-slate-600">{y.youth_classification}</td>
-                  <td className="px-4 py-2.5">{y.user_id
+                  <td data-label="Name" className="px-4 py-2.5"><button onClick={() => setViewId(y.youth_id)} className="text-left font-medium text-accent hover:underline">{y.full_name}</button><p className="text-xs text-slate-400">{y.contact_number || '—'}</p></td>
+                  <td data-label="Age / sex" className="px-4 py-2.5 text-slate-600">{y.age ?? '—'} / {y.sex || '—'}</td>
+                  <td data-label="Purok" className="px-4 py-2.5 text-slate-600">{y.purok_sitio || '—'}</td>
+                  <td data-label="Classification" className="px-4 py-2.5 text-slate-600">{y.youth_classification}</td>
+                  <td data-label="Login" className="px-4 py-2.5">{y.user_id
                     ? <StatusBadge status={y.account_active ? 'active' : 'inactive'} />
                     : <button onClick={() => setViewId(y.youth_id)} aria-label={`Set up login for ${y.full_name}`} className="text-xs text-accent hover:underline">Set up login</button>}</td>
-                  <td className="px-4 py-2.5"><StatusBadge status={y.status} /></td>
+                  <td data-label="Status" className="px-4 py-2.5"><StatusBadge status={y.status} /></td>
                 </tr>
               ))}
             </tbody>

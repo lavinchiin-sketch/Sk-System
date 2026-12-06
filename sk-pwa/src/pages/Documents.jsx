@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import RequestProgress, { nextStep } from '../components/RequestProgress';
 import SlipAction, { RequestSlip } from '../components/RequestSlip';
 import { api } from '../api';
 import { usePagedList, fmtDate } from '../hooks.js';
@@ -6,8 +7,8 @@ import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Fi
 
 const TYPES = ['Certificate of Indigency', 'Certificate of Residency', 'Good Moral Certificate', 'SK Clearance', 'Barangay ID Endorsement', 'Other'];
 
-export default function Documents({ user, startRequest, requestFilter }) {
-  return user.role === 'youth' ? <YouthView name={user.full_name} startRequest={startRequest} requestFilter={requestFilter} /> : <StaffView />;
+export default function Documents({ user, startRequest, requestFilter, firstRequest }) {
+  return user.role === 'youth' ? <YouthView name={user.full_name} startRequest={startRequest} requestFilter={requestFilter} /> : <StaffView firstRequest={firstRequest} />;
 }
 
 function YouthView({ name, startRequest, requestFilter }) {
@@ -34,7 +35,8 @@ function YouthView({ name, startRequest, requestFilter }) {
               <small className="record-reference">Request #{r.request_id}</small>
               <div className="flex justify-between gap-2"><p className="font-medium text-slate-700">{r.document_type}</p><StatusBadge status={r.status} /></div>
               <p className="text-xs text-slate-400">Requested {fmtDate(r.requested_at)}{r.purpose ? ` · ${r.purpose}` : ''}</p>
-              {r.status === 'ready' && <p className="text-xs text-indigo-600 mt-1">Ready for pickup at the SK office.</p>}
+              <RequestProgress status={r.status} />
+              <p className="case-instruction">{nextStep[r.status]}</p>
               {r.remarks && <p className="text-xs text-slate-500 mt-1">Note: {r.remarks}</p>}
               <SlipAction record={{...r, full_name:name}} />
               {r.history?.length > 0 && (
@@ -74,9 +76,16 @@ function RequestForm({ name, onClose, onDone }) {
   );
 }
 
-function StaffView() {
+function StaffView({ firstRequest }) {
   const [status, setStatus] = useState('pending'); const [remarks, setRemarks] = useState({}); const [busyId, setBusyId] = useState(null);
   const { list, setPage, error, setError, reload } = usePagedList(api.listRequests, { status: status || undefined });
+  const [openedOldest, setOpenedOldest] = useState(false);
+  useEffect(() => {
+    if (firstRequest && list && !openedOldest) {
+      setOpenedOldest(true);
+      setPage(list.pages || 1);
+    }
+  }, [firstRequest, list, openedOldest, setPage]);
   async function act(r, st) {
     if (st === 'rejected' && !(remarks[r.request_id] || '').trim()) return setError('Add a remark explaining the rejection.');
     setBusyId(r.request_id); setError('');
@@ -90,7 +99,7 @@ function StaffView() {
       <Tabs tabs={[['pending', 'Pending'], ['processing', 'Processing'], ['ready', 'Ready'], ['released', 'Released'], ['rejected', 'Rejected'], ['', 'All']]} active={status} onChange={setStatus} />
       {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="📄" title="Nothing here" /> : (
         <div className="space-y-3">
-          {list.data.map((r) => (
+          {[...list.data].sort((a,b) => Number(b.request_id === firstRequest) - Number(a.request_id === firstRequest)).map((r) => (
             <div key={r.request_id} className="card p-4 request-record" data-status={r.status}>
               <small className="record-reference">Request #{r.request_id}</small>
               <div className="flex justify-between gap-2 flex-wrap"><div><p className="font-medium text-slate-700">{r.document_type}</p><p className="text-xs text-slate-400">{r.full_name} · {r.purok_sitio || '—'} · {fmtDate(r.requested_at)}</p></div><StatusBadge status={r.status} /></div>

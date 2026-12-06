@@ -1,3 +1,5 @@
+import RequestProgress, { nextStep } from '../components/RequestProgress';
+import { FileText, ArrowRight } from 'lucide-react';
 import NextEvent from '../components/NextEvent';
 import CoastalArt from '../components/CoastalArt';
 import React, { useEffect, useState } from 'react';
@@ -34,15 +36,21 @@ export default function YouthHome({ user, navigate }) {
     <div className="workspace-home youth-workspace">
       <section className="coastal-surface rounded-2xl p-5 sm:p-7 text-white">
         <CoastalArt /><p className="text-sm font-semibold text-teal-100">{organization.name} · Youth Portal</p>
-        <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold">Kumusta, {user.full_name.split(' ')[0]}!</h1>
+        <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold">Welcome, {user.full_name.split(' ')[0]}!</h1>
         <p className="mt-1 text-sm text-teal-50">{[profile.purok_sitio, profile.youth_classification].filter(Boolean).join(' · ')}</p>
-        {Number(requests.ready) > 0 && <button className="pickup-action" onClick={() => navigate('documents', {requestFilter:'ready'})}>Tingnan ang handa nang kunin ({requests.ready}) →</button>}
+        {Number(requests.ready) > 0 && <button className="pickup-action" onClick={() => navigate('documents', {requestFilter:'ready'})}>Ready for pickup ({requests.ready}) →</button>}
       </section>
-      <WorkspaceLinks navigate={navigate} links={[
+      <section className="priority-case">
+        <header><FileText aria-hidden="true"/><h2>Your latest document request</h2></header>
+        {docs[0] ? <><small>Request #{docs[0].id} · Filed {fmtDate(docs[0].date)}</small><h3>{docs[0].label}</h3><RequestProgress status={docs[0].status}/><p>{nextStep[docs[0].status]}</p></> : <p>You haven’t requested a document yet.</p>}
+        <div><button className="btn-primary" onClick={() => navigate('documents', {startRequest:true})}>Request a document <ArrowRight size={15}/></button>
+        {docs.length > 0 && <button className="btn-secondary" onClick={() => navigate('documents')}>View requests</button>}</div>
+      </section>
+      <NextEvent event={dashboard.upcoming_events?.[0]} navigate={navigate} />
+      <details className="workspace-disclosure"><summary>All youth services</summary><WorkspaceLinks navigate={navigate} links={[
         ['documents','Request document',{startRequest:true}], ['scholarships','Scholarships'], ['events','Activities'], ['announcements','News'],
         ['records','SK files'], ['location','Map'], ['notifications','Updates'], ['profile','My profile'],
-      ]} />
-      <NextEvent event={dashboard.upcoming_events?.[0]} navigate={navigate} />
+      ]} /></details>
       <div className="registry-metrics youth-metrics">
         <StatCard label="Ready for pickup" value={requests.ready ?? 0} tone="green" onClick={() => navigate('documents', {requestFilter:'ready'})} />
         <StatCard label="Documents in progress" value={requests.pending + (requests.processing ?? 0)} tone="amber" onClick={() => navigate('documents', {requestFilter:'active'})} />
@@ -54,7 +62,7 @@ export default function YouthHome({ user, navigate }) {
         <StatusPanel title="Scholarship applications" empty="No scholarship applications yet." items={scholarships} onOpen={() => navigate('scholarships')} />
         <EventAgenda events={dashboard.upcoming_events} navigate={navigate} />
       </div>
-      {organization.showLuceroCensus && <details className="workspace-disclosure"><summary>Populasyon at mapa</summary><LuceroSummary onOpen={() => navigate('location')} /></details>}
+      {organization.showLuceroCensus && <details className="workspace-disclosure"><summary>Population and map</summary><LuceroSummary onOpen={() => navigate('location')} /></details>}
     </div>
   );
 }

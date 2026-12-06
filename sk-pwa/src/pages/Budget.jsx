@@ -34,16 +34,16 @@ export default function Budget({ user }) {
           <Tabs tabs={[['', 'All'], ['income', 'Income'], ['expense', 'Expenses']]} active={type} onChange={setType} />
           {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="💰" title="No transactions yet" /> : (
             <div className="card overflow-x-auto">
-              <table className="w-full text-sm min-w-[640px]">
+              <table className="responsive-list w-full text-sm min-w-[640px]">
                 <thead><tr className="text-left text-slate-400 border-b border-slate-100"><th className="px-4 py-2 font-medium">Date</th><th className="px-4 py-2 font-medium">Description</th><th className="px-4 py-2 font-medium">Category</th><th className="px-4 py-2 font-medium text-right">Amount</th><th className="px-4 py-2"></th></tr></thead>
                 <tbody>
                   {list.data.map((t) => (
                     <tr key={t.transaction_id} className="border-b border-slate-50 last:border-0">
-                      <td className="px-4 py-2.5 text-slate-500 whitespace-nowrap">{fmtDate(t.transaction_date)}</td>
-                      <td className="px-4 py-2.5"><p className="text-slate-700">{t.description}</p><p className="text-xs text-slate-400">{[t.event_title, t.project_title].filter(Boolean).join(' · ')}{t.receipt_path && <> <a href={fileUrl(t.receipt_path)} target="_blank" rel="noreferrer" className="text-accent">receipt</a></>}</p></td>
-                      <td className="px-4 py-2.5 text-slate-600">{t.category_name || '—'}</td>
-                      <td className={`px-4 py-2.5 text-right font-medium whitespace-nowrap ${t.type === 'income' ? 'text-emerald-600' : 'text-red-600'}`}>{t.type === 'income' ? '+' : '−'}{peso(t.amount)}</td>
-                      <td className="px-4 py-2.5 text-right">{isAdmin && <button onClick={() => remove(t)} className="text-xs text-red-500">Delete</button>}</td>
+                      <td data-label="Date" className="px-4 py-2.5 text-slate-500 whitespace-nowrap">{fmtDate(t.transaction_date)}</td>
+                      <td data-label="Description" className="px-4 py-2.5"><p className="text-slate-700">{t.description}</p><p className="text-xs text-slate-400">{[t.event_title, t.project_title].filter(Boolean).join(' · ')}{t.receipt_path && <> <a href={fileUrl(t.receipt_path)} target="_blank" rel="noreferrer" className="text-accent">receipt</a></>}</p></td>
+                      <td data-label="Category" className="px-4 py-2.5 text-slate-600">{t.category_name || '—'}</td>
+                      <td data-label="Amount" className={`px-4 py-2.5 text-right font-medium whitespace-nowrap ${t.type === 'income' ? 'text-emerald-600' : 'text-red-600'}`}>{t.type === 'income' ? '+' : '−'}{peso(t.amount)}</td>
+                      <td data-label="Actions" className="px-4 py-2.5 text-right">{isAdmin && <button onClick={() => remove(t)} className="text-xs text-red-500">Delete</button>}</td>
                     </tr>
                   ))}
                 </tbody>

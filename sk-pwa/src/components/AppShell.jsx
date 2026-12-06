@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import SyncIndicator from './SyncIndicator';
 import { Search } from 'lucide-react';
 import { organization } from '../organization';
 import { PageIcon } from './WorkspaceLinks';
@@ -93,6 +94,7 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
           <div className="px-4 md:px-7 h-16 flex items-center gap-3">
             <button onClick={() => setOpen(true)} className="lg:hidden icon-button text-slate-600 text-xl leading-none" aria-label="Open navigation">☰</button>
             <div className="min-w-0 flex-1"><p className="font-bold text-slate-800 truncate">{current?.label || 'Dashboard'}</p><p className="hidden sm:block text-[11px] text-slate-400">{[organization.community, organization.location].filter(Boolean).join(' · ')}</p></div>
+            {user.role !== 'youth' && <SyncIndicator owner={user.user_id} open={() => onNavigate('records',{showSync:true})}/>}
             <button type="button" onClick={() => setSearchOpen(true)} className="btn-secondary min-h-10 px-3" aria-label="Search pages" aria-keyshortcuts="Control+k Meta+k"><Search size={18} className="sm:hidden" aria-hidden="true" /><span className="hidden sm:inline">Search pages</span> <kbd className="hidden lg:inline ml-1 text-xs">Ctrl K</kbd></button>
             <button type="button" aria-label="Dark mode" aria-pressed={dark} onClick={toggleTheme} className="icon-button">{dark ? '☀' : '☾'}</button>
           </div>

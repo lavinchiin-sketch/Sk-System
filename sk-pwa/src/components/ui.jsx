@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 const BADGES = {
   active: 'bg-emerald-100 text-emerald-700', inactive: 'bg-slate-100 text-slate-500',
@@ -25,25 +25,38 @@ export function Spinner({ label = 'Loading…' }) {
   return <div className="flex items-center gap-2 text-sm text-slate-400 py-6 justify-center"><span className="animate-spin inline-block w-4 h-4 border-2 border-slate-300 border-t-accent rounded-full" />{label}</div>;
 }
 export function ErrorBanner({ message }) {
-  return message ? <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg p-3 mb-3">{message}</div> : null;
+  return message ? <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg p-3 mb-3">{message}</div> : null;
 }
 export function SuccessBanner({ message }) {
-  return message ? <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm rounded-lg p-3 mb-3 break-words">{message}</div> : null;
+  return message ? <div role="status" className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm rounded-lg p-3 mb-3 break-words">{message}</div> : null;
 }
 export function Modal({ open, onClose, title, children, wide }) {
+  const panel = useRef(null);
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open) return;
+    const previous = document.activeElement;
     const old = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (event) => { if (event.key === 'Escape') onClose(); };
+    if (!panel.current.contains(previous)) panel.current.focus();
+    const onKey = event => {
+      if (panel.current !== [...document.querySelectorAll('[aria-modal=true]')].at(-1)) return;
+      if (event.key === 'Escape') return close.current();
+      if (event.key !== 'Tab') return;
+      const items = [...panel.current.querySelectorAll('button, a[href], input, select, textarea, [tabindex="0"]')].filter(el => !el.disabled && el.getClientRects().length);
+      const first = items[0], last = items.at(-1);
+      if (event.shiftKey && [panel.current,first].includes(document.activeElement)) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
     window.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = old; window.removeEventListener('keydown', onKey); };
-  }, [open, onClose]);
+    return () => {document.body.style.overflow = old; window.removeEventListener('keydown',onKey); if (previous?.isConnected) previous.focus();};
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center" role="presentation">
       <div className="absolute inset-0 bg-black/40 modal-backdrop" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={title} className={`relative bg-white rounded-t-2xl md:rounded-2xl shadow-xl w-full ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} max-h-[90dvh] overflow-y-auto modal-panel`}>
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`relative bg-white rounded-t-2xl md:rounded-2xl shadow-xl w-full ${wide ? 'md:max-w-2xl' : 'md:max-w-md'} max-h-[90dvh] overflow-y-auto modal-panel`}>
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
           <h3 className="font-semibold text-slate-800">{title}</h3>
           <button onClick={onClose} className="text-slate-400 text-xl leading-none px-1" aria-label="Close">×</button>
@@ -107,7 +120,7 @@ export function Tabs({ tabs, active, onChange }) {
   return (
     <div className="flex gap-2 flex-wrap">
       {tabs.map(([k, label]) => (
-        <button key={k} onClick={() => onChange(k)} className={`badge border px-3 py-1.5 ${active === k ? 'bg-accent text-white border-accent' : 'border-slate-200 text-slate-500 bg-white'}`}>{label}</button>
+        <button key={k} onClick={() => onChange(k)} aria-pressed={active === k} className={`badge border px-3 py-1.5 ${active === k ? 'bg-accent text-white border-accent' : 'border-slate-200 text-slate-500 bg-white'}`}>{label}</button>
       ))}
     </div>
   );

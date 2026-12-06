@@ -1,3 +1,5 @@
+import AttendanceSheets from '../components/AttendanceSheets';
+import { prepareRoster } from '../recordQueue';
 import React, { useEffect, useState } from 'react';
 import { CalendarDays, MapPin, Search } from 'lucide-react';
 import { api } from '../api';
@@ -22,6 +24,7 @@ export default function Events({ user, eventId }) {
         {isStaff && <button onClick={() => setForm({})} className="btn-primary text-sm">+ New event</button>}
       </PageHeader>
       <ErrorBanner message={error} /><SuccessBanner message={message} />
+      {isStaff && user.user_id && <AttendanceSheets owner={user.user_id}/>}
       <div className="activity-controls card">
         <label><span>Event title</span><span className="event-search"><Search size={17} aria-hidden="true" /><input type="search" className="input" placeholder="Search activities…" value={search} onChange={e => setSearch(e.target.value)} /></span></label>
         <label><span id="event-category-label">Category</span><select aria-labelledby="event-category-label" className="input" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>{CATS.map(cat => <option key={cat}>{cat}</option>)}</select></label>
@@ -29,7 +32,7 @@ export default function Events({ user, eventId }) {
       </div>
       {isStaff ? <Tabs tabs={[['', 'All'], ['planned', 'Planned'], ['ongoing', 'Ongoing'], ['completed', 'Completed'], ['cancelled', 'Cancelled']]} active={status} onChange={setStatus} />
         : <Tabs tabs={[['1', 'Upcoming'], ['', 'All events']]} active={upcoming} onChange={setUpcoming} />}
-      {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="📅" title={category || titleQuery ? "No matching activities" : "No events"} /> : (
+      {!list ? (error ? null : <Spinner />) : list.data.length === 0 ? <EmptyState icon="📅" title={category || titleQuery ? "No matching activities" : "No events"} /> : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {list.data.map((e) => (
             <button key={e.event_id} onClick={() => setViewId(e.event_id)} className="card activity-ticket">
@@ -45,7 +48,7 @@ export default function Events({ user, eventId }) {
       )}
       {list && <Pagination page={list.page} pages={list.pages} onChange={setPage} />}
       {form && <EventForm event={form} onClose={() => setForm(null)} onDone={() => { setForm(null); setMessage('Event saved.'); reload(); }} />}
-      {viewId && <EventDetail id={viewId} isStaff={isStaff} onClose={() => setViewId(null)} onEdit={(e) => { setViewId(null); setForm(e); }} onChanged={reload} />}
+      {viewId && <EventDetail owner={user.user_id} id={viewId} isStaff={isStaff} onClose={() => setViewId(null)} onEdit={(e) => { setViewId(null); setForm(e); }} onChanged={reload} />}
     </div>
   );
 }
@@ -88,8 +91,9 @@ function EventForm({ event, onClose, onDone }) {
   );
 }
 
-function EventDetail({ id, isStaff, onClose, onEdit, onChanged }) {
+function EventDetail({ owner, id, isStaff, onClose, onEdit, onChanged }) {
   const [e, setE] = useState(null); const [error, setError] = useState('');
+  const [prepared, setPrepared] = useState(false);
   const [registrationBusy, setRegistrationBusy] = useState(false);
   const [picker, setPicker] = useState(false); const [q, setQ] = useState(''); const [results, setResults] = useState([]); const [chosen, setChosen] = useState([]);
   const load = () => api.getEvent(id).then(setE).catch((x) => setError(x.message));
@@ -132,6 +136,9 @@ function EventDetail({ id, isStaff, onClose, onEdit, onChanged }) {
           <details className="border-t border-slate-100 pt-3">
             <summary className="cursor-pointer font-semibold text-slate-700">Sign-ups ({e.registrations.length}{e.capacity != null ? ` / ${e.capacity}` : ''}) · Waitlist ({e.waitlist_count ?? 0})</summary>
             {e.registrations.length ? <ul className="mt-2 max-h-48 overflow-y-auto space-y-1">{e.registrations.map((r) => <li key={r.youth_id}>{r.full_name}</li>)}</ul> : <p className="mt-2 text-slate-500">Nobody has signed up yet.</p>}
+            {e.registrations.length > 0 && navigator.locks && <button className="btn-secondary mt-2" onClick={async () => {
+              try {await prepareRoster(owner,e);setPrepared(true);} catch (err) {setError(err.message);}
+            }}>{prepared ? 'Offline sheet saved · Refresh copy' : 'Save sign-up sheet for offline attendance'}</button>}
           </details>
         )}
         {isStaff && (

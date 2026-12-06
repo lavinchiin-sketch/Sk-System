@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import { api } from '../api';
+import { fmtDate } from '../hooks';
+import React, { useState, useEffect } from 'react';
 import { organization } from '../organization';
 
 const luceroPlaces = [
@@ -27,8 +29,17 @@ export function LuceroSummary({ onOpen }) {
   );
 }
 
-export default function BarangayMap() {
+export default function BarangayMap({ user, navigate }) {
   const [place, setPlace] = useState(places[0]);
+  const [events, setEvents] = useState([]);
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const load = user.role === 'youth' ? api.youthDashboard() : api.adminDashboard();
+    load.then(data => {if (active) setEvents((data.upcoming_events || data.upcomingEvents || []).filter(e => e.venue?.trim()));}).catch(() => {});
+    return () => {active=false;};
+  }, [user]);
+  const venues = [...new Set(events.map(e => e.venue))].map(title => ({title, detail:'Venue listed by the SK office', query:[title, organization.community, organization.location].filter(Boolean).join(', '), zoom:16}));
   const [satellite, setSatellite] = useState(false);
   const query = encodeURIComponent(place.query);
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${query}`;
@@ -55,8 +66,8 @@ export default function BarangayMap() {
             </div>
             <div className="flex flex-wrap justify-between gap-x-4 gap-y-3">
               <div role="group" aria-label="Map location" className="flex flex-wrap gap-2">
-                {places.map((p) => (
-                  <button key={p.title} aria-pressed={place === p} className={place === p ? 'btn-primary' : 'btn-secondary'} onClick={() => setPlace(p)}>{p.title}</button>
+                {places.concat(venues.filter(v => !places.some(p => p.title === v.title))).map((p) => (
+                  <button key={p.title} aria-pressed={place.title === p.title} className={place.title === p.title ? 'btn-primary' : 'btn-secondary'} onClick={() => setPlace(p)}>{p.title}</button>
                 ))}
               </div>
               <div role="group" aria-label="Map view" className="lucero-map-toggle">
@@ -65,9 +76,10 @@ export default function BarangayMap() {
               </div>
             </div>
           </div>
+          {events.filter(e => e.venue === place.title).map(e => <button key={e.event_id} className="venue-activity" onClick={() => navigate('events',{eventId:e.event_id})}><strong>{e.title}</strong><span>{fmtDate(e.event_date)} · View activity →</span></button>)}
           <iframe className="barangay-map-frame" title={`${satellite ? 'Satellite' : 'Street'} map of ${place.title}${organization.location ? `, ${organization.location}` : ""}`} src={map} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
           <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <p>{organization.showLuceroCensus && (place === places[0] ? 'Approximate barangay center · 16.4046° N, 119.9131° E' : 'Search result for Lucero Barangay Hall')}</p>
+            <p>{organization.showLuceroCensus && (place === places[0] ? 'Approximate barangay center · 16.4046° N, 119.9131° E' : 'Map search for ' + place.title)}</p>
             <a href={`https://www.google.com/maps/search/?api=1&query=${query}`} target="_blank" rel="noreferrer" className="text-accent underline">Open map ↗</a>
           </div>
         </section>

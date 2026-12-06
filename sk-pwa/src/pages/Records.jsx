@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { queuedRecords, saveUpload, manageUpload } from '../recordQueue';
+import { queuedRecords, saveUpload, manageUpload, syncTimeKey } from '../recordQueue';
 import { api } from '../api';
 import { useDebounced, usePagedList, fmtDate } from '../hooks.js';
 import { ErrorBanner, EmptyState, Modal, Field, Pagination, PageHeader, Spinner, SuccessBanner } from '../components/ui.jsx';
@@ -7,7 +7,7 @@ import { ErrorBanner, EmptyState, Modal, Field, Pagination, PageHeader, Spinner,
 const TYPES = ['Resolution','Meeting Minutes','CBYDP','ABYIP','Annual Budget','Accomplishment Report','Other'];
 const ICONS = { Resolution:'⚖', 'Meeting Minutes':'☷', CBYDP:'◎', ABYIP:'₱', 'Annual Budget':'₱', 'Accomplishment Report':'▤', Other:'▣' };
 
-export default function Records({ user }) {
+export default function Records({ user, showSync }) {
   const [search,setSearch] = useState(''); const [type,setType] = useState(''); const [show,setShow] = useState(false); const [notice,setNotice] = useState('');
   const q = useDebounced(search);
   const {list,setPage,error,setError,reload} = usePagedList(api.listRecords,{search:q || undefined,type:type || undefined});
@@ -41,7 +41,7 @@ export default function Records({ user }) {
   async function updateQueue(row,retry) {
     const prompt=retry ? 'Check the records list first. Send this file again?' : 'Remove this local copy from the upload queue?';
     if (!window.confirm(prompt)) return;
-    try {await manageUpload(row.id,user.user_id,retry);} catch(e) {setError(e.message);}
+    try {await manageUpload(row.id,user.user_id,retry,row.kind);} catch(e) {setError(e.message);}
   }
   async function download(record) {
     try {
@@ -74,8 +74,8 @@ export default function Records({ user }) {
       {!isYouth && <button onClick={() => setShow(true)} className="btn-primary text-sm">＋ Upload record</button>}
     </PageHeader>
     {!online && <p className="card p-3" role="status">{isYouth ? 'Offline. Reconnect to view shared files.' : 'Offline. Files you add will wait on this device until you reconnect.'}</p>}
-    {queue.length>0 && <section className="card p-4 space-y-2"><h2 className="section-title">Uploads on this device</h2>{queue.map(row=><article key={row.id} className="border-t pt-2"><strong>{row.form.title}</strong><p className="text-sm" role="status">{row.status==='waiting'?'Waiting to sync':'Awaiting confirmation. Check the records list before retrying.'}</p>{row.message && <p>{row.message}</p>}
-      {row.status==='unconfirmed' && <button className="btn-secondary" onClick={()=>updateQueue(row,true)}>Retry upload</button>} <button className="btn-secondary" onClick={()=>updateQueue(row,false)}>Remove local copy</button></article>)}</section>}
+    {!isYouth && (showSync || queue.length>0) && <section className="card p-4 space-y-2"><h2 className="section-title">Device sync</h2>{!queue.length && <p className="text-sm">Nothing waiting on this device.</p>}{Number(localStorage.getItem(syncTimeKey(user.user_id))) > 0 && <p className="record-reference">Last synced {new Date(Number(localStorage.getItem(syncTimeKey(user.user_id)))).toLocaleString()}</p>}{queue.map(row=><article key={row.id} className="border-t pt-2"><strong>{row.form.title}</strong><p className="text-sm" role="status">{row.status==='waiting'?'Waiting to sync':row.kind==='attendance'?'Attendance needs review. Check the event before retrying.':'Awaiting confirmation. Check the records list before retrying.'}</p>{row.message && <p>{row.message}</p>}
+      {row.status==='unconfirmed' && <button className="btn-secondary" onClick={()=>updateQueue(row,true)}>Retry sync</button>} <button className="btn-secondary" onClick={()=>updateQueue(row,false)}>Remove local copy</button></article>)}</section>}
     <ErrorBanner message={online ? error : ''}/><SuccessBanner message={notice}/>
     <div className="card p-3 sm:p-4 flex flex-col sm:flex-row gap-3">
       <label className="flex-1"><span className="sr-only">Search records</span><input className="input" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search title or description…"/></label>

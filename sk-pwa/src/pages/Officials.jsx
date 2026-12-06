@@ -51,16 +51,16 @@ function AccountList({ role, user }) {
       <ErrorBanner message={error} /><SuccessBanner message={message} />
       {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="🏛" title={search || active ? 'No matching accounts' : 'No accounts yet'} /> : (
         <div className="card overflow-x-auto">
-          <table className="w-full text-sm min-w-[640px]">
+          <table className="responsive-list w-full text-sm min-w-[640px]">
             <thead><tr className="text-left text-slate-400 border-b border-slate-100"><th className="px-4 py-2 font-medium">Name</th><th className="px-4 py-2 font-medium">Position</th><th className="px-4 py-2 font-medium">Last login</th><th className="px-4 py-2 font-medium">Status</th><th className="px-4 py-2"></th></tr></thead>
             <tbody>
               {list.data.map((u) => (
                 <tr key={u.user_id} className="border-b border-slate-50 last:border-0">
-                  <td className="px-4 py-2.5"><p className="font-medium text-slate-700">{u.full_name}</p><p className="text-xs text-slate-400">{u.email}</p></td>
-                  <td className="px-4 py-2.5 text-slate-600">{u.position || (u.role === 'youth' ? 'Youth Member' : 'Administrator')}{u.committee ? <span className="text-xs text-slate-400"> · {u.committee}</span> : ''}</td>
-                  <td className="px-4 py-2.5 text-slate-500 text-xs">{u.last_login_at ? fmtDate(u.last_login_at) : 'Never'}</td>
-                  <td className="px-4 py-2.5"><StatusBadge status={u.is_active ? 'active' : 'inactive'} /></td>
-                  <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                  <td data-label="Name" className="px-4 py-2.5"><p className="font-medium text-slate-700">{u.full_name}</p><p className="text-xs text-slate-400">{u.email}</p></td>
+                  <td data-label="Position" className="px-4 py-2.5 text-slate-600">{u.position || (u.role === 'youth' ? 'Youth Member' : 'Administrator')}{u.committee ? <span className="text-xs text-slate-400"> · {u.committee}</span> : ''}</td>
+                  <td data-label="Last login" className="px-4 py-2.5 text-slate-500 text-xs">{u.last_login_at ? fmtDate(u.last_login_at) : 'Never'}</td>
+                  <td data-label="Status" className="px-4 py-2.5"><StatusBadge status={u.is_active ? 'active' : 'inactive'} /></td>
+                  <td data-label="Actions" className="px-4 py-2.5 text-right whitespace-nowrap">
                     {u.official_id && <button onClick={() => setEditing(u)} className="text-xs text-accent mr-3">Edit</button>}
                     <button onClick={() => reset(u)} className="text-xs text-accent mr-3">Reset password</button>
                     {u.user_id !== user.user_id && <button onClick={() => toggle(u)} className="text-xs text-slate-500">{u.is_active ? 'Deactivate' : 'Activate'}</button>}

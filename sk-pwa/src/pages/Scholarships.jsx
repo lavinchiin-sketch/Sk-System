@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import RequestProgress, { nextStep } from '../components/RequestProgress';
 import { api } from '../api';
 import { usePagedList, peso, fmtDate } from '../hooks.js';
 import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Field, Pagination, PageHeader, Tabs } from '../components/ui.jsx';
@@ -36,6 +37,7 @@ export default function Scholarships({ user }) {
                   {isYouth ? (a ? <StatusBadge status={a.status} /> : s.status === 'open' ? <button onClick={() => setApplying(s)} className="btn-primary text-sm py-1.5">Apply</button> : <span className="text-xs text-slate-400">Closed</span>)
                     : <><span className="text-xs text-slate-500">{s.applicants} applicant(s) · {s.approved_count} approved</span><div className="flex gap-3"><button onClick={() => setReviewing(s)} className="text-xs text-accent font-medium">Applications</button>{isAdmin && <button onClick={() => setForm(s)} className="text-xs text-slate-500">Edit</button>}</div></>}
                 </div>
+                {isYouth && a && <div><p className="record-reference">Application #{a.application_id} · Filed {fmtDate(a.applied_at)}</p><RequestProgress status={a.status} scholarship/><p className="case-instruction">{nextStep[a.status]}</p></div>}
                 {isYouth && a?.remarks && <p className="text-xs text-slate-500 mt-2">Note: {a.remarks}</p>}
               </div>
             );
@@ -131,7 +133,7 @@ function ApplicationsModal({ s, onClose }) {
         <Tabs tabs={[['pending', 'Pending'], ['approved', 'Approved'], ['disbursed', 'Disbursed'], ['rejected', 'Rejected'], ['', 'All']]} active={status} onChange={setStatus} />
         {!list ? <Spinner /> : list.data.length === 0 ? <EmptyState icon="🎓" title="No applications here" /> : list.data.map((a) => (
           <div key={a.application_id} className="border border-slate-100 rounded-lg p-3 text-sm space-y-2">
-            <div className="flex justify-between gap-2"><div><p className="font-medium text-slate-700">{a.full_name}</p><p className="text-xs text-slate-400">{a.purok_sitio || '—'} · {a.contact_number || '—'} · {fmtDate(a.applied_at)}</p></div><StatusBadge status={a.status} /></div>
+            <div className="flex justify-between gap-2"><div><small className="record-reference">Application #{a.application_id}</small><p className="font-medium text-slate-700">{a.full_name}</p><p className="text-xs text-slate-400">{a.purok_sitio || '—'} · {a.contact_number || '—'} · {fmtDate(a.applied_at)}</p></div><StatusBadge status={a.status} /></div>
             {a.document_path && <button onClick={() => download(a)} className="text-xs text-accent underline">Download document</button>}
             {a.remarks && <p className="text-xs text-slate-500">Note: {a.remarks}</p>}
             {['pending', 'approved'].includes(a.status) && (
