@@ -33,3 +33,17 @@
 .app-dark .council-inbox h2 { color:#c4ebd8; }
 .app-dark .council-inbox button { background:#24483c; color:#edf8ef; border-color:#476e5d; }
 .app-dark .council-inbox button strong { background:#315f4d; }
+
+/* Keep color on the first metric and let the figures lead the remaining ones. */
+.app-frame .workspace-home .registry-metrics .portal-stat { min-height:6rem; border-radius:.8rem; }
+.app-frame .workspace-home .registry-metrics .portal-stat:first-child { background:var(--desk-base); }
+.app-frame .workspace-home .registry-metrics .portal-stat:not(:first-child) { background:#fff; border:1px solid #d3dce4; border-top:3px solid var(--desk-accent); }
+.registry-metrics .portal-stat:not(:first-child)::after { display:none; }
+.app-frame .registry-metrics .portal-stat:not(:first-child) p { color:#25394a; }
+.app-frame .registry-metrics .portal-stat p:first-child { font:700 clamp(1.65rem,3vw,2.4rem)/1.05 system-ui,sans-serif; letter-spacing:-.05em; font-variant-numeric:tabular-nums; }
+.app-frame .registry-metrics .portal-stat p + p { font-size:.8rem; font-weight:600; }
+.app-frame.app-dark .workspace-home .registry-metrics .portal-stat:not(:first-child) { background:#213239; border-color:#4e6569; }
+.app-frame.app-dark .registry-metrics .portal-stat:not(:first-child) p { color:#ecf1f3; }
+.workspace-home .section-title { font-size:1rem; letter-spacing:-.02em; }
+.record-reference { display:block; color:#526578; margin-bottom:.35rem; font-size:.76rem; font-variant-numeric:tabular-nums; }
+.app-dark .record-reference { color:#b9cbd4; }

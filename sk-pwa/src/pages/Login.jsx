@@ -61,23 +61,16 @@ export default function Login({ onLogin }) {
 function PortalHome() {
   return (
     <main className="portal-wrap">
-      <div className="service-entrance">
+      <div className="entry-spread">
         <section className="community-cover">
           {organization.showLuceroCensus && <img src={island} alt="" width="1024" height="680" />}
           <CoastalArt />
           <div className="cover-copy">
             <p><Compass size={18} aria-hidden="true" /> {organization.location}</p>
-            <h1>{organization.showLuceroCensus ? <>SK Lucero <br />Community Portal</> : organization.name}</h1>
+            <h1>{organization.showLuceroCensus ? <>SK Lucero<br /><em>Community Portal</em></> : organization.name}</h1>
             <a className="cover-map" href="#barangay-map">Tuklasin ang mapa <ArrowUpRight size={18} aria-hidden="true" /></a>
           </div>
           {organization.showLuceroCensus && <small>Copernicus Sentinel 2016 · <a href="https://cloudless.eox.at/">EOX</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>}
-        </section>
-        <section id="portals" className="role-desk" aria-labelledby="portal-title">
-          <h2 id="portal-title">Pumasok sa portal</h2>
-          {PORTALS.map(({key,title,description,Icon}) => <a className={`role-row role-row-${key}`} key={key} href={`#sign-in/${key}`}>
-            <i><Icon size={23} aria-hidden="true" /></i><span><strong>{title}</strong><small>{description}</small></span><ArrowUpRight size={18} aria-hidden="true" />
-          </a>)}
-          <a href="#gabay" className="entry-help">Gabay sa pagpasok</a>
         </section>
       </div>
       <ServiceFinder portals={PORTALS} />

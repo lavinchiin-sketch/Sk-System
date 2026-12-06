@@ -31,6 +31,7 @@ function YouthView({ name, startRequest, requestFilter }) {
         <div className="space-y-2">
           {visible.map((r) => (
             <div key={r.request_id} className="card p-4 request-record" data-status={r.status}>
+              <small className="record-reference">Request #{r.request_id}</small>
               <div className="flex justify-between gap-2"><p className="font-medium text-slate-700">{r.document_type}</p><StatusBadge status={r.status} /></div>
               <p className="text-xs text-slate-400">Requested {fmtDate(r.requested_at)}{r.purpose ? ` · ${r.purpose}` : ''}</p>
               {r.status === 'ready' && <p className="text-xs text-indigo-600 mt-1">Ready for pickup at the SK office.</p>}
@@ -91,6 +92,7 @@ function StaffView() {
         <div className="space-y-3">
           {list.data.map((r) => (
             <div key={r.request_id} className="card p-4 request-record" data-status={r.status}>
+              <small className="record-reference">Request #{r.request_id}</small>
               <div className="flex justify-between gap-2 flex-wrap"><div><p className="font-medium text-slate-700">{r.document_type}</p><p className="text-xs text-slate-400">{r.full_name} · {r.purok_sitio || '—'} · {fmtDate(r.requested_at)}</p></div><StatusBadge status={r.status} /></div>
               {r.purpose && <p className="text-sm text-slate-600 mt-1">Purpose: {r.purpose}</p>}
               {r.remarks && <p className="text-xs text-slate-500 mt-1">Note: {r.remarks}</p>}
