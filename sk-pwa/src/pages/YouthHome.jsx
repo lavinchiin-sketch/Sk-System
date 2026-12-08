@@ -8,8 +8,9 @@ import EventAgenda from '../components/EventAgenda';
 import { organization } from '../organization';
 import { api } from '../api';
 import { LuceroSummary } from './BarangayMap';
-import { fmtDate } from '../hooks.js';
-import { Spinner, ErrorBanner, StatCard, StatusBadge } from '../components/ui.jsx';
+import { fmtDate, greeting } from '../hooks.js';
+import { CircleCheck, Clock, GraduationCap, CalendarDays } from 'lucide-react';
+import { HomeSkeleton, ErrorBanner, StatCard, StatusBadge, EmptyState } from '../components/ui.jsx';
 
 export default function YouthHome({ user, navigate }) {
   const [dashboard, setDashboard] = useState(null);
@@ -22,7 +23,7 @@ export default function YouthHome({ user, navigate }) {
     return () => { active = false; };
   }, []);
   if (error) return <ErrorBanner message={error} />;
-  if (!dashboard) return <Spinner />;
+  if (!dashboard) return <HomeSkeleton />;
 
   const { profile, document_requests: requests, scholarship_applications: applications } = dashboard;
   const docs = (dashboard.recent_requests || []).map((item) => ({
@@ -34,11 +35,11 @@ export default function YouthHome({ user, navigate }) {
 
   return (
     <div className="workspace-home youth-workspace">
-      <section className="coastal-surface rounded-2xl p-5 sm:p-7 text-white">
-        <CoastalArt /><p className="text-sm font-semibold text-teal-100">{organization.name} · Youth Portal</p>
-        <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold">Welcome, {user.full_name.split(' ')[0]}!</h1>
-        <p className="mt-1 text-sm text-teal-50">{[profile.purok_sitio, profile.youth_classification].filter(Boolean).join(' · ')}</p>
-        {Number(requests.ready) > 0 && <button className="pickup-action" onClick={() => navigate('documents', {requestFilter:'ready'})}>Ready for pickup ({requests.ready}) →</button>}
+      <section className="coastal-surface text-white">
+        <CoastalArt /><p className="welcome-context">{organization.name} · Youth Portal</p>
+        <h1>{greeting()}, {user.full_name.split(' ')[0]}</h1>
+        <p className="mt-2 text-sm">{[profile.purok_sitio, profile.youth_classification].filter(Boolean).join(' · ')}</p>
+        {Number(requests.ready) > 0 && <button className="pickup-action" onClick={() => navigate('documents', {requestFilter:'ready'})}>Ready for pickup ({requests.ready}) <ArrowRight size={15} aria-hidden="true" /></button>}
       </section>
       <section className="priority-case">
         <header><FileText aria-hidden="true"/><h2>Your latest document request</h2></header>
@@ -52,10 +53,10 @@ export default function YouthHome({ user, navigate }) {
         ['records','SK files'], ['location','Map'], ['notifications','Updates'], ['profile','My profile'],
       ]} /></details>
       <div className="registry-metrics youth-metrics">
-        <StatCard label="Ready for pickup" value={requests.ready ?? 0} tone="green" onClick={() => navigate('documents', {requestFilter:'ready'})} />
-        <StatCard label="Documents in progress" value={requests.pending + (requests.processing ?? 0)} tone="amber" onClick={() => navigate('documents', {requestFilter:'active'})} />
-        <StatCard label="Pending scholarships" value={applications.pending} tone="blue" onClick={() => navigate('scholarships')} />
-        <StatCard label="Events attended" value={dashboard.events_attended} onClick={() => navigate('events')} />
+        <StatCard icon={<CircleCheck size={17} />} label="Ready for pickup" value={requests.ready ?? 0} tone="green" onClick={() => navigate('documents', {requestFilter:'ready'})} />
+        <StatCard icon={<Clock size={17} />} label="Documents in progress" value={requests.pending + (requests.processing ?? 0)} tone="amber" onClick={() => navigate('documents', {requestFilter:'active'})} />
+        <StatCard icon={<GraduationCap size={17} />} label="Pending scholarships" value={applications.pending} tone="blue" onClick={() => navigate('scholarships')} />
+        <StatCard icon={<CalendarDays size={17} />} label="Events attended" value={dashboard.events_attended} onClick={() => navigate('events')} />
       </div>
       <div className="grid lg:grid-cols-3 gap-4">
         <StatusPanel title="Document requests" empty="No document requests yet." items={docs} onOpen={() => navigate('documents')} />
@@ -81,7 +82,7 @@ function StatusPanel({ title, empty, items, onOpen }) {
             <StatusBadge status={item.status} />
           </li>
         ))}
-      </ul> : <p className="text-sm text-slate-500">{empty}</p>}
+      </ul> : <EmptyState icon="•" title={empty} />}
     </section>
   );
 }

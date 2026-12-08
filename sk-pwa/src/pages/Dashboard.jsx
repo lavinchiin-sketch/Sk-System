@@ -8,20 +8,21 @@ import EventAgenda from '../components/EventAgenda';
 import { organization } from '../organization';
 import { api } from '../api';
 import { LuceroSummary } from './BarangayMap';
-import { peso, fmtDate } from '../hooks.js';
-import { Spinner, ErrorBanner, StatCard, BarList } from '../components/ui.jsx';
+import { peso, fmtDate, greeting } from '../hooks.js';
+import { Users, Landmark, CalendarDays, FileText, GraduationCap } from 'lucide-react';
+import { HomeSkeleton, ErrorBanner, StatCard, BarList, EmptyState } from '../components/ui.jsx';
 
 export default function Dashboard({ user, navigate }) {
   const [d, setD] = useState(null); const [error, setError] = useState('');
   useEffect(() => { api.adminDashboard().then(setD).catch((e) => setError(e.message)); }, []);
   if (error) return <ErrorBanner message={error} />;
-  if (!d) return <Spinner />;
+  if (!d) return <HomeSkeleton />;
   const isAdmin = user.role === 'super_admin';
   const used = Number(d.budget.income) > 0 ? Math.round((d.budget.expense / d.budget.income) * 100) : null;
 
   const activityLog = (
     <div className="card p-5"><div className="flex items-center justify-between mb-3"><h2 className="section-title">Recent Activity</h2><span className="text-[11px] font-medium text-slate-400">Latest system updates</span></div>
-        {d.activity.length === 0 ? <p className="text-sm text-slate-400">No activity yet.</p> : (
+        {d.activity.length === 0 ? <EmptyState icon="•" title="No activity yet" hint="Changes made by SK members will show up here." /> : (
           <table className="activity-ledger"><caption className="sr-only">Recent activity</caption>
             <thead><tr><th>Activity</th><th>Recorded by</th><th>Date</th></tr></thead>
             <tbody>{d.activity.map(a => <tr key={a.log_id}>
@@ -35,10 +36,10 @@ export default function Dashboard({ user, navigate }) {
   );
   return (
     <div className={`registry-desk workspace-home ${isAdmin ? 'admin-console' : 'council-desk'}`}>
-      <div className="dashboard-welcome rounded-2xl p-5 md:p-7 text-white flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <CoastalArt /><div><p className="text-xs font-bold tracking-[.14em] uppercase text-blue-100">{organization.community} · {isAdmin ? 'Admin' : 'SK Member'}</p>
-          <h1 className="text-2xl md:text-3xl font-extrabold mt-2">{isAdmin ? 'Admin dashboard' : 'SK council dashboard'}</h1>
-          <p className="text-sm text-blue-100 mt-2">{d.term ? `Active term: ${d.term.term_name}` : isAdmin ? 'Set the active council term in Settings.' : 'No active council term recorded.'}</p>
+      <div className="dashboard-welcome text-white flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <CoastalArt /><div><p className="welcome-context">{organization.community} · {isAdmin ? 'Admin' : 'SK Member'}</p>
+          <h1>{greeting()}, {user.full_name.split(' ')[0]}</h1>
+          <p className="text-sm mt-2">{d.term ? `Active term: ${d.term.term_name}` : isAdmin ? 'Set the active council term in Settings.' : 'No active council term recorded.'}</p>
         </div>
       </div>
 
@@ -47,11 +48,11 @@ export default function Dashboard({ user, navigate }) {
       {!isAdmin && <WorkspaceLinks navigate={navigate} links={[['youth','Registry'],['events','Events'],['projects','Projects'],['reports','Reports']]} />}
       {!isAdmin && <NextEvent event={d.upcomingEvents?.[0]} navigate={navigate} />}
       <div className="registry-metrics">
-        <StatCard label="Registered Youth" value={d.youth.total} tone="blue" onClick={() => navigate('youth')} />
-        <StatCard label="SK Officials" value={d.officials} onClick={isAdmin ? () => navigate('officials') : undefined} />
-        <StatCard label="Upcoming Events" value={d.pending.upcoming_events} tone="green" onClick={() => navigate('events')} />
-        {isAdmin && <StatCard label="Pending documents" value={d.pending.documents} onClick={() => navigate('documents')} />}
-        {isAdmin && <StatCard label="Pending scholarships" value={d.pending.scholarships} onClick={() => navigate('scholarships')} />}
+        <StatCard icon={<Users size={17} />} label="Registered Youth" value={d.youth.total} tone="blue" onClick={() => navigate('youth')} />
+        <StatCard icon={<Landmark size={17} />} label="SK Officials" value={d.officials} onClick={isAdmin ? () => navigate('officials') : undefined} />
+        <StatCard icon={<CalendarDays size={17} />} label="Upcoming Events" value={d.pending.upcoming_events} tone="green" onClick={() => navigate('events')} />
+        {isAdmin && <StatCard icon={<FileText size={17} />} label="Pending documents" value={d.pending.documents} onClick={() => navigate('documents')} />}
+        {isAdmin && <StatCard icon={<GraduationCap size={17} />} label="Pending scholarships" value={d.pending.scholarships} onClick={() => navigate('scholarships')} />}
       </div>
 
       {isAdmin && activityLog}

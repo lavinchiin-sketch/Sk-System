@@ -7,7 +7,7 @@ import InitialAccounts from '../components/InitialAccounts';
 import LuceroProfile, { communitySections } from './LuceroProfile';
 import BarangayMap from './BarangayMap';
 import island from '../assets/lucero-island.webp';
-import { ArrowUpRight, Compass, CalendarDays, Megaphone, Users, ShieldCheck, Landmark } from 'lucide-react';
+import { ArrowUpRight, Compass, CalendarDays, Megaphone, Users, ShieldCheck, Landmark, Eye, EyeOff } from 'lucide-react';
 import './portal.css';
 
 const PORTALS = [
@@ -144,17 +144,17 @@ function PortalSignIn({ portal, destination, onLogin }) {
           <form onSubmit={submit} className="space-y-4">
             <label className="block">
               <span className="text-sm font-semibold text-slate-700">Email address</span>
-              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="input mt-1.5" autoComplete="username" required />
+              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="input mt-1.5" autoComplete="username" autoFocus inputMode="email" required />
             </label>
             <div>
               <label htmlFor="portal-password" className="text-sm font-semibold text-slate-700">Password</label>
               <div className="relative mt-1.5">
                 <input id="portal-password" type={visible ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} className="input pr-20" autoComplete="current-password" required />
-                <button type="button" className="portal-reveal" onClick={() => setVisible(!visible)}>{visible ? 'Hide' : 'Show'}</button>
+                <button type="button" className="portal-reveal" onClick={() => setVisible(!visible)} aria-pressed={visible}>{visible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}{visible ? 'Hide' : 'Show'}</button>
               </div>
             </div>
-            {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
-            <button type="submit" disabled={loading} className="btn-primary w-full !py-3">{loading ? 'Signing in…' : 'Sign in'}</button>
+            {error && <p role="alert" className="form-error">{error}</p>}
+            <button type="submit" disabled={loading} className="btn-primary w-full !py-3">{loading ? <><span className="spin" aria-hidden="true" />Signing in…</> : 'Sign in'}</button>
           </form>
           </>}
         </section>
