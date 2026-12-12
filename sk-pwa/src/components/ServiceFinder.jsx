@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
 import { PageIcon } from './WorkspaceLinks';
 
-const services = {
+export const services = {
   youth: [
     ['documents','Request a document','Submit a request or track its progress.'],
     ['scholarships','Find a scholarship','Explore programs and follow your application.'],

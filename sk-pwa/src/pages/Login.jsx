@@ -1,13 +1,12 @@
-import CoastalArt from '../components/CoastalArt';
 import React, { useEffect, useState } from 'react';
 import { organization } from '../organization';
 import { api, auth, publicPagesOnly } from '../api';
-import ServiceFinder, { destinationFor } from '../components/ServiceFinder';
+import ServiceFinder, { destinationFor, services } from '../components/ServiceFinder';
 import InitialAccounts from '../components/InitialAccounts';
 import LuceroProfile, { communitySections } from './LuceroProfile';
 import BarangayMap from './BarangayMap';
 import island from '../assets/lucero-island.webp';
-import { ArrowUpRight, Compass, CalendarDays, Megaphone, Users, ShieldCheck, Landmark, Eye, EyeOff } from 'lucide-react';
+import { ArrowUpRight,  CalendarDays, Megaphone, Users, ShieldCheck, Landmark, Eye, EyeOff } from 'lucide-react';
 import './portal.css';
 
 const PORTALS = [
@@ -62,15 +61,30 @@ export default function Login({ onLogin }) {
 
 function PortalHome() {
   return (
-    <main className="portal-wrap">
-      <div className="entry-spread">
+    <main>
+      <section className="role-stage">
+        <p>{organization.location}</p>
+        <h1>{organization.name} <span>Community Portal</span></h1>
+        <a className="stage-action" href="#portals">Find a service <ArrowUpRight size={18}/></a>
+        <div className="role-deck portal-wrap">
+          {PORTALS.map(({key, title, Icon}) => (
+            <article key={key} data-entry={key}>
+              <h2><Icon size={23}/>{title}</h2>
+              {services[key].slice(0,3).map(([page, label]) => (
+                <a key={page} href={`#sign-in/${key}?page=${page}`}>{label}<ArrowUpRight size={15}/></a>
+              ))}
+              <a className="role-login" href={`#sign-in/${key}`}>Sign in as {title} →</a>
+            </article>
+          ))}
+        </div>
+      </section>
+      <div className="portal-wrap">
+      <ServiceFinder portals={PORTALS} />
+      {organization.showLuceroCensus && <div className="entry-spread">
         <section className="community-cover">
           {organization.showLuceroCensus && <img src={island} alt="" width="1024" height="680" />}
-          <CoastalArt />
-          <div className="cover-copy">
-            <p><Compass size={18} aria-hidden="true" /> {organization.location}</p>
-            <h1>{organization.showLuceroCensus ? <>SK Lucero<br /><em>Community Portal</em></> : organization.name}</h1>
-            <a className="cover-map" href="#portals">Choose your portal <ArrowUpRight size={18} aria-hidden="true" /></a>
+          <div className="cover-copy"><h2>{organization.community}</h2>
+            <a className="cover-map" href="#barangay-map">Explore the map ↗</a>
           </div>
           {organization.showLuceroCensus && <small>Copernicus Sentinel 2016 · <a href="https://cloudless.eox.at/">EOX</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>}
         </section>
@@ -79,12 +93,12 @@ function PortalHome() {
           <div className="brief-pop"><strong>3,256</strong><span>residents</span><a href="https://psa.gov.ph/classification/psgc/barangays/0105514000">PSA · 2024 Census ↗</a></div>
           <nav aria-label="Community directory"><a href="#sk-council">Council directory ↗</a><a href="#mga-patakaran">Policies ↗</a></nav>
         </aside>}
-      </div>
-      <ServiceFinder portals={PORTALS} />
+      </div>}
       <section className="community-board" aria-label="Community noticeboard">
         <article><Megaphone/><div><small>Portal update</small><h2>Offline attendance and file uploads</h2><p>SK staff can save an event sign-up sheet before heading out and send attendance when their connection returns.</p><a href="#sign-in/sk?page=events">Open staff activities →</a></div></article>
         <article><CalendarDays/><div><small>Member calendar</small><h2>Upcoming SK activities</h2><p>Sign in to see the current schedule, venues, and registration details.</p><a href="#sign-in/youth?page=events">View activity schedule →</a></div></article>
       </section>
+      </div>
     </main>
   );
 }
@@ -131,12 +145,16 @@ function PortalSignIn({ portal, destination, onLogin }) {
       <a className="portal-back" href="#portals">← All portals</a>
       <div className="portal-signin-grid">
         <section className={`portal-signin-intro portal-door-${portal.key}`}>
-          <CoastalArt /><span aria-hidden="true" className="portal-door-mark"><portal.Icon size={28} /></span>
-          <h1>{portal.title}</h1>
+          <span aria-hidden="true" className="portal-door-mark"><portal.Icon size={28} /></span>
+          <h1>{portal.title} <span>Portal</span></h1>
           <p>{portal.description}</p>
+          <ul>{services[portal.key].slice(0,3).map(([page,label]) =>
+            <li key={page}><ShieldCheck size={18}/>{label}</li>)}</ul>
         </section>
         <section className="portal-form">
           <h2>Sign in</h2>
+          {services[portal.key].filter(([page]) => page === destination).map(([page,label]) =>
+            <p className="entry-task" key={page}>Continue to {label}</p>)}
           {publicPagesOnly ? (
             <p className="mt-3 text-sm leading-relaxed text-slate-600">Online sign-in will be available when the SK office connects the hosted backend. You can already explore the public barangay map.</p>
           ) : <>
@@ -156,6 +174,11 @@ function PortalSignIn({ portal, destination, onLogin }) {
             {error && <p role="alert" className="form-error">{error}</p>}
             <button type="submit" disabled={loading} className="btn-primary w-full !py-3">{loading ? <><span className="spin" aria-hidden="true" />Signing in…</> : 'Sign in'}</button>
           </form>
+          <div className="entry-switch">
+            <a href="#gabay">Get sign-in help</a>
+            <div>Switch portal {PORTALS.filter(item => item.key !== portal.key).map(item =>
+              <a key={item.key} href={`#sign-in/${item.key}`}>{item.title}</a>)}</div>
+          </div>
           </>}
         </section>
       </div>

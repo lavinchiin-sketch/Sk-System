@@ -14,7 +14,7 @@
   --sea-700: #0a6e75;
   --sea-100: #d9f0ee;
   --sea-50:  #eef8f7;
-  --sun:     #f0b44c;
+  --sun:     #ffcc12;
   --sun-soft:#fdf1d6;
   --coral:   #d4503b;
 
@@ -42,16 +42,16 @@
 
 /* Role colours: --brand drives buttons, links, focus; --desk-* drive the sidebar and banner. */
 [data-role='youth'], [data-entry='youth'] {
-  --brand: #5a42ad; --brand-strong: #46318f; --brand-tint: #eeeafb;
-  --desk-base: #2f2468; --desk-end: #5a42ad; --desk-accent: #7a5fd1; --desk-wash: #eeeafb;
+  --brand: #a74809; --brand-strong: #843705; --brand-tint: #fff1df;
+  --desk-base: #883c0b; --desk-end: #a74809; --desk-accent: #d47617; --desk-wash: #fff1df;
 }
 [data-role='sk_official'], [data-entry='sk'] {
   --brand: #0b6e68; --brand-strong: #08524e; --brand-tint: #def3ee;
-  --desk-base: #0d3f3b; --desk-end: #1b7a6c; --desk-accent: #22937f; --desk-wash: #def3ee;
+  --desk-base: #064e45; --desk-end: #08675a; --desk-accent: #22937f; --desk-wash: #def3ee;
 }
 [data-role='super_admin'], [data-entry='admin'] {
-  --brand: #2c5282; --brand-strong: #1f3d63; --brand-tint: #e4ecf6;
-  --desk-base: #1c2b40; --desk-end: #3c5578; --desk-accent: #d9a441; --desk-wash: #fdf1d6;
+  --brand: #3537c6; --brand-strong: #22278d; --brand-tint: #eceeff;
+  --desk-base: #161c59; --desk-end: #22278d; --desk-accent: #d9a441; --desk-wash: #fdf1d6;
 }
 
 /* ---------- Base ---------- */
@@ -415,7 +415,7 @@ button.portal-stat:hover { transform: translateY(-2px); box-shadow: var(--sh-2);
 .portal-top nav a:hover { background: var(--sea-50); }
 .portal-top nav a[aria-current='page'] { background: var(--sea-100); color: var(--sea-900); }
 .portal-top-action { background: var(--sea-900); color: #fff; }
-.portal-top nav a.portal-top-action:hover { background: var(--sea-700); }
+.portal-top nav a.portal-top-action:hover { background: #f3ba00; color: #151943; }
 .public-portal :is(a, button, summary):focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(240 180 76 / .6); }
 .portal-signin-grid { border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: 0 30px 60px -34px rgb(8 47 56 / .45); background: var(--surface); }
 .portal-signin-intro { color: #fff; background: linear-gradient(135deg, var(--desk-base), var(--desk-end)); display: flex; flex-direction: column; justify-content: flex-end; min-height: 15rem; position: relative; }
@@ -443,4 +443,73 @@ button.portal-stat:hover { transform: translateY(-2px); box-shadow: var(--sh-2);
 }
 @media print {
   .app-header, .mobile-shortcuts, .skip-link { display: none !important; }
+}
+
+/* Role directory and sign-in */
+.public-portal, .app-frame { --navy:#151b55; border-top:4px solid var(--sun); }
+.public-portal .portal-top, .role-stage { background:var(--navy); color:white; }
+.public-portal .portal-top { border-color:#ffffff26; }
+.portal-top .portal-brand :is(strong,small), .portal-top nav a { color:white; }
+.portal-top nav a:hover, .portal-top nav a[aria-current] { color:var(--navy); }
+.public-portal .portal-brand-mark, .portal-top nav .portal-top-action,
+.role-stage .stage-action, .portal-form .btn-primary,
+.app-frame[data-role] > aside :is(.brand-mark,.avatar-circle) {
+  background:var(--sun); color:#151943; box-shadow:none;
+}
+.role-stage {
+  padding:clamp(2rem,5vw,5rem) 0 3.5rem; text-align:center; isolation:isolate;
+  position:relative; overflow:hidden; perspective:420px;
+}
+.role-stage::before {
+  content:""; position:absolute; inset:44% -40% -70%; z-index:-1;
+  transform:rotateX(56deg); background-color:#232c75;
+  background-image:linear-gradient(#ffffff24 1px,transparent 1px),linear-gradient(90deg,#ffffff24 1px,transparent 1px);
+  background-size:64px 44px; mask-image:linear-gradient(transparent,black 50%);
+}
+.role-stage > p { font-size:.78rem; letter-spacing:.16em; font-weight:700; text-transform:uppercase; }
+.role-stage h1 { font:800 clamp(2.2rem,5vw,4.6rem)/1.12 var(--font-ui); letter-spacing:-.055em; margin:.8rem 1rem 1.6rem; color:white; }
+.role-stage h1 span, .portal-signin-intro h1 span { color:var(--sun); }
+.stage-action { display:inline-flex; gap:.8rem; padding:.85rem 1.5rem; align-items:center; font-weight:800; border-radius:12px; }
+.role-deck { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; max-width:64rem; margin-top:3.3rem; }
+.role-deck article { background:white; padding:.35rem 1.1rem 1rem; border-radius:18px; box-shadow:0 14px 32px #050b3644; }
+.role-deck h2, .role-deck a { display:flex; align-items:center; gap:.65rem; }
+.role-deck h2 { margin:-.35rem -1.1rem 0; border-radius:17px 17px 0 0; background:var(--desk-end); color:white; padding:1.1rem; font:800 1.15rem var(--font-ui); }
+.role-deck a { justify-content:space-between; font-size:.88rem; color:#162143; font-weight:650; padding:.9rem 0; border-bottom:1px solid #e8ebf1; }
+.role-deck a:hover { color:var(--brand); text-decoration:underline; }
+.role-deck .role-login { justify-content:center; color:var(--brand-strong); background:var(--brand-tint); border:0; border-radius:10px; margin-top:1rem; }
+#portals { scroll-margin-top:6rem; margin:2rem auto; }
+.cover-copy h2 { font-size:2rem; font-weight:800; }
+.portal-signin[data-entry] .portal-signin-intro { background:var(--desk-base); justify-content:center; }
+.portal-signin-intro h1 { font:800 clamp(2rem,4vw,3.4rem)/1.12 var(--font-ui); letter-spacing:-.04em; }
+.portal-signin-intro ul { margin-top:2rem; }
+.portal-signin-intro li { display:flex; align-items:center; gap:.65rem; margin:.85rem 0; font-weight:650; }
+.portal-signin-intro li svg { color:var(--sun); }
+.portal-signin[data-entry] .portal-form { background:#faf8f1; }
+.portal-form .btn-primary:hover { background:#f3ba00; color:#151943; }
+.entry-switch { text-align:center; margin-top:1.5rem; font-size:.84rem; line-height:2; }
+.entry-switch a { color:var(--brand-strong); font-weight:700; margin-left:.6rem; text-decoration:underline; }
+.entry-task { color:var(--brand-strong); margin:.5rem 0; font-weight:700; }
+@media(min-width:801px) {
+  .role-deck article:nth-child(2) { transform:translateY(-1.2rem); }
+  .portal-signin-grid { grid-template-columns:47% 53%; min-height: min(70vh,44rem); }
+  .portal-signin-grid .portal-form { padding:clamp(2rem,5vw,5rem); display:flex; flex-direction:column; justify-content:center; }
+}
+@media(max-width:800px) {
+  .role-deck { grid-template-columns:1fr; margin-top:2rem; max-width:28rem; gap:1rem; }
+  .role-stage h1 span { display:block; }
+  .portal-signin-grid { grid-template-columns:1fr; }
+  .portal-signin-intro ul, .portal-signin-intro .portal-door-mark { display:none; }
+  .portal-signin[data-entry] .portal-signin-intro { min-height:0; padding:1.25rem; }
+  .portal-signin-intro h1 { margin-top:0; }
+}
+/* Workspace */
+.app-frame:not(.app-dark) { --bg:#f5f6fb; background:var(--bg); }
+.app-frame[data-role] > aside { background:var(--desk-base); }
+.app-frame .registry-metrics > * { border-top:3px solid var(--brand); }
+.app-frame .registry-metrics > :nth-child(2) { border-top-color:#d88b09; }
+.app-frame .registry-metrics > :nth-child(3) { border-top-color:#00856f; }
+@media(max-width:1023px) {
+  .app-frame .mobile-shortcuts { inset-inline:.65rem; bottom:.55rem; border-radius:22px; box-shadow:0 3px 22px #11194126; border:1px solid var(--line); }
+  .app-frame[data-role] .mobile-shortcuts button[aria-current='page'] { background:var(--desk-end); color:white; border-radius:18px; }
+  .app-frame #main-content { padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
 }

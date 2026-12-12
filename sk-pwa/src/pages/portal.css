@@ -258,9 +258,9 @@
 .entry-spread .cover-copy { padding:clamp(1.3rem,3.5vw,3.3rem); }
 .entry-spread .cover-copy h1 { font:700 clamp(2.7rem,5vw,4.9rem)/.98 'Barlow Condensed',sans-serif; margin:.6rem 0 1.1rem; }
 .entry-spread h1 em { font:italic 500 .68em/1.2 Georgia,serif; color:#f9dfac; }
-.entry-directory.service-finder { --entry:#453578; display:grid; padding:0; border:1px solid #c9d4de; overflow:hidden; }
-.entry-directory[data-selected=sk] { --entry:#175f4f; }
-.entry-directory[data-selected=admin] { --entry:#4b4752; }
+.entry-directory.service-finder { --entry:#883c0b; display:grid; padding:0; border:1px solid #c9d4de; overflow:hidden; }
+.entry-directory[data-selected=sk] { --entry:#064e45; }
+.entry-directory[data-selected=admin] { --entry:#22278d; }
 .entry-selector,.entry-catalog { padding:clamp(1rem,2.2vw,1.7rem); min-width:0; }
 .entry-selector { background:#eef3f4; }
 .entry-roles { display:grid; gap:.4rem; margin-top:1.1rem; }
