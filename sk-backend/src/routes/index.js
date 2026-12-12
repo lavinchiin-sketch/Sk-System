@@ -79,6 +79,7 @@ router.delete('/budget/transactions/:id', ...council, budget.deleteTransaction);
 // ----- Programs & projects -----
 router.get('/projects', ...anyone, programs.listProjects);
 router.post('/projects', ...staff, programs.createProject);
+router.get('/projects/leads', ...staff, programs.listLeads);
 router.get('/projects/:id', ...anyone, programs.getProject);
 router.patch('/projects/:id', ...staff, programs.updateProject);
 
@@ -96,7 +97,7 @@ router.patch('/scholarships/applications/:id', ...staff, scholarships.reviewAppl
 router.post('/documents', ...youthOnly, documents.createRequest);
 router.get('/documents/mine', ...youthOnly, documents.myRequests);
 router.get('/documents', ...staff, documents.listRequests);
-router.patch('/documents/:id', ...staff, documents.updateRequest);
+router.patch('/documents/:id', ...council, documents.updateRequest);
 
 // ----- SK records and files -----
 router.get('/records', ...anyone, records.list);

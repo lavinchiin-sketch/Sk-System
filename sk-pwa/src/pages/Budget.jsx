@@ -97,7 +97,7 @@ function TxForm({ categories, onClose, onDone }) {
       <form onSubmit={submit} className="space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Type"><select className="input" value={f.type} onChange={set('type')}><option value="expense">Expense</option><option value="income">Income</option></select></Field>
-          <Field label="Amount (₱)"><input type="number" min="0" step="0.01" className="input" value={f.amount} onChange={set('amount')} /></Field>
+          <Field label="Amount (₱)"><input type="number" min="0.01" step="0.01" className="input" value={f.amount} onChange={set('amount')} /></Field>
         </div>
         <Field label="Description"><input className="input" value={f.description} onChange={set('description')} /></Field>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -128,7 +128,7 @@ function CatForm({ cat, onClose, onDone }) {
     <Modal open onClose={onClose} title={editing ? 'Edit Allocation' : 'Add Allocation'}>
       <form onSubmit={submit} className="space-y-3">
         <Field label="Name"><input className="input" value={f.category_name} onChange={(e) => setF({ ...f, category_name: e.target.value })} placeholder="e.g. Sports Development" /></Field>
-        <Field label="Allocated amount (₱)"><input type="number" min="0" className="input" value={f.allocated_amount} onChange={(e) => setF({ ...f, allocated_amount: e.target.value })} /></Field>
+        <Field label="Allocated amount (₱)"><input type="number" min="0" step="0.01" className="input" value={f.allocated_amount} onChange={(e) => setF({ ...f, allocated_amount: e.target.value })} /></Field>
         {!editing && <Field label="SK term"><select className="input" value={f.term_id} onChange={(e) => setF({ ...f, term_id: e.target.value })}><option value="">—</option>{terms.map((t) => <option key={t.term_id} value={t.term_id}>{t.term_name}</option>)}</select></Field>}
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button type="submit" disabled={busy} className="btn-primary w-full">Save</button>

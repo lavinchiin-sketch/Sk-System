@@ -29,7 +29,7 @@ const STAFF_PAGES = { announcements: Announcements, location: BarangayMap, dashb
   scholarships: Scholarships, documents: Documents, records: Records, reports: Reports, notifications: Notifications, profile: Profile };
 const YOUTH_PAGES = { records: Records, announcements: Announcements, location: BarangayMap, dashboard: YouthHome, events: Events, scholarships: Scholarships, documents: Documents, notifications: Notifications, profile: Profile };
 
-const ADMIN_PAGES = {dashboard: Dashboard, officials: Officials, reports: Reports, settings: Settings,
+const ADMIN_PAGES = {documents: Documents, dashboard: Dashboard, officials: Officials, reports: Reports, settings: Settings,
   youth: YouthProfiling, notifications: Notifications, profile: Profile, records: Records, scholarships: Scholarships};
 const COORDINATOR_PAGES = {dashboard: Coordinator, notifications: Notifications, profile: Profile};
 const pagesFor = role => {
@@ -91,15 +91,31 @@ export default function App() {
     return () => { clearInterval(timer); events.forEach(name => window.removeEventListener(name,sync)); };
   }, [user]);
   const [unread, setUnread] = useState(0);
-  const [pending, setPending] = useState({ documents: 0, scholarships: 0 });
+  const [summary, setSummary] = useState(null);
+  const pending = summary?.data?.pending || { documents: 0, scholarships: 0 };
 
   useEffect(() => {
     if (!user || user.must_change_password) return;
+    let current = true;
     const load = () => {
-      api.unreadCount().then((d) => setUnread(d.unread)).catch(() => {});
-      if (user.role === 'sk_official') api.adminDashboard().then((d) => setPending(d.pending)).catch(() => {});
+      if (document.hidden) return;
+      api.unreadCount().then(d => { if (current) setUnread(d.unread); }).catch(() => {});
+      if (user.role === 'sk_official' || (user.role === 'super_admin' && view === 'dashboard')) {
+        api.adminDashboard().then(data => {
+          if (current) setSummary({ data });
+        }).catch(err => {
+          if (current) setSummary(previous => ({ ...previous, error: err.message }));
+        });
+      }
     };
-    load(); const t = setInterval(load, 30000); return () => clearInterval(t);
+    load();
+    const timer = setInterval(load, 30000);
+    document.addEventListener('visibilitychange', load);
+    return () => {
+      current = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', load);
+    };
   }, [user, view]);
 
   function logout() {
@@ -108,6 +124,8 @@ export default function App() {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     setView('dashboard');
     setPageOptions({});
+    setSummary(null);
+    setUnread(0);
     setUser(null);
   }
 
@@ -127,7 +145,7 @@ export default function App() {
         {key:'reports',label:'Reports'}, {key:'settings',label:'System settings'}
       ]},
       {section:'Member services',items:[
-        {key:'youth',label:'Youth profiles'}, {key:'records',label:'File access'}, {key:'scholarships',label:'Scholarships'}
+        {key:'documents',label:'Request monitoring'}, {key:'youth',label:'Youth profiles'}, {key:'records',label:'File access'}, {key:'scholarships',label:'Scholarships'}
       ]}, personal
     ] : isYouth ? [
     { section: 'Menu', items: [
@@ -155,14 +173,14 @@ export default function App() {
   const pages = pagesFor(user.role);
   const Page = Object.hasOwn(pages, view) ? pages[view] : pages.dashboard;
   return (
-    <AppShell navItems={NAV} active={view} onNavigate={navigate} user={user} brand={{ name: organization.name, sub: isYouth ? 'Youth Portal' : isAdmin ? 'Admin Console' : isCoordinator ? 'Coordinator' : 'SK Member Portal' }}
+    <AppShell navItems={NAV} active={view} onNavigate={navigate} user={user} brand={{ name: organization.name, sub: isYouth ? 'Youth Portal' : isAdmin ? 'Admin Console' : isCoordinator ? 'Coordinator' : 'SK Official Portal' }}
       onLogout={logout}>
       {!online && view !== 'records' && !isYouth && !isCoordinator && <aside className="card p-4 mb-4" role="status">
         <strong>You’re offline</strong>
         <p className="text-sm mb-2">You can still save a file on this device and send it when you reconnect.</p>
         <button className="btn-secondary" onClick={() => navigate('records')}>Open offline uploads</button>
       </aside>}
-      <Page user={user} navigate={navigate} {...pageOptions} />
+      <Page user={user} navigate={navigate} {...pageOptions} summary={summary} onUnreadChange={setUnread} />
     </AppShell>
   );
 }

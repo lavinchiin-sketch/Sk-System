@@ -1,3 +1,4 @@
+import LuceroBay from '../components/LuceroBay';
 import { adminSite } from '../portals';
 import React, { useEffect, useState } from 'react';
 import { organization } from '../organization';
@@ -7,12 +8,12 @@ import InitialAccounts from '../components/InitialAccounts';
 import LuceroProfile, { communitySections } from './LuceroProfile';
 import BarangayMap from './BarangayMap';
 import island from '../assets/lucero-island.webp';
-import { ArrowUpRight,  CalendarDays, Megaphone, Users, ShieldCheck, Landmark, Eye, EyeOff } from 'lucide-react';
+import { ArrowRight, MapPin, CalendarDays, Megaphone, Users, ShieldCheck, Landmark, Eye, EyeOff } from 'lucide-react';
 import './portal.css';
 
 const PORTALS = [
   { role: 'youth', key: 'youth', title: 'Youth Member', mark: 'KK', Icon: Users, description: 'Join activities, apply for a scholarship, or request a document.' },
-  { role: 'sk_official', key: 'sk', title: 'SK Member', mark: 'SK', Icon: Landmark, description: 'Update the youth registry, organize activities, and follow council programs.' },
+  { role: 'sk_official', key: 'sk', title: 'SK Official', mark: 'SK', Icon: Landmark, description: 'Update the youth registry, organize activities, and follow council programs.' },
   { role: 'coordinator', key: 'coordinator', title: 'Coordinator', Icon: ShieldCheck, description: 'Assign committees and monitor council workloads.' },
 ];
 const ADMIN = { role: 'super_admin', key: 'admin', title: 'System Admin', Icon: ShieldCheck, description: 'Manage access, review reports and monitor system activity.' };
@@ -26,7 +27,7 @@ export default function Login({ onLogin }) {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
   useEffect(() => {
-    if (route === 'portals') document.getElementById(route)?.scrollIntoView();
+    if (route === 'portals') document.getElementById(route)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     else window.scrollTo(0, 0);
   }, [route]);
 
@@ -67,23 +68,26 @@ export default function Login({ onLogin }) {
 function PortalHome() {
   return (
     <main>
-      <section className="role-stage">
-        <p>{organization.location}</p>
-        <h1>{organization.name} <span>Community Portal</span></h1>
-        <a className="stage-action" href="#portals">Find a service <ArrowUpRight size={18}/></a>
-        <div className="role-deck portal-wrap">
-          {PORTALS.map(({key, title, Icon}) => (
-            <article key={key} data-entry={key}>
-              <h2><Icon size={23}/>{title}</h2>
-              {services[key].slice(0,3).map(([page, label]) => (
-                <a key={page} href={`#sign-in/${key}?page=${page}`}>{label}<ArrowUpRight size={15}/></a>
-              ))}
-              <a className="role-login" href={`#sign-in/${key}`}>Sign in as {title} →</a>
-            </article>
-          ))}
+      <section className="bay-hero">
+        <div className="portal-wrap bay-inner">
+          <div className="bay-copy">
+            <p><MapPin size={16}/>{organization.location}</p>
+            <h1>{organization.name}<span>Community Portal</span></h1>
+            <a href="#portals">Explore services <ArrowRight size={18}/></a>
+          </div>
+          <LuceroBay />
         </div>
       </section>
       <div className="portal-wrap">
+        <nav className="portal-doors" aria-label="Sign in by role">
+          {PORTALS.map(({key, title, Icon, description}) => (
+            <a key={key} href={`#sign-in/${key}`} data-entry={key} className="role-login">
+              <i><Icon size={24}/></i>
+              <div><h2>{title}</h2><p>{description}</p></div>
+              <span>Sign in <ArrowRight size={17}/></span>
+            </a>
+          ))}
+        </nav>
       <ServiceFinder portals={PORTALS} />
       {organization.showLuceroCensus && <div className="entry-spread">
         <section className="community-cover">
@@ -115,7 +119,7 @@ function PortalGuide() {
       <section id="gabay" className="portal-guide">
         <h1>Sign-in guide</h1>
         <div>
-          <details><summary>Which portal should I use?</summary><p>Choose Youth Member for resident services, SK Member for council work, or Coordinator to manage SK assignments.</p></details>
+          <details><summary>Which portal should I use?</summary><p>Choose Youth Member for resident services, SK Official for council work, or Coordinator to manage SK assignments.</p></details>
           <details><summary>How do I get an account?</summary><p>Contact the SK office for an account assigned to your role. Use your issued email and password to sign in.</p></details>
           {organization.showLuceroCensus && <details><summary>What can I see without an account?</summary><p>Explore the <a href="#barangay-map">map</a>, <a href="#mga-patakaran">policies</a>, or <a href="#sk-council">council directory</a>.</p></details>}
         </div>
@@ -150,6 +154,7 @@ function PortalSignIn({ portal, destination, onLogin }) {
       {adminSite ? <p className="mb-5 font-bold">{organization.name} · System administration</p> : <a className="portal-back" href="#portals">← All portals</a>}
       <div className="portal-signin-grid">
         <section className={`portal-signin-intro portal-door-${portal.key}`}>
+          <LuceroBay />
           <span aria-hidden="true" className="portal-door-mark"><portal.Icon size={28} /></span>
           <h1>{portal.title} <span>Portal</span></h1>
           <p>{portal.description}</p>

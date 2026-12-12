@@ -1,16 +1,26 @@
 import React from 'react';
 import { api } from '../api';
-import { usePagedList, fmtDate } from '../hooks.js';
+import { usePagedList, fmtDate, useStatusRefresh } from '../hooks.js';
 import { Spinner, EmptyState, Pagination, ErrorBanner } from '../components/ui.jsx';
 
-export default function Notifications({ navigate }) {
-  const { list, setPage, error, reload } = usePagedList(api.listNotifications);
-  async function markAll() { await api.markAllRead(); reload(); }
+export default function Notifications({ navigate, onUnreadChange }) {
+  const { list, setPage, error, setError, reload } = usePagedList(api.listNotifications);
+  useStatusRefresh(reload);
+  async function markAll() {
+    try { await api.markAllRead(); onUnreadChange(0); reload(); }
+    catch (err) { setError(err.message); }
+  }
   async function open(n) {
-    if (!n.is_read) await api.markRead(n.notification_id);
-    reload();
-    const page = String(n.link || '').replace(/^\//, '');
-    if (page && navigate) navigate(page);
+    try {
+      if (!n.is_read) {
+        await api.markRead(n.notification_id);
+        onUnreadChange(count => Math.max(0, count - 1));
+      }
+      const url = new URL(n.link || '/', location.origin);
+      const page = url.pathname.slice(1);
+      if (page) navigate(page, {firstRequest: Number(url.searchParams.get('request')) || undefined});
+      else reload();
+    } catch (err) { setError(err.message); }
   }
   return (
     <div className="space-y-4 max-w-2xl">

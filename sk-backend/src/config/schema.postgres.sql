@@ -235,6 +235,8 @@ CREATE TABLE IF NOT EXISTS Document_request (
   purpose       VARCHAR(255),
   status        TEXT CHECK (status IN ('pending','processing','ready','released','rejected')) NOT NULL DEFAULT 'pending',
   remarks       VARCHAR(500),
+  pickup_at VARCHAR(16),
+  pickup_location VARCHAR(160),
   released_by   INT NULL,
   released_at   TIMESTAMP,
   requested_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -318,3 +320,8 @@ CREATE TABLE IF NOT EXISTS Audit_log (
 CREATE INDEX IF NOT EXISTS idx_audit_created ON Audit_log (created_at);
 
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower ON Users (lower(email));
+
+-- Philippine local wall time, YYYY-MM-DDTHH:MM, matching datetime-local inputs.
+ALTER TABLE sk_app.document_request
+  ADD COLUMN IF NOT EXISTS pickup_at VARCHAR(16),
+  ADD COLUMN IF NOT EXISTS pickup_location VARCHAR(160);

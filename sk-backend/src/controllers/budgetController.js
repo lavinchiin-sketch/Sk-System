@@ -2,6 +2,14 @@ const { pool } = require('../config/db');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields, uploadUrl } = require('../utils/http');
 const { audit } = require('../utils/audit');
 
+function amount(value, allowZero = false) {
+  const raw = String(value ?? '').trim() || (allowZero ? '0' : '');
+  if (!/^\d{1,10}(\.\d{1,2})?$/.test(raw) || (!allowZero && !Number(raw))) {
+    throw new HttpError(400, 'Enter a ' + (allowZero ? 'non-negative' : 'positive') + ' amount with up to two decimal places.');
+  }
+  return Number(raw);
+}
+
 // ---------- Categories ----------
 const listCategories = asyncHandler(async (req, res) => {
   const [rows] = await pool.query(
@@ -14,7 +22,7 @@ const listCategories = asyncHandler(async (req, res) => {
 const createCategory = asyncHandler(async (req, res) => {
   requireFields(req.body, ['category_name']);
   const [r] = await pool.query('INSERT INTO Budget_category (term_id, category_name, allocated_amount) VALUES (?, ?, ?)',
-    [req.body.term_id || null, req.body.category_name.trim(), Number(req.body.allocated_amount) || 0]);
+    [req.body.term_id || null, req.body.category_name.trim(), amount(req.body.allocated_amount, true)]);
   await audit(req.user.user_id, 'budget_category.create', 'Budget_category', r.insertId, req.body.category_name);
   res.status(201).json({ category_id: r.insertId });
 });
@@ -22,7 +30,7 @@ const createCategory = asyncHandler(async (req, res) => {
 const updateCategory = asyncHandler(async (req, res) => {
   requireFields(req.body, ['category_name']);
   const [r] = await pool.query('UPDATE Budget_category SET category_name = ?, allocated_amount = ? WHERE category_id = ?',
-    [req.body.category_name.trim(), Number(req.body.allocated_amount) || 0, req.params.id]);
+    [req.body.category_name.trim(), amount(req.body.allocated_amount, true), req.params.id]);
   if (!r.affectedRows) throw new HttpError(404, 'Category not found.');
   res.json({ message: 'Category updated.' });
 });
@@ -59,7 +67,7 @@ const createTransaction = asyncHandler(async (req, res) => {
     `INSERT INTO Budget_transaction (category_id, event_id, project_id, type, amount, description, transaction_date, receipt_path, recorded_by)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [req.body.category_id || null, req.body.event_id || null, req.body.project_id || null, req.body.type,
-     Number(req.body.amount), req.body.description.trim(), req.body.transaction_date, uploadUrl(req.file), req.user.user_id]);
+     amount(req.body.amount), req.body.description.trim(), req.body.transaction_date, uploadUrl(req.file), req.user.user_id]);
   await audit(req.user.user_id, 'transaction.create', 'Budget_transaction', r.insertId, `${req.body.type} ${req.body.amount}`);
   res.status(201).json({ transaction_id: r.insertId });
 });

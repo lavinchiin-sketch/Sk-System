@@ -10,17 +10,18 @@ const adminDashboard = asyncHandler(async (req, res) => {
   const [[pending]] = await pool.query(
     `SELECT (SELECT COUNT(*) FROM Document_request WHERE status='pending') AS documents,
             (SELECT COUNT(*) FROM Scholarship_application WHERE status='pending') AS scholarships,
-            (SELECT COUNT(*) FROM Event WHERE event_date >= CURRENT_DATE AND status != 'cancelled') AS upcoming_events`);
+            (SELECT COUNT(*) FROM Event WHERE event_date >= CURRENT_DATE AND status IN ('planned','ongoing')) AS upcoming_events`);
   const [[officials]] = await pool.query("SELECT COUNT(*) AS total FROM Sk_official WHERE status='active'");
   const [[budget]] = await pool.query(
     `SELECT COALESCE(SUM(CASE WHEN type='income' THEN amount END),0) AS income,
             COALESCE(SUM(CASE WHEN type='expense' THEN amount END),0) AS expense FROM Budget_transaction`);
   const [byClassification] = await pool.query('SELECT youth_classification AS label, COUNT(*) AS value FROM Youth_profile GROUP BY youth_classification');
   const [upcomingEvents] = await pool.query(
-    "SELECT event_id, title, event_date, venue FROM Event WHERE event_date >= CURRENT_DATE AND status != 'cancelled' ORDER BY event_date LIMIT 5");
+    "SELECT event_id, title, event_date, venue FROM Event WHERE event_date >= CURRENT_DATE AND status IN ('planned','ongoing') ORDER BY event_date LIMIT 5");
   const [activity] = await pool.query('SELECT a.log_id, a.action, a.details, a.created_at, u.full_name FROM Audit_log a LEFT JOIN Users u ON u.user_id = a.user_id ORDER BY a.log_id DESC LIMIT 8');
   const [term] = await pool.query('SELECT * FROM Sk_term WHERE is_active = TRUE LIMIT 1');
   res.json({
+    assignment: req.user.role === "sk_official" ? { position: req.user.position, committee: req.user.committee } : null,
     youth: Object.fromEntries(Object.entries(youth).map(([k, v]) => [k, n(v)])),
     pending: Object.fromEntries(Object.entries(pending).map(([k, v]) => [k, n(v)])),
     officials: n(officials.total),
@@ -62,7 +63,7 @@ const youthDashboard = asyncHandler(async (req, res) => {
      WHERE e.event_date >= CURRENT_DATE AND e.status IN ('planned', 'ongoing')
      ORDER BY e.event_date, e.event_id LIMIT 5`, [yid, yid]);
   const [recentRequests] = await pool.query(
-    'SELECT request_id, document_type, requested_at, status FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC LIMIT 4', [yid]);
+    'SELECT request_id, document_type, requested_at, status, pickup_at, pickup_location, remarks, released_at FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC LIMIT 4', [yid]);
   const [recentApplications] = await pool.query(
     `SELECT a.application_id, s.name, a.applied_at, a.status FROM Scholarship_application a
      JOIN Scholarship s ON s.scholarship_id = a.scholarship_id

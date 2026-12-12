@@ -17,6 +17,24 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
   const [dark, setDark] = useState(initialDark);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [active]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement;
+    const old = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const escape = event => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', escape);
+    document.querySelector('.nav-drawer button')?.focus();
+    return () => {
+      document.body.style.overflow = old;
+      document.removeEventListener('keydown', escape);
+      previous?.focus({ preventScroll: true });
+    };
+  }, [open]);
   const items = navItems.flatMap((group) => group.items.map((item) => ({ ...item, section: group.section })));
   const matches = items.filter((item) => item.label.toLowerCase().includes(query.trim().toLowerCase()));
   const selected = Math.min(cursor, Math.max(matches.length - 1, 0));
@@ -107,10 +125,10 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/40 modal-backdrop" onClick={() => setOpen(false)} />
-          <aside className="absolute left-0 top-0 h-full w-72 max-w-[85%] bg-white flex flex-col shadow-xl"><Brand /><Nav /><Footer /></aside>
+          <aside className="nav-drawer absolute left-0 top-0 h-full w-72 max-w-[85%] bg-white flex flex-col shadow-xl"><Brand /><Nav /><Footer /></aside>
         </div>
       )}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div inert={open ? '' : undefined} className="flex-1 min-w-0 flex flex-col">
         <header className="app-header sticky top-0 z-30">
           <div className="px-4 md:px-7 flex items-center gap-2 sm:gap-3">
             <button type="button" onClick={() => setOpen(true)} className="lg:hidden icon-button" aria-label="Open navigation"><Menu size={22} aria-hidden="true" /></button>

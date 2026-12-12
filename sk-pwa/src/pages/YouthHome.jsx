@@ -1,4 +1,5 @@
-import RequestProgress, { nextStep } from '../components/RequestProgress';
+import Pickup from '../components/Pickup';
+import RequestProgress from '../components/RequestProgress';
 import { FileText, ArrowRight } from 'lucide-react';
 import NextEvent from '../components/NextEvent';
 import CoastalArt from '../components/CoastalArt';
@@ -8,7 +9,7 @@ import EventAgenda from '../components/EventAgenda';
 import { organization } from '../organization';
 import { api } from '../api';
 import { LuceroSummary } from './BarangayMap';
-import { fmtDate, greeting } from '../hooks.js';
+import { fmtDate, greeting, useStatusRefresh } from '../hooks.js';
 import { CircleCheck, Clock, GraduationCap, CalendarDays } from 'lucide-react';
 import { HomeSkeleton, ErrorBanner, StatCard, StatusBadge, EmptyState } from '../components/ui.jsx';
 
@@ -22,7 +23,8 @@ export default function YouthHome({ user, navigate }) {
       .catch((err) => { if (active) setError(err.message); });
     return () => { active = false; };
   }, []);
-  if (error) return <ErrorBanner message={error} />;
+  useStatusRefresh(() => api.youthDashboard().then(data => { setDashboard(data); setError(''); }).catch(e => setError(e.message)));
+  if (error && !dashboard) return <ErrorBanner message={error} />;
   if (!dashboard) return <HomeSkeleton />;
 
   const { profile, document_requests: requests, scholarship_applications: applications } = dashboard;
@@ -43,7 +45,7 @@ export default function YouthHome({ user, navigate }) {
       </section>
       <section className="priority-case">
         <header><FileText aria-hidden="true"/><h2>Your latest document request</h2></header>
-        {docs[0] ? <><small>Request #{docs[0].id} · Filed {fmtDate(docs[0].date)}</small><h3>{docs[0].label}</h3><RequestProgress status={docs[0].status}/><p>{nextStep[docs[0].status]}</p></> : <p>You haven’t requested a document yet.</p>}
+        {docs[0] ? <><small>Request #{docs[0].id} · Filed {fmtDate(docs[0].date)}</small><h3>{docs[0].label}</h3><RequestProgress status={docs[0].status}/><Pickup record={dashboard.recent_requests[0]} />{dashboard.recent_requests[0].remarks && docs[0].status !== 'rejected' && <p>Office note · {dashboard.recent_requests[0].remarks}</p>}</> : <p>You haven’t requested a document yet.</p>}
         <div><button className="btn-primary" onClick={() => navigate('documents', {startRequest:true})}>Request a document <ArrowRight size={15}/></button>
         {docs.length > 0 && <button className="btn-secondary" onClick={() => navigate('documents')}>View requests</button>}</div>
       </section>

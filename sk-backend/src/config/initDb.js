@@ -30,6 +30,12 @@ async function main() {
     await admin.query(`USE \`${database}\``);
     console.log('[DB Init] Running schema.sql...');
     await admin.query(sql);
+    const [columns] = await admin.query('SHOW COLUMNS FROM Document_request');
+    for (const [column, length] of [['pickup_at', 16], ['pickup_location', 160]]) {
+      if (!columns.some(row => row.Field === column)) {
+        await admin.query('ALTER TABLE Document_request ADD COLUMN ?? VARCHAR(' + length + ')', [column]);
+      }
+    }
     const [rows] = await admin.query('SHOW TABLES');
     console.log(`[DB Init] Done. ${rows.length} tables ready in "${database}".`);
   } catch (err) {

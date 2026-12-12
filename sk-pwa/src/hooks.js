@@ -9,20 +9,21 @@ export function usePagedList(fetchFn, filters = {}) {
   const setPage = nextPage => setCursor({filtersKey, page:nextPage});
   const [list, setList] = useState(null);
   const [error, setError] = useState('');
-  const filtersRef = useRef(filters);
-  filtersRef.current = filters;
-  const fetchRef = useRef(fetchFn);
-  fetchRef.current = fetchFn;
+  const [revision, setRevision] = useState(0);
+  const reload = () => setRevision(n => n + 1);
   useEffect(() => {
     let cancelled = false;
     if (cursor.filtersKey !== filtersKey) setCursor({filtersKey,page:1});
-    fetchRef.current({ ...filtersRef.current, page })
-      .then(data => { if (!cancelled) { setList(data); setError(''); } })
+    fetchFn({ ...JSON.parse(filtersKey), page })
+      .then(data => {
+        if (cancelled) return;
+        if (page > Math.max(1, data.pages)) { setPage(Math.max(1, data.pages)); return; }
+        setList(data);
+        setError('');
+      })
       .catch(err => { if (!cancelled) setError(err.message); });
     return () => { cancelled = true; };
-  }, [filtersKey, page]);
-
-  const reload = () => fetchFn({ ...filtersRef.current, page }).then((d) => { setList(d); setError(''); }).catch((e) => setError(e.message));
+  }, [filtersKey, page, revision]);
   return { list, page, setPage, error, setError, reload };
 }
 
@@ -43,4 +44,19 @@ export function greeting(now = new Date()) {
   if (hour < 14) return 'Magandang tanghali';
   if (hour < 18) return 'Magandang hapon';
   return 'Magandang gabi';
+}
+
+// Refresh visible status screens and catch up when returning to the app.
+export function useStatusRefresh(load) {
+  const latest = useRef(load);
+  latest.current = load;
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) latest.current(); };
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
 }

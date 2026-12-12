@@ -2,6 +2,13 @@ const { pool } = require('../config/db');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields } = require('../utils/http');
 const { audit } = require('../utils/audit');
 
+const listLeads = asyncHandler(async (req, res) => {
+  const [rows] = await pool.query(`SELECT o.official_id, u.full_name, o.committee
+    FROM Sk_official o JOIN Users u ON u.user_id=o.user_id
+    WHERE o.status='active' AND u.is_active=TRUE AND u.role='sk_official' ORDER BY u.full_name`);
+  res.json(rows);
+});
+
 const PROJECT_SELECT = `
   SELECT p.*, t.term_name, u.full_name AS lead_official_name,
     (SELECT COALESCE(SUM(amount),0) FROM Budget_transaction tx WHERE tx.project_id = p.project_id AND tx.type='expense') AS spent
@@ -24,6 +31,7 @@ const listProjects = asyncHandler(async (req, res) => {
 const getProject = asyncHandler(async (req, res) => {
   const [[p]] = await pool.query(`${PROJECT_SELECT} WHERE p.project_id = ?`, [req.params.id]);
   if (!p) throw new HttpError(404, 'Project not found.');
+  if (req.user.role !== 'sk_official') return res.json({ ...p, transactions: [] });
   const [transactions] = await pool.query('SELECT * FROM Budget_transaction WHERE project_id = ? ORDER BY transaction_date DESC', [p.project_id]);
   res.json({ ...p, transactions });
 });
@@ -53,4 +61,4 @@ const updateProject = asyncHandler(async (req, res) => {
   res.json({ message: 'Project updated.' });
 });
 
-module.exports = { listProjects, getProject, createProject, updateProject };
+module.exports = { listLeads, listProjects, getProject, createProject, updateProject };

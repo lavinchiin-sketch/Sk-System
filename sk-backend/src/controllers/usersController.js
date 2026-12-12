@@ -75,7 +75,7 @@ const team = asyncHandler(async (req, res) => {
   const [rows] = await pool.query(
     `SELECT o.official_id, u.full_name, o.position, o.committee,
       (SELECT COUNT(*) FROM Program_project p WHERE p.lead_official_id=o.official_id AND p.status='ongoing') AS projects,
-      (SELECT COUNT(*) FROM Event e WHERE e.created_by=u.user_id AND e.event_date>=CURRENT_DATE AND e.status!='cancelled') AS events
+      (SELECT COUNT(*) FROM Event e WHERE e.created_by=u.user_id AND e.event_date>=CURRENT_DATE AND e.status IN ('planned','ongoing')) AS events
      FROM Sk_official o JOIN Users u ON u.user_id=o.user_id
      WHERE u.role='sk_official' AND u.is_active=TRUE AND o.status='active' ORDER BY u.full_name`);
   res.json(rows);

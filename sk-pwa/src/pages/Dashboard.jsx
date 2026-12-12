@@ -1,20 +1,18 @@
 import ReviewQueue from '../components/ReviewQueue';
 import CoastalArt from '../components/CoastalArt';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import MonthOverview from '../components/MonthOverview';
 import WorkspaceLinks from '../components/WorkspaceLinks';
 import EventAgenda from '../components/EventAgenda';
 import { organization } from '../organization';
-import { api } from '../api';
 import { LuceroSummary } from './BarangayMap';
 import { peso, fmtDate, greeting } from '../hooks.js';
 import { Users, Landmark, CalendarDays, FileText, GraduationCap } from 'lucide-react';
 import { HomeSkeleton, ErrorBanner, StatCard, BarList, EmptyState } from '../components/ui.jsx';
 
-export default function Dashboard({ user, navigate }) {
-  const [d, setD] = useState(null); const [error, setError] = useState('');
-  useEffect(() => { api.adminDashboard().then(setD).catch((e) => setError(e.message)); }, []);
-  if (error) return <ErrorBanner message={error} />;
+export default function Dashboard({ user, navigate, summary }) {
+  const d = summary?.data;
+  if (!d && summary?.error) return <ErrorBanner message={summary.error} />;
   if (!d) return <HomeSkeleton />;
   const isAdmin = user.role === 'super_admin';
   const used = Number(d.budget.income) > 0 ? Math.round((d.budget.expense / d.budget.income) * 100) : null;
@@ -23,7 +21,7 @@ export default function Dashboard({ user, navigate }) {
     <div className="workspace-home council-desk">
       <section className="field-brief">
         <div>
-          <p>{organization.community} · SK Member</p>
+          <p>{organization.community} · SK Official</p>
           <h1>{greeting()}, {user.full_name.split(' ')[0]}</h1>
           <p>{d.youth.active} active youth · {d.pending.upcoming_events} upcoming activities</p>
         </div>
@@ -33,6 +31,11 @@ export default function Dashboard({ user, navigate }) {
         </button>
 
       </section>
+      {d.assignment && <button className="committee-strip" onClick={() => navigate('notifications')}>
+        <Landmark size={22} /><span><small>{d.assignment.position || 'SK official'} · My committee</small>
+        <strong key={d.assignment.committee}>{d.assignment.committee || 'Awaiting assignment'}</strong></span>
+        <span>Updates →</span>
+      </button>}
       <WorkspaceLinks navigate={navigate} links={[['youth','Registry'],['events','Events'],['projects','Projects'],['budget','Budget']]} />
       <div className="field-columns">
         <div className="space-y-4">

@@ -315,7 +315,7 @@ var require_auth = __commonJS({
     async function loadUser(userId) {
       const [rows] = await pool.query(
         `SELECT u.user_id, u.full_name, u.email, u.phone_number, u.role, u.is_active, u.must_change_password,
-            o.official_id, y.youth_id
+            o.official_id, o.committee, o.position, y.youth_id
      FROM Users u
      LEFT JOIN Sk_official o ON o.user_id = u.user_id
      LEFT JOIN Youth_profile y ON y.user_id = u.user_id
@@ -781,7 +781,7 @@ var require_usersController = __commonJS({
       const [rows] = await pool.query(
         `SELECT o.official_id, u.full_name, o.position, o.committee,
       (SELECT COUNT(*) FROM Program_project p WHERE p.lead_official_id=o.official_id AND p.status='ongoing') AS projects,
-      (SELECT COUNT(*) FROM Event e WHERE e.created_by=u.user_id AND e.event_date>=CURRENT_DATE AND e.status!='cancelled') AS events
+      (SELECT COUNT(*) FROM Event e WHERE e.created_by=u.user_id AND e.event_date>=CURRENT_DATE AND e.status IN ('planned','ongoing')) AS events
      FROM Sk_official o JOIN Users u ON u.user_id=o.user_id
      WHERE u.role='sk_official' AND u.is_active=TRUE AND o.status='active' ORDER BY u.full_name`
       );
@@ -935,7 +935,7 @@ var require_eventsController = __commonJS({
         where.push("e.event_date <= ?");
         params.push(q.to);
       }
-      if (q.upcoming === "1") where.push("e.event_date >= CURRENT_DATE AND e.status != 'cancelled'");
+      if (q.upcoming === "1") where.push("e.event_date >= CURRENT_DATE AND e.status IN ('planned','ongoing')");
       const W = where.length ? `WHERE ${where.join(" AND ")}` : "";
       const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM Event e ${W}`, params);
       const [rows] = await pool.query(`${EVENT_SELECT} ${W} ORDER BY e.event_date DESC LIMIT ? OFFSET ?`, [...params, pg.limit, pg.offset]);
@@ -1117,6 +1117,13 @@ var require_budgetController = __commonJS({
     var { pool } = require_db();
     var { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields, uploadUrl } = require_http();
     var { audit } = require_audit();
+    function amount(value, allowZero = false) {
+      const raw = String(value ?? "").trim() || (allowZero ? "0" : "");
+      if (!/^\d{1,10}(\.\d{1,2})?$/.test(raw) || !allowZero && !Number(raw)) {
+        throw new HttpError(400, "Enter a " + (allowZero ? "non-negative" : "positive") + " amount with up to two decimal places.");
+      }
+      return Number(raw);
+    }
     var listCategories = asyncHandler(async (req, res) => {
       const [rows] = await pool.query(
         `SELECT c.*, t.term_name,
@@ -1129,7 +1136,7 @@ var require_budgetController = __commonJS({
       requireFields(req.body, ["category_name"]);
       const [r] = await pool.query(
         "INSERT INTO Budget_category (term_id, category_name, allocated_amount) VALUES (?, ?, ?)",
-        [req.body.term_id || null, req.body.category_name.trim(), Number(req.body.allocated_amount) || 0]
+        [req.body.term_id || null, req.body.category_name.trim(), amount(req.body.allocated_amount, true)]
       );
       await audit(req.user.user_id, "budget_category.create", "Budget_category", r.insertId, req.body.category_name);
       res.status(201).json({ category_id: r.insertId });
@@ -1138,7 +1145,7 @@ var require_budgetController = __commonJS({
       requireFields(req.body, ["category_name"]);
       const [r] = await pool.query(
         "UPDATE Budget_category SET category_name = ?, allocated_amount = ? WHERE category_id = ?",
-        [req.body.category_name.trim(), Number(req.body.allocated_amount) || 0, req.params.id]
+        [req.body.category_name.trim(), amount(req.body.allocated_amount, true), req.params.id]
       );
       if (!r.affectedRows) throw new HttpError(404, "Category not found.");
       res.json({ message: "Category updated." });
@@ -1193,7 +1200,7 @@ var require_budgetController = __commonJS({
           req.body.event_id || null,
           req.body.project_id || null,
           req.body.type,
-          Number(req.body.amount),
+          amount(req.body.amount),
           req.body.description.trim(),
           req.body.transaction_date,
           uploadUrl(req.file),
@@ -1219,6 +1226,12 @@ var require_programsController = __commonJS({
     var { pool } = require_db();
     var { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields } = require_http();
     var { audit } = require_audit();
+    var listLeads = asyncHandler(async (req, res) => {
+      const [rows] = await pool.query(`SELECT o.official_id, u.full_name, o.committee
+    FROM Sk_official o JOIN Users u ON u.user_id=o.user_id
+    WHERE o.status='active' AND u.is_active=TRUE AND u.role='sk_official' ORDER BY u.full_name`);
+      res.json(rows);
+    });
     var PROJECT_SELECT = `
   SELECT p.*, t.term_name, u.full_name AS lead_official_name,
     (SELECT COALESCE(SUM(amount),0) FROM Budget_transaction tx WHERE tx.project_id = p.project_id AND tx.type='expense') AS spent
@@ -1251,6 +1264,7 @@ var require_programsController = __commonJS({
     var getProject = asyncHandler(async (req, res) => {
       const [[p]] = await pool.query(`${PROJECT_SELECT} WHERE p.project_id = ?`, [req.params.id]);
       if (!p) throw new HttpError(404, "Project not found.");
+      if (req.user.role !== "sk_official") return res.json({ ...p, transactions: [] });
       const [transactions] = await pool.query("SELECT * FROM Budget_transaction WHERE project_id = ? ORDER BY transaction_date DESC", [p.project_id]);
       res.json({ ...p, transactions });
     });
@@ -1288,7 +1302,7 @@ var require_programsController = __commonJS({
       await audit(req.user.user_id, "project.update", "Program_project", Number(req.params.id), req.body.title);
       res.json({ message: "Project updated." });
     });
-    module.exports = { listProjects, getProject, createProject, updateProject };
+    module.exports = { listLeads, listProjects, getProject, createProject, updateProject };
   }
 });
 
@@ -1297,14 +1311,14 @@ var require_scholarshipsController = __commonJS({
   "src/controllers/scholarshipsController.js"(exports, module) {
     var path = require_node_path();
     var { downloadFile } = require_fileStore();
-    var { pool } = require_db();
+    var { pool, withTx } = require_db();
     var { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields, uploadUrl } = require_http();
     var { notify, notifyAdmins } = require_notify();
     var { audit } = require_audit();
     var listScholarships = asyncHandler(async (req, res) => {
       const [rows] = await pool.query(
-        `SELECT s.*, t.term_name, (SELECT COUNT(*) FROM Scholarship_application a WHERE a.scholarship_id = s.scholarship_id) AS applicants,
-       (SELECT COUNT(*) FROM Scholarship_application a WHERE a.scholarship_id = s.scholarship_id AND a.status = 'approved') AS approved_count
+        `SELECT s.*, t.term_name, (s.application_deadline < CURRENT_DATE) AS expired, (SELECT COUNT(*) FROM Scholarship_application a WHERE a.scholarship_id = s.scholarship_id) AS applicants,
+       (SELECT COUNT(*) FROM Scholarship_application a WHERE a.scholarship_id = s.scholarship_id AND a.status IN ('approved','disbursed')) AS approved_count
      FROM Scholarship s LEFT JOIN Sk_term t ON t.term_id = s.term_id ORDER BY s.scholarship_id DESC`
       );
       res.json(rows);
@@ -1341,9 +1355,9 @@ var require_scholarshipsController = __commonJS({
     });
     var apply = asyncHandler(async (req, res) => {
       if (!req.user.youth_id) throw new HttpError(403, "No youth profile is linked to this account.");
-      const [[s]] = await pool.query("SELECT * FROM Scholarship WHERE scholarship_id = ?", [req.params.id]);
+      const [[s]] = await pool.query("SELECT *, (application_deadline < CURRENT_DATE) AS expired FROM Scholarship WHERE scholarship_id = ?", [req.params.id]);
       if (!s) throw new HttpError(404, "Scholarship not found.");
-      if (s.status !== "open") throw new HttpError(409, "This scholarship is no longer accepting applications.");
+      if (s.status !== "open" || s.expired) throw new HttpError(409, "This scholarship is no longer accepting applications.");
       const [[dup]] = await pool.query("SELECT application_id FROM Scholarship_application WHERE scholarship_id = ? AND youth_id = ?", [req.params.id, req.user.youth_id]);
       if (dup) throw new HttpError(409, "You already applied for this scholarship.");
       const [r] = await pool.query(
@@ -1392,21 +1406,84 @@ var require_scholarshipsController = __commonJS({
     var reviewApplication = asyncHandler(async (req, res) => {
       const { status, remarks } = req.body;
       if (!["approved", "rejected", "disbursed"].includes(status)) throw new HttpError(400, "Invalid status.");
-      const [[a]] = await pool.query(
-        `SELECT a.*, y.user_id, s.name AS scholarship_name FROM Scholarship_application a
-     JOIN Youth_profile y ON y.youth_id = a.youth_id JOIN Scholarship s ON s.scholarship_id = a.scholarship_id WHERE a.application_id = ?`,
-        [req.params.id]
-      );
-      if (!a) throw new HttpError(404, "Application not found.");
-      await pool.query(
-        "UPDATE Scholarship_application SET status=?, remarks=?, reviewed_by=?, reviewed_at=NOW() WHERE application_id=?",
-        [status, blankToNull(remarks), req.user.user_id, req.params.id]
-      );
-      if (a.user_id) await notify(a.user_id, { title: `Scholarship application ${status}`, message: a.scholarship_name, type: "scholarship", link: "/scholarships" });
+      const note = String(remarks || "").trim();
+      if (status === "rejected" && !note) throw new HttpError(400, "Give the applicant a reason for rejection.");
+      if (note.length > 500) throw new HttpError(400, "Limit the note to 500 characters.");
+      await withTx(async (conn) => {
+        const [[a]] = await conn.query(
+          `SELECT a.*, y.user_id, s.name AS scholarship_name, s.slots FROM Scholarship_application a
+       JOIN Youth_profile y ON y.youth_id = a.youth_id JOIN Scholarship s ON s.scholarship_id = a.scholarship_id
+       WHERE a.application_id = ? FOR UPDATE`,
+          [req.params.id]
+        );
+        if (!a) throw new HttpError(404, "Application not found.");
+        if (a.status !== (status === "disbursed" ? "approved" : "pending"))
+          throw new HttpError(409, "This decision is unavailable for the current application status.");
+        if (status === "approved" && a.slots > 0) {
+          const [[{ total }]] = await conn.query(
+            "SELECT COUNT(*) AS total FROM Scholarship_application WHERE scholarship_id=? AND status IN ('approved','disbursed')",
+            [a.scholarship_id]
+          );
+          if (total >= a.slots) throw new HttpError(409, "All scholarship slots have been awarded.");
+        }
+        await conn.query(
+          "UPDATE Scholarship_application SET status=?, remarks=?, reviewed_by=?, reviewed_at=NOW() WHERE application_id=?",
+          [status, note || a.remarks, req.user.user_id, req.params.id]
+        );
+        if (a.user_id) await notify(a.user_id, {
+          title: "Scholarship application " + status,
+          message: [a.scholarship_name, note].filter(Boolean).join(" \xB7 "),
+          type: "scholarship",
+          link: "/scholarships"
+        }, conn);
+      });
       await audit(req.user.user_id, "scholarship_application.review", "Scholarship_application", Number(req.params.id), status);
       res.json({ message: `Application ${status}.` });
     });
     module.exports = { listScholarships, createScholarship, updateScholarship, apply, myApplications, listApplications, reviewApplication, downloadApplicationDocument };
+  }
+});
+
+// src/utils/pickup.js
+var require_pickup = __commonJS({
+  "src/utils/pickup.js"(exports, module) {
+    var { HttpError } = require_http();
+    var transitions = {
+      pending: ["processing", "rejected"],
+      processing: ["processing", "ready", "rejected"],
+      ready: ["ready", "released"]
+    };
+    function planUpdate(row, body, now = Date.now()) {
+      const { status } = body;
+      if (!transitions[row.status]?.includes(status) || body.previous && body.previous !== row.status) {
+        throw new HttpError(409, "This request has changed or the action is unavailable. Refresh the list.");
+      }
+      const remarks = String(body.remarks ?? "").trim();
+      if (remarks.length > 500) throw new HttpError(400, "Limit the note to 500 characters.");
+      if (status === "rejected" && !remarks) throw new HttpError(400, "Explain why the request was rejected.");
+      if (status === "released") return { at: row.pickup_at, place: row.pickup_location, remarks: remarks || row.remarks };
+      if (status === "rejected") return { at: null, place: null, remarks };
+      const at = String(body.pickup_at || "");
+      const place = String(body.pickup_location || "").trim();
+      const time = Date.parse(at + "+08:00");
+      if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(at) || !Number.isFinite(time) || new Date(time + 8 * 36e5).toISOString().slice(0, 16) !== at || time < now - 6e4) {
+        throw new HttpError(400, "Enter a current or future pickup time in Philippine time.");
+      }
+      if (!place || place.length > 160) throw new HttpError(400, "Enter the pickup location (up to 160 characters).");
+      return { at, place, remarks: body.remarks === void 0 ? row.remarks : remarks };
+    }
+    function pickupMessage(row, status, { at, place, remarks }) {
+      const label = { processing: "Approved \xB7 Preparing", ready: "Ready for pickup", released: "Released", rejected: "Rejected" }[status];
+      const when = status === "processing" || status === "ready" ? (/* @__PURE__ */ new Date(at + "+08:00")).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }) : "";
+      const schedule = when ? (status === "ready" ? "Collect from " : "Estimated pickup \xB7 ") + when + " PHT at " + place + "." : "";
+      return {
+        title: "Request #" + row.request_id + " \xB7 " + label,
+        message: [row.document_type, schedule, status === "processing" && "Wait for the ready notification before visiting.", remarks].filter(Boolean).join(" \xB7 "),
+        type: "document",
+        link: "/documents?request=" + row.request_id
+      };
+    }
+    module.exports = { planUpdate, pickupMessage };
   }
 });
 
@@ -1416,6 +1493,7 @@ var require_documentsController = __commonJS({
     var { pool, withTx } = require_db();
     var { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields } = require_http();
     var { notify, notifyAdmins } = require_notify();
+    var { planUpdate, pickupMessage } = require_pickup();
     var { audit } = require_audit();
     var DOC_TYPES = ["Certificate of Indigency", "Certificate of Residency", "Good Moral Certificate", "SK Clearance", "Barangay ID Endorsement", "Other"];
     var REQUEST_SELECT = `
@@ -1477,27 +1555,25 @@ var require_documentsController = __commonJS({
       res.json(pageResult(rows, total, pg));
     });
     var updateRequest = asyncHandler(async (req, res) => {
-      const { status, remarks } = req.body;
-      if (!["processing", "ready", "released", "rejected"].includes(status)) throw new HttpError(400, "Invalid status.");
-      if (status === "rejected" && !String(remarks || "").trim()) throw new HttpError(400, "Explain why the request was rejected.");
+      const { status } = req.body;
       const record = await withTx(async (conn) => {
         const [[row]] = await conn.query(
           "SELECT req.*, y.user_id FROM Document_request req JOIN Youth_profile y ON y.youth_id = req.youth_id WHERE req.request_id = ? FOR UPDATE",
           [req.params.id]
         );
         if (!row) throw new HttpError(404, "Request not found.");
+        const plan = planUpdate(row, req.body);
         const released = status === "released";
         const sameStatus = row.status === status;
+        if (sameStatus && plan.at === row.pickup_at && plan.place === row.pickup_location && (plan.remarks || "") === (row.remarks || "")) {
+          throw new HttpError(400, "Change the schedule or note before sending an update.");
+        }
         await conn.query(
-          "UPDATE Document_request SET status=?, remarks=?, released_by=?, released_at=? WHERE request_id=?",
-          [
-            status,
-            blankToNull(remarks),
-            released ? sameStatus ? row.released_by : req.user.user_id : null,
-            released ? sameStatus ? row.released_at : /* @__PURE__ */ new Date() : null,
-            row.request_id
-          ]
+          `UPDATE Document_request SET status=?, remarks=?, pickup_at=?, pickup_location=?,
+      released_by=?, released_at=CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END WHERE request_id=?`,
+          [status, plan.remarks || null, plan.at, plan.place, released ? req.user.user_id : null, released, row.request_id]
         );
+        if (row.user_id) await notify(row.user_id, pickupMessage(row, status, plan), conn);
         if (!sameStatus) {
           await conn.query(
             `INSERT INTO Document_request_history (request_id, status, recorded_at)
@@ -1506,13 +1582,10 @@ var require_documentsController = __commonJS({
           );
           await conn.query("INSERT INTO Document_request_history (request_id, status) VALUES (?, ?)", [row.request_id, status]);
         }
-        return row;
+        return { notified: !!row.user_id };
       });
-      if (record.user_id && record.status !== status) {
-        await notify(record.user_id, { title: `Document request ${status}`, message: record.document_type, type: "document", link: "/documents" });
-      }
       await audit(req.user.user_id, "document_request.update", "Document_request", Number(req.params.id), status);
-      res.json({ message: "Request updated." });
+      res.json(record);
     });
     module.exports = { createRequest, myRequests, listRequests, updateRequest, DOC_TYPES };
   }
@@ -1670,7 +1743,7 @@ var require_dashboardController = __commonJS({
       const [[pending]] = await pool.query(
         `SELECT (SELECT COUNT(*) FROM Document_request WHERE status='pending') AS documents,
             (SELECT COUNT(*) FROM Scholarship_application WHERE status='pending') AS scholarships,
-            (SELECT COUNT(*) FROM Event WHERE event_date >= CURRENT_DATE AND status != 'cancelled') AS upcoming_events`
+            (SELECT COUNT(*) FROM Event WHERE event_date >= CURRENT_DATE AND status IN ('planned','ongoing')) AS upcoming_events`
       );
       const [[officials]] = await pool.query("SELECT COUNT(*) AS total FROM Sk_official WHERE status='active'");
       const [[budget]] = await pool.query(
@@ -1679,11 +1752,12 @@ var require_dashboardController = __commonJS({
       );
       const [byClassification] = await pool.query("SELECT youth_classification AS label, COUNT(*) AS value FROM Youth_profile GROUP BY youth_classification");
       const [upcomingEvents] = await pool.query(
-        "SELECT event_id, title, event_date, venue FROM Event WHERE event_date >= CURRENT_DATE AND status != 'cancelled' ORDER BY event_date LIMIT 5"
+        "SELECT event_id, title, event_date, venue FROM Event WHERE event_date >= CURRENT_DATE AND status IN ('planned','ongoing') ORDER BY event_date LIMIT 5"
       );
       const [activity] = await pool.query("SELECT a.log_id, a.action, a.details, a.created_at, u.full_name FROM Audit_log a LEFT JOIN Users u ON u.user_id = a.user_id ORDER BY a.log_id DESC LIMIT 8");
       const [term] = await pool.query("SELECT * FROM Sk_term WHERE is_active = TRUE LIMIT 1");
       res.json({
+        assignment: req.user.role === "sk_official" ? { position: req.user.position, committee: req.user.committee } : null,
         youth: Object.fromEntries(Object.entries(youth).map(([k, v]) => [k, n(v)])),
         pending: Object.fromEntries(Object.entries(pending).map(([k, v]) => [k, n(v)])),
         officials: n(officials.total),
@@ -1727,7 +1801,7 @@ var require_dashboardController = __commonJS({
         [yid, yid]
       );
       const [recentRequests] = await pool.query(
-        "SELECT request_id, document_type, requested_at, status FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC LIMIT 4",
+        "SELECT request_id, document_type, requested_at, status, pickup_at, pickup_location, remarks, released_at FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC LIMIT 4",
         [yid]
       );
       const [recentApplications] = await pool.query(
@@ -1913,6 +1987,7 @@ var require_routes = __commonJS({
     router.delete("/budget/transactions/:id", ...council, budget.deleteTransaction);
     router.get("/projects", ...anyone, programs.listProjects);
     router.post("/projects", ...staff, programs.createProject);
+    router.get("/projects/leads", ...staff, programs.listLeads);
     router.get("/projects/:id", ...anyone, programs.getProject);
     router.patch("/projects/:id", ...staff, programs.updateProject);
     router.get("/scholarships", ...anyone, scholarships.listScholarships);
@@ -1926,7 +2001,7 @@ var require_routes = __commonJS({
     router.post("/documents", ...youthOnly, documents.createRequest);
     router.get("/documents/mine", ...youthOnly, documents.myRequests);
     router.get("/documents", ...staff, documents.listRequests);
-    router.patch("/documents/:id", ...staff, documents.updateRequest);
+    router.patch("/documents/:id", ...council, documents.updateRequest);
     router.get("/records", ...anyone, records.list);
     router.get("/records/:id/download", ...anyone, records.download);
     router.patch("/records/:id/sharing", ...admin, records.setSharing);

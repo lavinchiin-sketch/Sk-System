@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import RequestProgress, { nextStep } from '../components/RequestProgress';
 import { api } from '../api';
-import { usePagedList, peso, fmtDate } from '../hooks.js';
+import { usePagedList, useStatusRefresh, peso, fmtDate } from '../hooks.js';
 import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Field, Pagination, PageHeader, Tabs } from '../components/ui.jsx';
 
 export default function Scholarships({ user }) {
@@ -15,6 +15,7 @@ export default function Scholarships({ user }) {
     if (isYouth) api.myApplications().then(setMine).catch(() => {});
   };
   useEffect(load, []);
+  useStatusRefresh(() => { if (isYouth) load(); });
   const applied = (id) => mine.find((a) => a.scholarship_id === id);
 
   return (
@@ -29,12 +30,12 @@ export default function Scholarships({ user }) {
             const a = applied(s.scholarship_id);
             return (
               <div key={s.scholarship_id} className="card p-4 flex flex-col">
-                <div className="flex justify-between items-start gap-2"><p className="font-medium text-slate-700">{s.name}</p><StatusBadge status={s.status} /></div>
+                <div className="flex justify-between items-start gap-2"><p className="font-medium text-slate-700">{s.name}</p><StatusBadge status={s.expired ? 'closed' : s.status} /></div>
                 {s.description && <p className="text-sm text-slate-500 mt-1 line-clamp-3">{s.description}</p>}
                 <p className="text-xs text-slate-500 mt-2">{s.slots} slots · {peso(s.amount_per_slot)} each{s.application_deadline ? ` · until ${fmtDate(s.application_deadline)}` : ''}</p>
                 {s.requirements && <p className="text-xs text-slate-400 mt-1">Requirements: {s.requirements}</p>}
                 <div className="mt-3 pt-3 border-t border-slate-50 mt-auto flex items-center justify-between gap-2">
-                  {isYouth ? (a ? <StatusBadge status={a.status} /> : s.status === 'open' ? <button onClick={() => setApplying(s)} className="btn-primary text-sm py-1.5">Apply</button> : <span className="text-xs text-slate-400">Closed</span>)
+                  {isYouth ? (a ? <StatusBadge status={a.status} /> : s.status === 'open' && !s.expired ? <button onClick={() => setApplying(s)} className="btn-primary text-sm py-1.5">Apply</button> : <span className="text-xs text-slate-400">Closed</span>)
                     : <><span className="text-xs text-slate-500">{s.applicants} applicant(s) · {s.approved_count} approved</span><div className="flex gap-3"><button onClick={() => setReviewing(s)} className="text-xs text-accent font-medium">Applications</button>{isAdmin && <button onClick={() => setForm(s)} className="text-xs text-slate-500">Edit</button>}</div></>}
                 </div>
                 {isYouth && a && <div><p className="record-reference">Application #{a.application_id} · Filed {fmtDate(a.applied_at)}</p><RequestProgress status={a.status} scholarship/><p className="case-instruction">{nextStep[a.status]}</p></div>}
@@ -138,7 +139,7 @@ function ApplicationsModal({ s, onClose }) {
             {a.remarks && <p className="text-xs text-slate-500">Note: {a.remarks}</p>}
             {['pending', 'approved'].includes(a.status) && (
               <div className="flex flex-col sm:flex-row gap-2">
-                <input className="input text-sm" placeholder="Remarks (optional)" value={remarks[a.application_id] || ''} onChange={(e) => setRemarks({ ...remarks, [a.application_id]: e.target.value })} />
+                <input className="input text-sm" maxLength={500} placeholder="Reason if rejecting, or payout instructions" value={remarks[a.application_id] || ''} onChange={(e) => setRemarks({ ...remarks, [a.application_id]: e.target.value })} />
                 <div className="flex gap-2">
                   {a.status === 'pending' && <><button onClick={() => review(a, 'approved')} className="btn-primary text-xs py-1.5">Approve</button><button onClick={() => review(a, 'rejected')} className="btn-danger text-xs py-1.5">Reject</button></>}
                   {a.status === 'approved' && <button onClick={() => review(a, 'disbursed')} className="btn-primary text-xs py-1.5">Mark disbursed</button>}

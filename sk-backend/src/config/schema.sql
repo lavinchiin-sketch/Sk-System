@@ -231,6 +231,8 @@ CREATE TABLE IF NOT EXISTS Document_request (
   purpose       VARCHAR(255),
   status        ENUM('pending','processing','ready','released','rejected') NOT NULL DEFAULT 'pending',
   remarks       VARCHAR(500),
+  pickup_at VARCHAR(16),
+  pickup_location VARCHAR(160),
   released_by   INT NULL,
   released_at   DATETIME,
   requested_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

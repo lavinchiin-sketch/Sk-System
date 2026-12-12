@@ -41,7 +41,7 @@ export default function ServiceFinder({ portals }) {
   const portal = portals.find(item => item.key === role);
   return <section id="portals" className="service-finder entry-directory" aria-labelledby="services-title" data-selected={role}>
     <div className="entry-selector">
-      <h2 id="services-title">Choose your portal</h2>
+      <h2 id="services-title">Find a service</h2>
       <div className="entry-roles" role="group" aria-label="Portal role">
         {portals.map(({ key, title, Icon }) => <button type="button" key={key} aria-pressed={role === key} onClick={() => {setRole(key); setQuery('');}}>
           <Icon size={20} aria-hidden="true" /><strong>{title}</strong><span aria-hidden="true">›</span>
@@ -49,7 +49,7 @@ export default function ServiceFinder({ portals }) {
       </div>
       <a href="#gabay" className="entry-help">Sign-in guide</a>
     </div>
-    <div className="entry-catalog">
+    <div key={role} className="entry-catalog">
       <div className="entry-catalog-head"><h3>{portal.title}</h3><a href={`#sign-in/${role}`}>Sign in <ArrowUpRight size={16} aria-hidden="true" /></a></div>
       <label className="finder-search"><Search size={18} aria-hidden="true" /><input type="search" aria-label="Search services" placeholder="Search services…" value={query} onChange={event => setQuery(event.target.value)} /></label>
       {matches.length === 0 && <p role="status">No matching services. <button onClick={() => setQuery('')}>Show all</button></p>}

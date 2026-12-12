@@ -5,7 +5,7 @@ const { HttpError, asyncHandler } = require('../utils/http');
 async function loadUser(userId) {
   const [rows] = await pool.query(
     `SELECT u.user_id, u.full_name, u.email, u.phone_number, u.role, u.is_active, u.must_change_password,
-            o.official_id, y.youth_id
+            o.official_id, o.committee, o.position, y.youth_id
      FROM Users u
      LEFT JOIN Sk_official o ON o.user_id = u.user_id
      LEFT JOIN Youth_profile y ON y.user_id = u.user_id

@@ -1,3 +1,4 @@
+import { pickupTime } from './Pickup';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FileText, Printer } from 'lucide-react';
@@ -9,7 +10,9 @@ export function RequestSlip({ record }) {
   const rows = [
     ['Document', record.document_type], ['Requested by', record.full_name],
     ['Purpose', record.purpose], ['Filed', record.requested_at && fmtDate(record.requested_at)],
-    ['Status', record.status], ['Office remarks', record.remarks],
+    ['Status', record.status],
+    [record.status === 'processing' ? 'Estimate' : 'Pickup from', pickupTime(record.pickup_at)],
+    ['Location', record.pickup_location], ['Office remarks', record.remarks],
   ];
   return <article className="request-slip">
     <header><FileText size={24} aria-hidden="true" /><small>{organization.name}</small></header>

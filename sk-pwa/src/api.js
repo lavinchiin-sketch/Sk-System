@@ -82,6 +82,7 @@ export const api = {
   createTransaction: (fd) => request('/budget/transactions', { method: 'POST', body: fd, isForm: true }),
   deleteTransaction: (id) => request(`/budget/transactions/${id}`, { method: 'DELETE' }),
   // projects
+  projectLeads: () => request('/projects/leads'),
   listProjects: (p) => request(`/projects${qs(p)}`),
   getProject: (id) => request(`/projects/${id}`),
   createProject: (p) => post('/projects', p),
@@ -99,7 +100,7 @@ export const api = {
   requestDocument: (p) => post('/documents', p),
   myRequests: () => request('/documents/mine'),
   listRequests: (p) => request(`/documents${qs(p)}`),
-  updateRequest: (id, status, remarks) => patch(`/documents/${id}`, { status, remarks }),
+  updateRequest: (id, data) => patch(`/documents/${id}`, data),
   // SK records and files
   downloadRecord: (id) => request(`/records/${id}/download`, { asBlob: true }),
   setRecordSharing: (id, shared) => patch(`/records/${id}/sharing`, { shared }),

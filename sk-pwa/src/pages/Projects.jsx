@@ -43,7 +43,7 @@ function ProjectForm({ project, onClose, onDone }) {
     ...Object.fromEntries(Object.entries(project).map(([k, v]) => [k, v ?? ''])) });
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  useEffect(() => { api.listTerms().then(setTerms).catch(() => {}); api.listUsers({ role: 'sk_official', all: 1 }).then((r) => setOfficials(r.data)).catch(() => {}); }, []);
+  useEffect(() => { api.listTerms().then(setTerms).catch(() => {}); api.projectLeads().then(setOfficials).catch(() => setError('Unable to load active SK officials.')); }, []);
 
   async function submit(e) {
     e.preventDefault(); if (!f.title.trim()) return setError('Title is required.');
@@ -60,7 +60,7 @@ function ProjectForm({ project, onClose, onDone }) {
           <Field label="Budget (₱)"><input type="number" min="0" className="input" value={f.budget_allocated} onChange={set('budget_allocated')} /></Field>
           <Field label="Start date"><input type="date" className="input" value={String(f.start_date).slice(0, 10)} onChange={set('start_date')} /></Field>
           <Field label="End date"><input type="date" className="input" value={String(f.end_date).slice(0, 10)} onChange={set('end_date')} /></Field>
-          <Field label="Lead official"><select className="input" value={f.lead_official_id} onChange={set('lead_official_id')}><option value="">—</option>{officials.map((o) => <option key={o.official_id} value={o.official_id}>{o.full_name}</option>)}</select></Field>
+          <Field label="Lead official"><select className="input" value={f.lead_official_id} onChange={set('lead_official_id')}><option value="">—</option>{officials.map((o) => <option key={o.official_id} value={o.official_id}>{o.full_name}{o.committee ? ' · ' + o.committee : ''}</option>)}</select></Field>
           <Field label="SK term"><select className="input" value={f.term_id} onChange={set('term_id')}><option value="">—</option>{terms.map((t) => <option key={t.term_id} value={t.term_id}>{t.term_name}</option>)}</select></Field>
         </div>
         <Field label="Target beneficiaries"><input className="input" value={f.target_beneficiaries} onChange={set('target_beneficiaries')} /></Field>

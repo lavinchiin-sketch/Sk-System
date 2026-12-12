@@ -24,3 +24,7 @@ ALTER TABLE Users MODIFY role ENUM('super_admin','sk_official','youth','coordina
 Rebuild with `npm run build:edge` in sk-backend. From the repository root deploy using `supabase functions deploy sk-api` with the correct linked project and repository config. Verify the readiness endpoint. Publish both Pages entry points including the generated admin directory. The two logins use different storage keys but share an origin. The API enforces permissions.
 
 Sign in at `/Sk-System/admin/` and open Accounts → Coordinators → Add coordinator. Deliver the generated temporary password privately. The coordinator signs in at `/Sk-System/#sign-in/coordinator`, changes the password, and assigns a committee to an active SK member. Verify the assignment in the member's notifications and the admin activity log. Budget transactions and allocations are managed by SK members. Admin reports retain aggregate figures.
+
+## Pickup schedules
+
+Before deploying the Edge Function apply `supabase/migrations/20261212000200_document_pickup.sql` after the coordinator migration. Local installations use `npm run db:init`. Existing requests retain their statuses. SK officials can add missing schedules with Reschedule. Times use Philippine local time and notifications are in-app. Open dashboards and requests refresh every 30 seconds while visible. Run `node --test test/pickup.test.js` from sk-backend.

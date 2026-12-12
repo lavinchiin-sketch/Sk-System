@@ -19,7 +19,7 @@ const listEvents = asyncHandler(async (req, res) => {
   if (q.category) { where.push('e.category = ?'); params.push(q.category); }
   if (q.from) { where.push('e.event_date >= ?'); params.push(q.from); }
   if (q.to) { where.push('e.event_date <= ?'); params.push(q.to); }
-  if (q.upcoming === '1') where.push("e.event_date >= CURRENT_DATE AND e.status != 'cancelled'");
+  if (q.upcoming === '1') where.push("e.event_date >= CURRENT_DATE AND e.status IN ('planned','ongoing')");
   const W = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM Event e ${W}`, params);
   const [rows] = await pool.query(`${EVENT_SELECT} ${W} ORDER BY e.event_date DESC LIMIT ? OFFSET ?`, [...params, pg.limit, pg.offset]);

@@ -1,6 +1,7 @@
 const { pool, withTx } = require('../config/db');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields } = require('../utils/http');
 const { notify, notifyAdmins } = require('../utils/notify');
+const { planUpdate, pickupMessage } = require('../utils/pickup');
 const { audit } = require('../utils/audit');
 
 const DOC_TYPES = ['Certificate of Indigency', 'Certificate of Residency', 'Good Moral Certificate', 'SK Clearance', 'Barangay ID Endorsement', 'Other'];
@@ -56,21 +57,24 @@ const listRequests = asyncHandler(async (req, res) => {
   res.json(pageResult(rows, total, pg));
 });
 
-// PATCH /api/documents/:id  { status, remarks? }
+// Confirm the transition under a row lock so two officials cannot release twice.
 const updateRequest = asyncHandler(async (req, res) => {
-  const { status, remarks } = req.body;
-  if (!['processing', 'ready', 'released', 'rejected'].includes(status)) throw new HttpError(400, 'Invalid status.');
-  if (status === 'rejected' && !String(remarks || '').trim()) throw new HttpError(400, 'Explain why the request was rejected.');
+  const { status } = req.body;
   const record = await withTx(async (conn) => {
     const [[row]] = await conn.query(
       'SELECT req.*, y.user_id FROM Document_request req JOIN Youth_profile y ON y.youth_id = req.youth_id WHERE req.request_id = ? FOR UPDATE',
       [req.params.id]);
     if (!row) throw new HttpError(404, 'Request not found.');
+    const plan = planUpdate(row, req.body);
     const released = status === 'released';
     const sameStatus = row.status === status;
-    await conn.query('UPDATE Document_request SET status=?, remarks=?, released_by=?, released_at=? WHERE request_id=?',
-      [status, blankToNull(remarks), released ? (sameStatus ? row.released_by : req.user.user_id) : null,
-       released ? (sameStatus ? row.released_at : new Date()) : null, row.request_id]);
+    if (sameStatus && plan.at === row.pickup_at && plan.place === row.pickup_location && (plan.remarks || '') === (row.remarks || '')) {
+      throw new HttpError(400, 'Change the schedule or note before sending an update.');
+    }
+    await conn.query(`UPDATE Document_request SET status=?, remarks=?, pickup_at=?, pickup_location=?,
+      released_by=?, released_at=CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END WHERE request_id=?`,
+      [status, plan.remarks || null, plan.at, plan.place, released ? req.user.user_id : null, released, row.request_id]);
+    if (row.user_id) await notify(row.user_id, pickupMessage(row, status, plan), conn);
     if (!sameStatus) {
       await conn.query(
         `INSERT INTO Document_request_history (request_id, status, recorded_at)
@@ -78,13 +82,10 @@ const updateRequest = asyncHandler(async (req, res) => {
         [row.request_id, row.requested_at, row.request_id]);
       await conn.query('INSERT INTO Document_request_history (request_id, status) VALUES (?, ?)', [row.request_id, status]);
     }
-    return row;
+    return { notified: !!row.user_id };
   });
-  if (record.user_id && record.status !== status) {
-    await notify(record.user_id, { title: `Document request ${status}`, message: record.document_type, type: 'document', link: '/documents' });
-  }
   await audit(req.user.user_id, 'document_request.update', 'Document_request', Number(req.params.id), status);
-  res.json({ message: 'Request updated.' });
+  res.json(record);
 });
 
 module.exports = { createRequest, myRequests, listRequests, updateRequest, DOC_TYPES };
