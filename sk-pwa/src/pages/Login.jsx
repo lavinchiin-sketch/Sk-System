@@ -1,3 +1,4 @@
+import CivicHeader, { MotionToggle, PortalMark } from '../components/CivicHeader';
 import LuceroBay from '../components/LuceroBay';
 import { adminSite } from '../portals';
 import React, { useEffect, useState } from 'react';
@@ -27,7 +28,7 @@ export default function Login({ onLogin }) {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
   useEffect(() => {
-    if (route === 'portals') document.getElementById(route)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    if (route === 'portals' || route === 'sign-in') document.getElementById(route)?.scrollIntoView({ behavior: document.documentElement.classList.contains('motion-paused') || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     else window.scrollTo(0, 0);
   }, [route]);
 
@@ -39,47 +40,57 @@ export default function Login({ onLogin }) {
   const portal = PORTALS.find((item) => path === `sign-in/${item.key}`);
   return (
     <div className="public-portal">
-      <header className="portal-top">
-        <div className="portal-wrap portal-top-inner">
-          <a href="#" className="portal-brand" aria-label={`${organization.name} home`}>
-            <span className="portal-brand-mark" aria-hidden="true">SK</span>
-            <span><strong>{organization.name}</strong><small>{organization.location}</small></span>
-          </a>
-          <nav aria-label="Public navigation">
-            {organization.showLuceroCensus && <a href="#barangay-profile" aria-current={communityPage ? 'page' : undefined}>Barangay</a>}
-            <a href="#barangay-map" aria-current={route === 'barangay-map' ? 'page' : undefined}>Map</a>
-            <a href="#portals" className="portal-top-action">Portals</a>
-          </nav>
-        </div>
-      </header>
+      <CivicHeader route={route} />
       {portal ? <PortalSignIn key={portal.key} portal={portal} destination={destinationFor(portal.key, new URLSearchParams(search).get('page'))} onLogin={onLogin} />
         : route === 'initial-accounts' ? <InitialAccounts />
         : route === 'barangay-map' ? <main className="portal-wrap portal-public-map"><BarangayMap /></main>
         : communityPage ? <main className="portal-wrap community-page"><LuceroProfile active={route} /></main>
         : route === 'gabay' ? <PortalGuide /> : <PortalHome />}
-      <footer className="portal-footer portal-wrap">
-        <span>{organization.community}</span>
-        <a href="#barangay-map">{organization.location || "Location"} ↗</a>
+      <footer className="civic-footer">
+        <div className="portal-wrap">
+          <a className="civic-brand" href="#"><PortalMark/><span>{organization.name}<small>{organization.community}</small></span></a>
+          <nav aria-label="Footer">
+            <a href="#gabay">Sign-in guide</a>
+            {organization.showLuceroCensus && <><a href="#mga-patakaran">Policies</a><a href="#ugnayan">Contact directory</a></>}
+            <a href="#barangay-map">Map</a>
+          </nav>
+        </div>
       </footer>
     </div>
   );
 }
 
 function PortalHome() {
+  useEffect(() => {
+    if (!window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('in-view');
+        observer.unobserve(entry.target);
+      }
+    });
+    document.querySelectorAll('.reveal-section').forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
   return (
     <main>
       <section className="bay-hero">
         <div className="portal-wrap bay-inner">
           <div className="bay-copy">
-            <p><MapPin size={16}/>{organization.location}</p>
+            <p><MapPin size={16}/>{organization.community} · {organization.location}</p>
             <h1>{organization.name}<span>Community Portal</span></h1>
-            <a href="#portals">Explore services <ArrowRight size={18}/></a>
+            <div className="hero-actions">
+              <a href="#portals">Explore services <ArrowRight size={18}/></a>
+              {organization.showLuceroCensus && <a href="#sk-council">Meet the council</a>}
+            </div>
           </div>
           <LuceroBay />
+          <MotionToggle/>
         </div>
       </section>
       <div className="portal-wrap">
-        <nav className="portal-doors" aria-label="Sign in by role">
+        <nav id="sign-in" className="portal-doors" aria-label="Sign in by role">
           {PORTALS.map(({key, title, Icon, description}) => (
             <a key={key} href={`#sign-in/${key}`} data-entry={key} className="role-login">
               <i><Icon size={24}/></i>
@@ -89,7 +100,7 @@ function PortalHome() {
           ))}
         </nav>
       <ServiceFinder portals={PORTALS} />
-      {organization.showLuceroCensus && <div className="entry-spread">
+      {organization.showLuceroCensus && <div className="entry-spread reveal-section">
         <section className="community-cover">
           {organization.showLuceroCensus && <img src={island} alt="" width="1024" height="680" />}
           <div className="cover-copy"><h2>{organization.community}</h2>
@@ -103,7 +114,7 @@ function PortalHome() {
           <nav aria-label="Community directory"><a href="#sk-council">Council directory ↗</a><a href="#mga-patakaran">Policies ↗</a></nav>
         </aside>}
       </div>}
-      <section className="community-board" aria-label="Community noticeboard">
+      <section className="community-board reveal-section" aria-label="Community noticeboard">
         <article><Megaphone/><div><small>Portal update</small><h2>Offline attendance and file uploads</h2><p>SK staff can save an event sign-up sheet before heading out and send attendance when their connection returns.</p><a href="#sign-in/sk?page=events">Open staff activities →</a></div></article>
         <article><CalendarDays/><div><small>Member calendar</small><h2>Upcoming SK activities</h2><p>Sign in to see the current schedule, venues, and registration details.</p><a href="#sign-in/youth?page=events">View activity schedule →</a></div></article>
       </section>
@@ -155,6 +166,7 @@ function PortalSignIn({ portal, destination, onLogin }) {
       <div className="portal-signin-grid">
         <section className={`portal-signin-intro portal-door-${portal.key}`}>
           <LuceroBay />
+          <MotionToggle/>
           <span aria-hidden="true" className="portal-door-mark"><portal.Icon size={28} /></span>
           <h1>{portal.title} <span>Portal</span></h1>
           <p>{portal.description}</p>

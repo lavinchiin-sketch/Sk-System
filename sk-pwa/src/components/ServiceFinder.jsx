@@ -39,9 +39,10 @@ export default function ServiceFinder({ portals }) {
   const [query, setQuery] = useState('');
   const matches = services[role].filter(row => row.join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const portal = portals.find(item => item.key === role);
-  return <section id="portals" className="service-finder entry-directory" aria-labelledby="services-title" data-selected={role}>
+  return <section id="portals" className="service-finder entry-directory reveal-section" aria-labelledby="services-title" data-selected={role}>
     <div className="entry-selector">
       <h2 id="services-title">Find a service</h2>
+      <p className="directory-help">Choose your role, then select a service to continue to sign-in.</p>
       <div className="entry-roles" role="group" aria-label="Portal role">
         {portals.map(({ key, title, Icon }) => <button type="button" key={key} aria-pressed={role === key} onClick={() => {setRole(key); setQuery('');}}>
           <Icon size={20} aria-hidden="true" /><strong>{title}</strong><span aria-hidden="true">›</span>

@@ -5,6 +5,7 @@ import NextEvent from '../components/NextEvent';
 import CoastalArt from '../components/CoastalArt';
 import React, { useEffect, useState } from 'react';
 import WorkspaceLinks from '../components/WorkspaceLinks';
+import MonthOverview from '../components/MonthOverview';
 import EventAgenda from '../components/EventAgenda';
 import { organization } from '../organization';
 import { api } from '../api';
@@ -63,7 +64,7 @@ export default function YouthHome({ user, navigate }) {
       <div className="grid lg:grid-cols-3 gap-4">
         <StatusPanel title="Document requests" empty="No document requests yet." items={docs} onOpen={() => navigate('documents')} />
         <StatusPanel title="Scholarship applications" empty="No scholarship applications yet." items={scholarships} onOpen={() => navigate('scholarships')} />
-        <EventAgenda events={dashboard.upcoming_events} navigate={navigate} />
+        <div className="space-y-4"><EventAgenda events={dashboard.upcoming_events} navigate={navigate} /><MonthOverview navigate={navigate} /></div>
       </div>
       {organization.showLuceroCensus && <details className="workspace-disclosure"><summary>Population and map</summary><LuceroSummary onOpen={() => navigate('location')} /></details>}
     </div>

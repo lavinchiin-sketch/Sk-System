@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
+import { CheckCircle2, AlertCircle } from 'lucide-react';
+
 const BADGES = {
   active: 'bg-emerald-100 text-emerald-700', inactive: 'bg-slate-100 text-slate-500',
   pending: 'bg-amber-100 text-amber-700', processing: 'bg-blue-100 text-blue-700', ready: 'bg-indigo-100 text-indigo-700',
@@ -42,10 +44,10 @@ export function HomeSkeleton() {
   );
 }
 export function ErrorBanner({ message }) {
-  return message ? <div role="alert" className="banner banner-error mb-3"><span>{message}</span></div> : null;
+  return message ? <div role="alert" className="banner banner-error mb-3"><AlertCircle size={18} aria-hidden="true"/><span>{message}</span></div> : null;
 }
 export function SuccessBanner({ message }) {
-  return message ? <div role="status" className="banner banner-success mb-3 break-words"><span>{message}</span></div> : null;
+  return message ? <div role="status" className="banner banner-success mb-3 break-words"><CheckCircle2 size={18} aria-hidden="true"/><span>{message}</span></div> : null;
 }
 export function Modal({ open, onClose, title, children, wide }) {
   const panel = useRef(null);
@@ -127,8 +129,8 @@ export function BarList({ items, colors = {}, max, suffix = '' }) {
     <div className="space-y-3">
       {items.map((it) => (
         <div key={it.label}>
-          <div className="flex justify-between text-xs text-slate-500 mb-1"><span className="capitalize">{String(it.label).replace(/_/g, ' ')}</span><span>{it.value} {suffix}</span></div>
-          <div className="h-2 bg-slate-100 rounded-full overflow-hidden"><div className={`h-full rounded-full ${colors[it.label] || 'bg-accent'}`} style={{ width: `${Math.min(100, (Number(it.value) / m) * 100)}%` }} /></div>
+          <div className="flex justify-between text-xs text-slate-500 mb-1"><span className="capitalize">{String(it.label ?? 'Unspecified').replace(/_/g, ' ')}</span><span>{it.value} {suffix}</span></div>
+          <div className="h-2 bg-slate-100 rounded-full overflow-hidden"><div className={`report-fill h-full rounded-full ${colors[it.label] || 'bg-accent'}`} style={{ width: `${Math.min(100, (Number(it.value) / m) * 100)}%` }} /></div>
         </div>
       ))}
     </div>

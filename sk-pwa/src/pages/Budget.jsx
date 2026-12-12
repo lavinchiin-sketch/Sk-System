@@ -3,11 +3,18 @@ import { api, fileUrl } from '../api';
 import { usePagedList, peso, fmtDate } from '../hooks.js';
 import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Field, Pagination, PageHeader, StatCard, Tabs } from '../components/ui.jsx';
 
+// Keep the ledger totals independent of the selected transaction tab.
+async function ledgerPage(filters) {
+  if (!filters.type) return api.listTransactions(filters);
+  const [page, totals] = await Promise.all([api.listTransactions(filters), api.listTransactions({ limit: 1 })]);
+  return { ...page, summary: totals.summary };
+}
+
 export default function Budget({ user }) {
   const canManage = user.role === 'sk_official';
   const [tab, setTab] = useState('transactions'); const [type, setType] = useState(''); const [message, setMessage] = useState('');
   const [categories, setCategories] = useState(null); const [showTx, setShowTx] = useState(false); const [catForm, setCatForm] = useState(null);
-  const { list, setPage, error, setError, reload } = usePagedList(api.listTransactions, { type: type || undefined });
+  const { list, setPage, error, setError, reload } = usePagedList(ledgerPage, { type: type || undefined });
   const loadCats = () => api.listCategories().then(setCategories).catch((e) => setError(e.message));
   useEffect(() => { loadCats(); }, []);
 
@@ -23,9 +30,9 @@ export default function Budget({ user }) {
       </PageHeader>
       <ErrorBanner message={error} /><SuccessBanner message={message} />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <StatCard label="Total income" value={peso(s.total_income)} tone="green" />
-        <StatCard label="Total expenses" value={peso(s.total_expense)} tone="red" />
-        <StatCard label="Balance" value={peso(s.total_income - s.total_expense)} tone="blue" />
+        <StatCard label="Total income" value={!list ? "—" : peso(s.total_income)} tone="green" />
+        <StatCard label="Total expenses" value={!list ? "—" : peso(s.total_expense)} tone="red" />
+        <StatCard label="Overall balance" value={!list ? "—" : peso(s.total_income - s.total_expense)} tone="blue" />
       </div>
       <Tabs tabs={[['transactions', 'Transactions'], ['categories', 'Allocations']]} active={tab} onChange={setTab} />
 

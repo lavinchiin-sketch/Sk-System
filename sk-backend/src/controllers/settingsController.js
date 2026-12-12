@@ -1,3 +1,4 @@
+const { validateTerm } = require('../utils/schedule');
 const { pool, withTx } = require('../config/db');
 const { HttpError, asyncHandler, blankToNull, requireFields } = require('../utils/http');
 
@@ -11,6 +12,7 @@ const listTerms = asyncHandler(async (req, res) => {
 
 const createTerm = asyncHandler(async (req, res) => {
   requireFields(req.body, ['term_name']);
+  validateTerm(req.body);
   const b = req.body;
   const id = await withTx(async (conn) => {
     if (b.is_active) await conn.query('UPDATE Sk_term SET is_active = FALSE');

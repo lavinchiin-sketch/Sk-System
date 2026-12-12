@@ -17,7 +17,7 @@ const adminDashboard = asyncHandler(async (req, res) => {
             COALESCE(SUM(CASE WHEN type='expense' THEN amount END),0) AS expense FROM Budget_transaction`);
   const [byClassification] = await pool.query('SELECT youth_classification AS label, COUNT(*) AS value FROM Youth_profile GROUP BY youth_classification');
   const [upcomingEvents] = await pool.query(
-    "SELECT event_id, title, event_date, venue FROM Event WHERE event_date >= CURRENT_DATE AND status IN ('planned','ongoing') ORDER BY event_date LIMIT 5");
+    "SELECT event_id, title, event_date, start_time, venue FROM Event WHERE event_date >= CURRENT_DATE AND status IN ('planned','ongoing') ORDER BY event_date, start_time, event_id LIMIT 5");
   const [activity] = await pool.query('SELECT a.log_id, a.action, a.details, a.created_at, u.full_name FROM Audit_log a LEFT JOIN Users u ON u.user_id = a.user_id ORDER BY a.log_id DESC LIMIT 8');
   const [term] = await pool.query('SELECT * FROM Sk_term WHERE is_active = TRUE LIMIT 1');
   res.json({
@@ -44,7 +44,11 @@ const reports = asyncHandler(async (req, res) => {
     projectsByStatus: await q('SELECT status AS label, COUNT(*) AS value FROM Program_project GROUP BY status'),
     budgetByCategory: await q(
       `SELECT c.category_name AS label, COALESCE(SUM(tx.amount),0) AS value FROM Budget_category c
-       LEFT JOIN Budget_transaction tx ON tx.category_id = c.category_id AND tx.type='expense' GROUP BY c.category_id ORDER BY value DESC`),
+       LEFT JOIN Budget_transaction tx ON tx.category_id = c.category_id AND tx.type='expense' GROUP BY c.category_id, c.category_name
+       UNION ALL
+       SELECT 'Unallocated' AS label, SUM(amount) AS value FROM Budget_transaction
+       WHERE type='expense' AND category_id IS NULL HAVING COUNT(*) > 0
+       ORDER BY value DESC`),
   });
 });
 
@@ -57,11 +61,11 @@ const youthDashboard = asyncHandler(async (req, res) => {
   const [[apps]] = await pool.query("SELECT SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status='approved' THEN 1 ELSE 0 END) AS approved FROM Scholarship_application WHERE youth_id = ?", [yid]);
   const [[att]] = await pool.query('SELECT COUNT(*) AS total FROM Event_attendance WHERE youth_id = ?', [yid]);
   const [upcomingEvents] = await pool.query(
-    `SELECT e.event_id, e.title, e.event_date, e.venue, r.event_id IS NOT NULL AS registered, w.event_id IS NOT NULL AS waitlisted
+    `SELECT e.event_id, e.title, e.event_date, e.start_time, e.venue, r.event_id IS NOT NULL AS registered, w.event_id IS NOT NULL AS waitlisted
      FROM Event e LEFT JOIN Event_registration r ON r.event_id = e.event_id AND r.youth_id = ?
      LEFT JOIN Event_waitlist w ON w.event_id = e.event_id AND w.youth_id = ?
      WHERE e.event_date >= CURRENT_DATE AND e.status IN ('planned', 'ongoing')
-     ORDER BY e.event_date, e.event_id LIMIT 5`, [yid, yid]);
+     ORDER BY e.event_date, e.start_time, e.event_id LIMIT 5`, [yid, yid]);
   const [recentRequests] = await pool.query(
     'SELECT request_id, document_type, requested_at, status, pickup_at, pickup_location, remarks, released_at FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC LIMIT 4', [yid]);
   const [recentApplications] = await pool.query(

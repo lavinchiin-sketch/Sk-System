@@ -482,6 +482,7 @@ var require_authController = __commonJS({
     var me = asyncHandler(async (req, res) => res.json(sessionUser(req.user)));
     var updateMe = asyncHandler(async (req, res) => {
       const name = blankToNull(req.body.full_name);
+      if (req.body.full_name !== void 0 && !name) throw new HttpError(400, "Enter your full name.");
       await pool.query(
         "UPDATE Users SET full_name = COALESCE(?, full_name), phone_number = ? WHERE user_id = ?",
         [name, blankToNull(req.body.phone_number), req.user.user_id]
@@ -874,6 +875,39 @@ var require_usersController = __commonJS({
   }
 });
 
+// src/utils/schedule.js
+var require_schedule = __commonJS({
+  "src/utils/schedule.js"(exports, module) {
+    var { HttpError } = require_http();
+    function checkDate(value) {
+      if (!value) return;
+      const date = /* @__PURE__ */ new Date(value + "T00:00:00Z");
+      if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+        throw new HttpError(400, "Enter a valid calendar date.");
+      }
+    }
+    function validateTerm({ start_date, end_date }) {
+      checkDate(start_date);
+      checkDate(end_date);
+      if (start_date && end_date && end_date < start_date) throw new HttpError(400, "Term end must be on or after its start.");
+    }
+    function eventSchedule(b) {
+      checkDate(b.event_date);
+      const time = (value) => {
+        if (!value) return null;
+        if (!/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(value)) throw new HttpError(400, "Enter a valid event time.");
+        return value.length === 5 ? value + ":00" : value;
+      };
+      const start = time(b.start_time), end = time(b.end_time);
+      if (start && end && end <= start) throw new HttpError(400, "End time must be after the start time.");
+      const budget = Number(b.budget_allocated || 0);
+      if (!Number.isFinite(budget) || budget < 0) throw new HttpError(400, "Enter a non-negative event budget.");
+      return { start, end, budget };
+    }
+    module.exports = { validateTerm, eventSchedule };
+  }
+});
+
 // src/utils/notify.js
 var require_notify = __commonJS({
   "src/utils/notify.js"(exports, module) {
@@ -898,6 +932,7 @@ var require_notify = __commonJS({
 // src/controllers/eventsController.js
 var require_eventsController = __commonJS({
   "src/controllers/eventsController.js"(exports, module) {
+    var { eventSchedule } = require_schedule();
     var { isPostgres, pool, withTx } = require_db();
     var { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields } = require_http();
     var { audit } = require_audit();
@@ -938,7 +973,8 @@ var require_eventsController = __commonJS({
       if (q.upcoming === "1") where.push("e.event_date >= CURRENT_DATE AND e.status IN ('planned','ongoing')");
       const W = where.length ? `WHERE ${where.join(" AND ")}` : "";
       const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM Event e ${W}`, params);
-      const [rows] = await pool.query(`${EVENT_SELECT} ${W} ORDER BY e.event_date DESC LIMIT ? OFFSET ?`, [...params, pg.limit, pg.offset]);
+      const direction = q.upcoming === "1" ? "ASC" : "DESC";
+      const [rows] = await pool.query(`${EVENT_SELECT} ${W} ORDER BY e.event_date ${direction}, e.start_time, e.event_id LIMIT ? OFFSET ?`, [...params, pg.limit, pg.offset]);
       res.json(pageResult(rows, total, pg));
     });
     var getEvent = asyncHandler(async (req, res) => {
@@ -1045,6 +1081,7 @@ var require_eventsController = __commonJS({
       );
     }
     function fields(b) {
+      const { start, end, budget } = eventSchedule(b);
       return [
         blankToNull(b.term_id),
         b.title.trim(),
@@ -1052,9 +1089,9 @@ var require_eventsController = __commonJS({
         b.category || "Other",
         blankToNull(b.venue),
         b.event_date,
-        blankToNull(b.start_time),
-        blankToNull(b.end_time),
-        Number(b.budget_allocated) || 0
+        start,
+        end,
+        budget
       ];
     }
     var createEvent = asyncHandler(async (req, res) => {
@@ -1675,6 +1712,7 @@ var require_recordsController = __commonJS({
 // src/controllers/settingsController.js
 var require_settingsController = __commonJS({
   "src/controllers/settingsController.js"(exports, module) {
+    var { validateTerm } = require_schedule();
     var { pool, withTx } = require_db();
     var { HttpError, asyncHandler, blankToNull, requireFields } = require_http();
     var listTerms = asyncHandler(async (req, res) => {
@@ -1686,6 +1724,7 @@ var require_settingsController = __commonJS({
     });
     var createTerm = asyncHandler(async (req, res) => {
       requireFields(req.body, ["term_name"]);
+      validateTerm(req.body);
       const b = req.body;
       const id = await withTx(async (conn) => {
         if (b.is_active) await conn.query("UPDATE Sk_term SET is_active = FALSE");
@@ -1752,7 +1791,7 @@ var require_dashboardController = __commonJS({
       );
       const [byClassification] = await pool.query("SELECT youth_classification AS label, COUNT(*) AS value FROM Youth_profile GROUP BY youth_classification");
       const [upcomingEvents] = await pool.query(
-        "SELECT event_id, title, event_date, venue FROM Event WHERE event_date >= CURRENT_DATE AND status IN ('planned','ongoing') ORDER BY event_date LIMIT 5"
+        "SELECT event_id, title, event_date, start_time, venue FROM Event WHERE event_date >= CURRENT_DATE AND status IN ('planned','ongoing') ORDER BY event_date, start_time, event_id LIMIT 5"
       );
       const [activity] = await pool.query("SELECT a.log_id, a.action, a.details, a.created_at, u.full_name FROM Audit_log a LEFT JOIN Users u ON u.user_id = a.user_id ORDER BY a.log_id DESC LIMIT 8");
       const [term] = await pool.query("SELECT * FROM Sk_term WHERE is_active = TRUE LIMIT 1");
@@ -1781,7 +1820,11 @@ var require_dashboardController = __commonJS({
         projectsByStatus: await q("SELECT status AS label, COUNT(*) AS value FROM Program_project GROUP BY status"),
         budgetByCategory: await q(
           `SELECT c.category_name AS label, COALESCE(SUM(tx.amount),0) AS value FROM Budget_category c
-       LEFT JOIN Budget_transaction tx ON tx.category_id = c.category_id AND tx.type='expense' GROUP BY c.category_id ORDER BY value DESC`
+       LEFT JOIN Budget_transaction tx ON tx.category_id = c.category_id AND tx.type='expense' GROUP BY c.category_id, c.category_name
+       UNION ALL
+       SELECT 'Unallocated' AS label, SUM(amount) AS value FROM Budget_transaction
+       WHERE type='expense' AND category_id IS NULL HAVING COUNT(*) > 0
+       ORDER BY value DESC`
         )
       });
     });
@@ -1793,11 +1836,11 @@ var require_dashboardController = __commonJS({
       const [[apps]] = await pool.query("SELECT SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status='approved' THEN 1 ELSE 0 END) AS approved FROM Scholarship_application WHERE youth_id = ?", [yid]);
       const [[att]] = await pool.query("SELECT COUNT(*) AS total FROM Event_attendance WHERE youth_id = ?", [yid]);
       const [upcomingEvents] = await pool.query(
-        `SELECT e.event_id, e.title, e.event_date, e.venue, r.event_id IS NOT NULL AS registered, w.event_id IS NOT NULL AS waitlisted
+        `SELECT e.event_id, e.title, e.event_date, e.start_time, e.venue, r.event_id IS NOT NULL AS registered, w.event_id IS NOT NULL AS waitlisted
      FROM Event e LEFT JOIN Event_registration r ON r.event_id = e.event_id AND r.youth_id = ?
      LEFT JOIN Event_waitlist w ON w.event_id = e.event_id AND w.youth_id = ?
      WHERE e.event_date >= CURRENT_DATE AND e.status IN ('planned', 'ongoing')
-     ORDER BY e.event_date, e.event_id LIMIT 5`,
+     ORDER BY e.event_date, e.start_time, e.event_id LIMIT 5`,
         [yid, yid]
       );
       const [recentRequests] = await pool.query(

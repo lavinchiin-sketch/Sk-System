@@ -4,7 +4,10 @@ const assets=/* build-assets */ [];
 const version='development';
 const cacheName=prefix+version;
 const shell=new URL('index.html',scope).href;
-const urls=new Set([...assets,'index.html','manifest.json','icon-192.png','icon-512.png'].map(name=>new URL(name,scope).href));
+const adminShell=new URL('admin/index.html',scope).href;
+const navigation=new Map([[scope.pathname,shell],[new URL(shell).pathname,shell],
+  [new URL('admin/',scope).pathname,adminShell],[new URL(adminShell).pathname,adminShell]]);
+const urls=new Set([...assets,'index.html','manifest.json','icon-192.png','icon-512.png','lucero-mark.svg','admin/index.html'].map(name=>new URL(name,scope).href));
 
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
@@ -24,9 +27,9 @@ self.addEventListener('fetch',event=>{
   if(req.method!=='GET') return;
   const url=new URL(req.url);
   if(url.origin!==scope.origin) return;
-  if(req.mode==='navigate' && [scope.pathname,new URL(shell).pathname].includes(url.pathname)){
-    event.respondWith(fetch(req,{cache:'no-cache'}).catch(async()=> (await (await caches.open(cacheName)).match(shell)) || Response.error()));
-  } else if(urls.has(url.href) && url.href!==shell){
+  if(req.mode==='navigate' && navigation.has(url.pathname)){
+    event.respondWith(fetch(req,{cache:'no-cache'}).catch(async()=> (await (await caches.open(cacheName)).match(navigation.get(url.pathname))) || Response.error()));
+  } else if(urls.has(url.href) && !navigation.has(url.pathname)){
     event.respondWith((async()=> (await (await caches.open(cacheName)).match(req)) || fetch(req))());
   }
 });

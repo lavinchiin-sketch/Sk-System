@@ -6,7 +6,9 @@ import App from './App.jsx';
 import './index.css';
 import './role-design.css';
 import './theme.css';
+import './civic.css';
 
+document.documentElement.classList.toggle('motion-paused', localStorage.getItem('sk_motion') === 'paused');
 function openLegacyAdminLink() {
   if (!adminSite && location.hash.split('?')[0] === '#sign-in/admin') {
     location.replace(portalUrl('admin'));

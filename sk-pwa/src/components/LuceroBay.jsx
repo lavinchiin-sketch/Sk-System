@@ -21,7 +21,7 @@ export default function LuceroBay() {
       <path d="M394 113h222q-5-13-43-12a35 35 0 0 0-68-9q-32-17-45 11z"/>
       <path d="M86 181h230l-56-8q-6-19-28-14a32 32 0 0 0-61 11z"/>
     </g>
-    <g fill="none" stroke="#154b49" strokeWidth="3.5" strokeLinecap="round">
+    <g className="bay-birds" fill="none" stroke="#154b49" strokeWidth="3.5" strokeLinecap="round">
       <path d="M256 88q16 0 22 10 4-14 21-18M311 116q12 1 15 9 5-10 17-11M230 121q9 0 13 6 4-8 11-9"/>
     </g>
     <path fill="#87c8b6" d="M20 292Q170 198 234 221T385 241Q523 145 740 211V322H20Z"/>
@@ -41,7 +41,11 @@ export default function LuceroBay() {
       <path d="M144 306Q238 324 354 303" fill="none" stroke="#ffb356" strokeWidth="6"/>
       <path d="M255 191l-31 9 31 6Z" fill="#ec583d"/>
     </g>
-    <path d="M112 333q110-10 277 0M57 356h100m159 0h154m82-31h104" stroke="#b0f4df" strokeWidth="4" fill="none" strokeLinecap="round"/>
+    <path className="bay-ripples" d="M112 333q110-10 277 0M57 356h100m159 0h154m82-31h104" stroke="#b0f4df" strokeWidth="4" fill="none" strokeLinecap="round"/>
+    <g fill="#fffde5" className="bay-sparkles">
+      {[ [480,312], [130,317], [584,345], [225,346], [388,327] ].map(([x,y], index) =>
+        <path key={x} style={{animationDelay: index * .65 + 's'}} d={`M${x} ${y-6}q0 6 7 6-7 0-7 6 0-6-7-6 7 0 7-6`} />)}
+    </g>
     <path fill="#066965" d="M0 390Q160 331 358 372T740 328V400H0Z"/>
   </svg>;
 }

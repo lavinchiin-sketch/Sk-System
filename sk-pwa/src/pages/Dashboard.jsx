@@ -42,7 +42,7 @@ export default function Dashboard({ user, navigate, summary }) {
           <ReviewQueue pending={d.pending} navigate={navigate} admin={false} />
           <EventAgenda events={d.upcomingEvents} navigate={navigate} />
         </div>
-        <MonthOverview events={d.upcomingEvents} navigate={navigate} />
+        <MonthOverview navigate={navigate} />
       </div>
       <details className="workspace-disclosure"><summary>Youth by classification</summary>
         <div className="p-5"><BarList items={d.byClassification} /></div>

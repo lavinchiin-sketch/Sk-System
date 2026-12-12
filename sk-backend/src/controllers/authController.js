@@ -33,6 +33,7 @@ const me = asyncHandler(async (req, res) => res.json(sessionUser(req.user)));
 
 const updateMe = asyncHandler(async (req, res) => {
   const name = blankToNull(req.body.full_name);
+  if (req.body.full_name !== undefined && !name) throw new HttpError(400, 'Enter your full name.');
   await pool.query('UPDATE Users SET full_name = COALESCE(?, full_name), phone_number = ? WHERE user_id = ?',
     [name, blankToNull(req.body.phone_number), req.user.user_id]);
   res.json(sessionUser(await loadUser(req.user.user_id)));

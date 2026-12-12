@@ -5,7 +5,7 @@ import { ErrorBanner, SuccessBanner, Spinner, Field, PageHeader, StatusBadge } f
 
 export default function Settings() {
   const [s, setS] = useState(null); const [terms, setTerms] = useState(null); const [error, setError] = useState(''); const [message, setMessage] = useState('');
-  const [t, setT] = useState({ term_name: '', start_date: '', end_date: '', is_active: true }); const [busy, setBusy] = useState(false);
+  const [t, setT] = useState({ term_name: '', start_date: '', end_date: '', is_active: false }); const [busy, setBusy] = useState(false);
   const loadTerms = () => api.listTerms().then(setTerms).catch((e) => setError(e.message));
   useEffect(() => { api.getSettings().then(setS).catch((e) => setError(e.message)); loadTerms(); }, []);
 
@@ -16,10 +16,12 @@ export default function Settings() {
   async function addTerm(e) {
     e.preventDefault(); setError(''); setMessage('');
     if (!t.term_name.trim()) return setError('Enter a term name, e.g. 2026-2029.');
-    try { await api.createTerm(t); setT({ term_name: '', start_date: '', end_date: '', is_active: true }); setMessage('Term added.'); loadTerms(); } catch (err) { setError(err.message); }
+    if (t.end_date && t.start_date && t.end_date < t.start_date) return setError('Term end must be on or after its start.');
+    setBusy(true);
+    try { await api.createTerm(t); setT({ term_name: '', start_date: '', end_date: '', is_active: false }); setMessage('Term added.'); loadTerms(); } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   async function activate(id) { try { await api.activateTerm(id); loadTerms(); } catch (e) { setError(e.message); } }
-  if (!s || !terms) return <Spinner />;
+  if (!s || !terms) return error ? <ErrorBanner message={error} /> : <Spinner />;
   const set = (k) => (e) => setS({ ...s, [k]: e.target.value });
 
   return (
@@ -49,11 +51,12 @@ export default function Settings() {
             ))}
           </div>
         )}
-        <form onSubmit={addTerm} className="grid sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100">
-          <input className="input" placeholder="e.g. 2026-2029" value={t.term_name} onChange={(e) => setT({ ...t, term_name: e.target.value })} />
-          <input type="date" className="input" value={t.start_date} onChange={(e) => setT({ ...t, start_date: e.target.value })} />
-          <input type="date" className="input" value={t.end_date} onChange={(e) => setT({ ...t, end_date: e.target.value })} />
-          <button type="submit" className="btn-primary">Add term</button>
+        <form onSubmit={addTerm} className="grid sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
+          <Field label="Term name"><input required className="input" placeholder="e.g. 2026-2029" value={t.term_name} onChange={(e) => setT({ ...t, term_name: e.target.value })} /></Field>
+          <Field label="Starts"><input type="date" className="input" value={t.start_date} onChange={(e) => setT({ ...t, start_date: e.target.value })} /></Field>
+          <Field label="Ends"><input type="date" min={t.start_date} className="input" value={t.end_date} onChange={(e) => setT({ ...t, end_date: e.target.value })} /></Field>
+          <label className="sm:col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={t.is_active} onChange={(e) => setT({ ...t, is_active: e.target.checked })} /> Set as active and replace the current term</label>
+          <button type="submit" disabled={busy} className="btn-primary">Add term</button>
         </form>
       </div>
     </div>

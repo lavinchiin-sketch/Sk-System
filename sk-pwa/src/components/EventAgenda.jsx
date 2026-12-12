@@ -12,7 +12,7 @@ export default function EventAgenda({ events, navigate }) {
         const date = new Date(String(event.event_date).slice(0, 10) + 'T12:00:00');
         return <li key={event.event_id}><button onClick={() => navigate('events', { eventId: event.event_id })}>
           <time dateTime={event.event_date} aria-label={fmtDate(event.event_date)}><small>{date.toLocaleString('en-PH', { month: 'short' })}</small><strong>{date.getDate()}</strong></time>
-          <span><b>{event.title}</b><span className="agenda-place">{[event.venue, event.registered ? 'Signed up' : event.waitlisted ? 'Waitlisted' : ''].filter(Boolean).join(' · ')}</span></span>
+          <span><b>{event.title}</b><span className="agenda-place">{[event.start_time?.slice(0,5), event.venue, event.registered ? 'Signed up' : event.waitlisted ? 'Waitlisted' : ''].filter(Boolean).join(' · ')}</span></span>
           <span className="agenda-arrow" aria-hidden="true">›</span>
         </button></li>;
       })}

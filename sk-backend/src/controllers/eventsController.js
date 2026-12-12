@@ -1,3 +1,4 @@
+const { eventSchedule } = require('../utils/schedule');
 const { isPostgres, pool, withTx } = require('../config/db');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields } = require('../utils/http');
 const { audit } = require('../utils/audit');
@@ -22,7 +23,8 @@ const listEvents = asyncHandler(async (req, res) => {
   if (q.upcoming === '1') where.push("e.event_date >= CURRENT_DATE AND e.status IN ('planned','ongoing')");
   const W = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM Event e ${W}`, params);
-  const [rows] = await pool.query(`${EVENT_SELECT} ${W} ORDER BY e.event_date DESC LIMIT ? OFFSET ?`, [...params, pg.limit, pg.offset]);
+  const direction = q.upcoming === '1' ? 'ASC' : 'DESC';
+  const [rows] = await pool.query(`${EVENT_SELECT} ${W} ORDER BY e.event_date ${direction}, e.start_time, e.event_id LIMIT ? OFFSET ?`, [...params, pg.limit, pg.offset]);
   res.json(pageResult(rows, total, pg));
 });
 
@@ -128,8 +130,9 @@ async function saveCapacity(conn, id, value) {
 }
 
 function fields(b) {
+  const { start, end, budget } = eventSchedule(b);
   return [blankToNull(b.term_id), b.title.trim(), blankToNull(b.description), b.category || 'Other', blankToNull(b.venue),
-    b.event_date, blankToNull(b.start_time), blankToNull(b.end_time), Number(b.budget_allocated) || 0];
+    b.event_date, start, end, budget];
 }
 
 const createEvent = asyncHandler(async (req, res) => {

@@ -2,14 +2,16 @@ import React, { useState } from 'react';
 import { api, auth } from '../api';
 import { ErrorBanner, SuccessBanner, Field } from '../components/ui.jsx';
 
-export default function Profile({ user }) {
+export default function Profile({ user, onUserChange }) {
   const [fullName, setFullName] = useState(user.full_name); const [phone, setPhone] = useState(user.phone_number || '');
   const [current, setCurrent] = useState(''); const [next, setNext] = useState(''); const [confirm, setConfirm] = useState('');
   const [error, setError] = useState(''); const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false);
 
   async function saveProfile(e) {
-    e.preventDefault(); setError(''); setMessage(''); setBusy(true);
-    try { const u = await api.updateMe({ full_name: fullName, phone_number: phone }); auth.setUser(u); setMessage('Profile updated.'); }
+    e.preventDefault(); setError(''); setMessage('');
+    if (!fullName.trim()) return setError('Enter your full name.');
+    setBusy(true);
+    try { const u = await api.updateMe({ full_name: fullName, phone_number: phone }); auth.setUser(u); onUserChange(u); setMessage('Profile updated.'); }
     catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   async function savePassword(e) {

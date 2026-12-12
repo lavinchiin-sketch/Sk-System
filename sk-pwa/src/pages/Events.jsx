@@ -65,6 +65,8 @@ function EventForm({ event, onClose, onDone }) {
   async function submit(e) {
     e.preventDefault(); setError('');
     if (!f.title.trim() || !f.event_date) return setError('Title and date are required.');
+    if (f.start_time && f.end_time && f.end_time.slice(0,5) <= f.start_time.slice(0,5)) return setError('End time must be after the start time.');
+    if (Number(f.budget_allocated) < 0) return setError('Enter a non-negative event budget.');
     setBusy(true);
     try { editing ? await api.updateEvent(event.event_id, f) : await api.createEvent(f); onDone(); } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
@@ -77,7 +79,7 @@ function EventForm({ event, onClose, onDone }) {
           <Field label="Category"><select className="input" value={f.category} onChange={set('category')}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label="Venue"><input className="input" value={f.venue} onChange={set('venue')} /></Field>
           <Field label="Date"><input type="date" className="input" value={String(f.event_date).slice(0, 10)} onChange={set('event_date')} /></Field>
-          <Field label="Budget (₱)"><input type="number" min="0" className="input" value={f.budget_allocated} onChange={set('budget_allocated')} /></Field>
+          <Field label="Budget (₱)"><input type="number" min="0" step="0.01" className="input" value={f.budget_allocated} onChange={set('budget_allocated')} /></Field>
           <Field label="Registration capacity" hint="Leave blank for unlimited spots."><input type="number" min="1" max="100000" step="1" className="input" value={f.capacity} onChange={set('capacity')} /></Field>
           <Field label="Start time"><input type="time" className="input" value={String(f.start_time).slice(0, 5)} onChange={set('start_time')} /></Field>
           <Field label="End time"><input type="time" className="input" value={String(f.end_time).slice(0, 5)} onChange={set('end_time')} /></Field>

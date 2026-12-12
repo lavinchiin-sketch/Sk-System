@@ -180,7 +180,7 @@ export default function App() {
         <p className="text-sm mb-2">You can still save a file on this device and send it when you reconnect.</p>
         <button className="btn-secondary" onClick={() => navigate('records')}>Open offline uploads</button>
       </aside>}
-      <Page user={user} navigate={navigate} {...pageOptions} summary={summary} onUnreadChange={setUnread} />
+      <Page user={user} navigate={navigate} {...pageOptions} summary={summary} onUnreadChange={setUnread} onUserChange={setUser} />
     </AppShell>
   );
 }

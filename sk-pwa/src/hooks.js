@@ -39,7 +39,7 @@ export const fmtDate = (d) => (d ? new Date(String(d).replace(' ', 'T')).toLocal
 
 // Time-of-day greeting in Filipino, used on the home screens.
 export function greeting(now = new Date()) {
-  const hour = now.getHours();
+  const hour = (now.getUTCHours() + 8) % 24;
   if (hour < 12) return 'Magandang umaga';
   if (hour < 14) return 'Magandang tanghali';
   if (hour < 18) return 'Magandang hapon';
