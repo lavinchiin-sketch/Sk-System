@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
-export default defineConfig({ plugins: [react(), {
+export default defineConfig({ build: { rollupOptions: { input: ['index.html', 'admin/index.html'] } }, plugins: [react(), {
   name:'sk-offline-shell',
   generateBundle(_, bundle) {
     const assets=Object.keys(bundle).filter(name => !name.endsWith('.map')).sort();

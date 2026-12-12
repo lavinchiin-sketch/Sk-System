@@ -29,7 +29,7 @@ async function main() {
       }, admin.user_id);
       const [profile] = await conn.query('INSERT INTO Youth_profile (full_name, created_by) VALUES (?, ?)', [youthName, admin.user_id]);
       const youth = await createYouthAccount(conn, profile.insertId, { email: email('youth') }, admin.user_id);
-      const portalUrl = (key) => `http://localhost:5173/#sign-in/${key}`;
+      const portalUrl = (key) => key === 'admin' ? 'http://localhost:5173/admin/' : `http://localhost:5173/#sign-in/${key}`;
       const rows = [
         ['Admin', adminName, admin.email, admin.temp_password, portalUrl('admin')],
         ['SK Member', officialName, official.email, official.temp_password, portalUrl('sk')],

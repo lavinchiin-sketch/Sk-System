@@ -21,8 +21,11 @@ const announcements = require('../controllers/announcementsController');
 const router = express.Router();
 const admin = [authenticate, authorize('super_admin')];
 const staff = [authenticate, authorize('super_admin', 'sk_official')];
+const council = [authenticate, authorize('sk_official')];
+const coordinator = [authenticate, authorize('coordinator')];
 const youthOnly = [authenticate, authorize('youth')];
-const anyone = [authenticate];
+const signedIn = [authenticate];
+const anyone = [authenticate, authorize('youth', 'sk_official', 'super_admin')];
 
 // ----- Auth -----
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
@@ -38,6 +41,9 @@ router.post('/users/role-accounts', ...admin, users.createRoleAccounts);
 router.post('/users/member-pair', ...admin, users.createMemberPair);
 router.post('/users/officials', ...admin, users.createOfficial);
 router.post('/users/admins', ...admin, users.createAdmin);
+router.post('/users/coordinators', ...admin, users.createCoordinator);
+router.get('/team', ...coordinator, users.team);
+router.patch('/team/:id', ...coordinator, users.assignCommittee);
 router.patch('/users/:id', ...admin, users.updateUser);
 router.post('/users/:id/reset-password', ...admin, users.resetPassword);
 
@@ -63,12 +69,12 @@ router.post('/events/:id/attendance', ...staff, events.markAttendance);
 router.delete('/events/:id/attendance/:youthId', ...staff, events.removeAttendance);
 
 // ----- Budget -----
-router.get('/budget/categories', ...staff, budget.listCategories);
-router.post('/budget/categories', ...admin, budget.createCategory);
-router.patch('/budget/categories/:id', ...admin, budget.updateCategory);
-router.get('/budget/transactions', ...staff, budget.listTransactions);
-router.post('/budget/transactions', ...staff, upload.single('receipt'), budget.createTransaction);
-router.delete('/budget/transactions/:id', ...admin, budget.deleteTransaction);
+router.get('/budget/categories', ...council, budget.listCategories);
+router.post('/budget/categories', ...council, budget.createCategory);
+router.patch('/budget/categories/:id', ...council, budget.updateCategory);
+router.get('/budget/transactions', ...council, budget.listTransactions);
+router.post('/budget/transactions', ...council, upload.single('receipt'), budget.createTransaction);
+router.delete('/budget/transactions/:id', ...council, budget.deleteTransaction);
 
 // ----- Programs & projects -----
 router.get('/projects', ...anyone, programs.listProjects);
@@ -112,10 +118,10 @@ router.post('/announcements', ...staff, announcements.create);
 router.delete('/announcements/:id', ...staff, announcements.remove);
 
 // ----- Notifications -----
-router.get('/notifications', ...anyone, notifs.list);
-router.get('/notifications/unread-count', ...anyone, notifs.unreadCount);
-router.patch('/notifications/read-all', ...anyone, notifs.markAllRead);
-router.patch('/notifications/:id/read', ...anyone, notifs.markRead);
+router.get('/notifications', ...signedIn, notifs.list);
+router.get('/notifications/unread-count', ...signedIn, notifs.unreadCount);
+router.patch('/notifications/read-all', ...signedIn, notifs.markAllRead);
+router.patch('/notifications/:id/read', ...signedIn, notifs.markRead);
 
 // ----- Dashboards -----
 router.get('/dashboard/admin', ...staff, dash.adminDashboard);

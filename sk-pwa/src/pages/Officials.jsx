@@ -6,7 +6,7 @@ import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Fi
 
 const POSITIONS = ['SK Chairperson', 'SK Kagawad', 'SK Secretary', 'SK Treasurer', 'SK Member'];
 
-const ROLES = [['sk_official', 'SK Members'], ['youth', 'Youth Members'], ['super_admin', 'Administrators']];
+const ROLES = [['sk_official', 'SK Members'], ['youth', 'Youth Members'], ['coordinator','Coordinators'], ['super_admin', 'Administrators']];
 
 export default function Officials({ user, navigate }) {
   const [role, setRole] = useState('sk_official');
@@ -14,7 +14,7 @@ export default function Officials({ user, navigate }) {
   const [listVersion, setListVersion] = useState(0);
   return (
     <div className="space-y-4">
-      <PageHeader title="Member Accounts" subtitle="Manage sign-in access for SK members, youth members, and administrators">
+      <PageHeader title="Member Accounts" subtitle="Manage sign-in access for SK members, youth, coordinators, and administrators">
         <button onClick={() => setRoleAccountsOpen(true)} className="btn-primary text-sm">Create Admin, SK, and Youth accounts</button>
         {role === 'youth' && <button onClick={() => navigate('youth')} className="btn-primary text-sm">Open Youth Profiling</button>}
       </PageHeader>
@@ -42,7 +42,7 @@ function AccountList({ role, user }) {
     <div className="space-y-4">
       {role === 'youth'
         ? <p className="text-sm text-slate-600">To issue a youth login, open the member’s profile in Youth Profiling and select Create youth account.</p>
-        : <button onClick={() => setShowAdd(true)} className="btn-primary text-sm">{role === 'sk_official' ? '+ Add SK member' : '+ Add administrator'}</button>}
+        : <button onClick={() => setShowAdd(true)} className="btn-primary text-sm">{role === 'sk_official' ? '+ Add SK member' : role === 'coordinator' ? '+ Add coordinator' : '+ Add administrator'}</button>}
       <div className="member-filters">
         <label>Find a member<input className="input" type="search" placeholder="Name or email" value={search} onChange={e => setSearch(e.target.value)} /></label>
         <label>Account status<select className="input" value={active} onChange={e => setActive(e.target.value)}><option value="">All statuses</option><option value="1">Active</option><option value="0">Inactive</option></select></label>
@@ -57,7 +57,7 @@ function AccountList({ role, user }) {
               {list.data.map((u) => (
                 <tr key={u.user_id} className="border-b border-slate-50 last:border-0">
                   <td data-label="Name" className="px-4 py-2.5"><p className="font-medium text-slate-700">{u.full_name}</p><p className="text-xs text-slate-400">{u.email}</p></td>
-                  <td data-label="Position" className="px-4 py-2.5 text-slate-600">{u.position || (u.role === 'youth' ? 'Youth Member' : 'Administrator')}{u.committee ? <span className="text-xs text-slate-400"> · {u.committee}</span> : ''}</td>
+                  <td data-label="Position" className="px-4 py-2.5 text-slate-600">{u.position || (u.role === 'youth' ? 'Youth Member' : u.role === 'coordinator' ? 'Coordinator' : 'Administrator')}{u.committee ? <span className="text-xs text-slate-400"> · {u.committee}</span> : ''}</td>
                   <td data-label="Last login" className="px-4 py-2.5 text-slate-500 text-xs">{u.last_login_at ? fmtDate(u.last_login_at) : 'Never'}</td>
                   <td data-label="Status" className="px-4 py-2.5"><StatusBadge status={u.is_active ? 'active' : 'inactive'} /></td>
                   <td data-label="Actions" className="px-4 py-2.5 text-right whitespace-nowrap">
@@ -100,11 +100,11 @@ function AddModal({ role, onClose, onDone }) {
     e.preventDefault(); setError('');
     if (!f.full_name.trim() || !f.email.trim()) return setError('Name and email are required.');
     setBusy(true);
-    try { onDone(await (isSkMember ? api.createOfficial(f) : api.createAdmin(f))); }
+    try { onDone(await (isSkMember ? api.createOfficial(f) : role === 'coordinator' ? api.createCoordinator(f) : api.createAdmin(f))); }
     catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   return (
-    <Modal open onClose={onClose} title={isSkMember ? 'Add SK member' : 'Add administrator'}>
+    <Modal open onClose={onClose} title={isSkMember ? 'Add SK member' : role === 'coordinator' ? 'Add coordinator' : 'Add administrator'}>
       <form onSubmit={submit} className="space-y-3">
         <Field label="Full name"><input className="input" value={f.full_name} onChange={set('full_name')} required /></Field>
         <Field label="Email"><input type="email" className="input" value={f.email} onChange={set('email')} required /></Field>

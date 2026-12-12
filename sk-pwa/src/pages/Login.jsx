@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { organization } from '../organization';
-import { api, auth, publicPagesOnly } from '../api';
+import { api, auth, publicPagesOnly, adminSite } from '../api';
 import ServiceFinder, { destinationFor, services } from '../components/ServiceFinder';
 import InitialAccounts from '../components/InitialAccounts';
 import LuceroProfile, { communitySections } from './LuceroProfile';
@@ -12,8 +12,9 @@ import './portal.css';
 const PORTALS = [
   { role: 'youth', key: 'youth', title: 'Youth Member', mark: 'KK', Icon: Users, description: 'Join activities, apply for a scholarship, or request a document.' },
   { role: 'sk_official', key: 'sk', title: 'SK Member', mark: 'SK', Icon: Landmark, description: 'Update the youth registry, organize activities, and follow council programs.' },
-  { role: 'super_admin', key: 'admin', title: 'Admin', mark: 'AD', Icon: ShieldCheck, description: 'Manage accounts, review records, and oversee council services.' },
+  { role: 'coordinator', key: 'coordinator', title: 'Coordinator', Icon: ShieldCheck, description: 'Assign committees and monitor council workloads.' },
 ];
+const ADMIN = { role: 'super_admin', key: 'admin', title: 'System Admin', Icon: ShieldCheck, description: 'Manage access, review reports and monitor system activity.' };
 const currentRoute = () => window.location.hash.slice(1);
 
 export default function Login({ onLogin }) {
@@ -28,6 +29,9 @@ export default function Login({ onLogin }) {
     else window.scrollTo(0, 0);
   }, [route]);
 
+  if (adminSite) return <div className="public-portal admin-entry">
+    <PortalSignIn portal={ADMIN} destination="dashboard" onLogin={onLogin} />
+  </div>;
   const [path, search] = route.split('?');
   const communityPage = organization.showLuceroCensus && communitySections.some(([id]) => id === route);
   const portal = PORTALS.find((item) => path === `sign-in/${item.key}`);
@@ -110,7 +114,7 @@ function PortalGuide() {
       <section id="gabay" className="portal-guide">
         <h1>Sign-in guide</h1>
         <div>
-          <details><summary>Which portal should I use?</summary><p>Choose Youth Member for resident services, SK Member for council work, or Admin to manage the system.</p></details>
+          <details><summary>Which portal should I use?</summary><p>Choose Youth Member for resident services, SK Member for council work, or Coordinator to manage SK assignments.</p></details>
           <details><summary>How do I get an account?</summary><p>Contact the SK office for an account assigned to your role. Use your issued email and password to sign in.</p></details>
           {organization.showLuceroCensus && <details><summary>What can I see without an account?</summary><p>Explore the <a href="#barangay-map">map</a>, <a href="#mga-patakaran">policies</a>, or <a href="#sk-council">council directory</a>.</p></details>}
         </div>
@@ -142,7 +146,7 @@ function PortalSignIn({ portal, destination, onLogin }) {
 
   return (
     <main className="portal-wrap portal-signin" data-entry={portal.key}>
-      <a className="portal-back" href="#portals">← All portals</a>
+      {adminSite ? <p className="mb-5 font-bold">{organization.name} · System administration</p> : <a className="portal-back" href="#portals">← All portals</a>}
       <div className="portal-signin-grid">
         <section className={`portal-signin-intro portal-door-${portal.key}`}>
           <span aria-hidden="true" className="portal-door-mark"><portal.Icon size={28} /></span>
@@ -174,11 +178,11 @@ function PortalSignIn({ portal, destination, onLogin }) {
             {error && <p role="alert" className="form-error">{error}</p>}
             <button type="submit" disabled={loading} className="btn-primary w-full !py-3">{loading ? <><span className="spin" aria-hidden="true" />Signing in…</> : 'Sign in'}</button>
           </form>
-          <div className="entry-switch">
+          {!adminSite && <div className="entry-switch">
             <a href="#gabay">Get sign-in help</a>
             <div>Switch portal {PORTALS.filter(item => item.key !== portal.key).map(item =>
               <a key={item.key} href={`#sign-in/${item.key}`}>{item.title}</a>)}</div>
-          </div>
+          </div>}
           </>}
         </section>
       </div>

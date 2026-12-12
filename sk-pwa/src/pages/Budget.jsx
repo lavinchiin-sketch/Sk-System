@@ -4,7 +4,7 @@ import { usePagedList, peso, fmtDate } from '../hooks.js';
 import { StatusBadge, ErrorBanner, SuccessBanner, Spinner, EmptyState, Modal, Field, Pagination, PageHeader, StatCard, Tabs } from '../components/ui.jsx';
 
 export default function Budget({ user }) {
-  const isAdmin = user.role === 'super_admin';
+  const canManage = user.role === 'sk_official';
   const [tab, setTab] = useState('transactions'); const [type, setType] = useState(''); const [message, setMessage] = useState('');
   const [categories, setCategories] = useState(null); const [showTx, setShowTx] = useState(false); const [catForm, setCatForm] = useState(null);
   const { list, setPage, error, setError, reload } = usePagedList(api.listTransactions, { type: type || undefined });
@@ -43,7 +43,7 @@ export default function Budget({ user }) {
                       <td data-label="Description" className="px-4 py-2.5"><p className="text-slate-700">{t.description}</p><p className="text-xs text-slate-400">{[t.event_title, t.project_title].filter(Boolean).join(' · ')}{t.receipt_path && <> <a href={fileUrl(t.receipt_path)} target="_blank" rel="noreferrer" className="text-accent">receipt</a></>}</p></td>
                       <td data-label="Category" className="px-4 py-2.5 text-slate-600">{t.category_name || '—'}</td>
                       <td data-label="Amount" className={`px-4 py-2.5 text-right font-medium whitespace-nowrap ${t.type === 'income' ? 'text-emerald-600' : 'text-red-600'}`}>{t.type === 'income' ? '+' : '−'}{peso(t.amount)}</td>
-                      <td data-label="Actions" className="px-4 py-2.5 text-right">{isAdmin && <button onClick={() => remove(t)} className="text-xs text-red-500">Delete</button>}</td>
+                      <td data-label="Actions" className="px-4 py-2.5 text-right">{canManage && <button onClick={() => remove(t)} className="text-xs text-red-500">Delete</button>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -54,14 +54,14 @@ export default function Budget({ user }) {
         </>
       ) : (
         <>
-          {isAdmin && <button onClick={() => setCatForm({})} className="btn-secondary text-sm">+ Add allocation</button>}
+          {canManage && <button onClick={() => setCatForm({})} className="btn-secondary text-sm">+ Add allocation</button>}
           {!categories ? <Spinner /> : categories.length === 0 ? <EmptyState icon="💰" title="No budget allocations yet" /> : (
             <div className="grid sm:grid-cols-2 gap-3">
               {categories.map((c) => {
                 const pct = c.allocated_amount ? Math.min(100, Math.round((c.spent / c.allocated_amount) * 100)) : 0;
                 return (
                   <div key={c.category_id} className="card p-4">
-                    <div className="flex justify-between"><p className="font-medium text-slate-700">{c.category_name}</p>{isAdmin && <button onClick={() => setCatForm(c)} className="text-xs text-accent">Edit</button>}</div>
+                    <div className="flex justify-between"><p className="font-medium text-slate-700">{c.category_name}</p>{canManage && <button onClick={() => setCatForm(c)} className="text-xs text-accent">Edit</button>}</div>
                     <p className="text-xs text-slate-400">{c.term_name || ''}</p>
                     <div className="h-2 bg-slate-100 rounded-full overflow-hidden mt-3"><div className={`h-full rounded-full ${pct > 90 ? 'bg-red-500' : 'bg-accent'}`} style={{ width: `${pct}%` }} /></div>
                     <div className="flex justify-between text-xs text-slate-500 mt-1"><span>Spent {peso(c.spent)}</span><span>of {peso(c.allocated_amount)}</span></div>

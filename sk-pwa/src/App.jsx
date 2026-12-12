@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { organization } from './organization';
-import { auth, api, publicPagesOnly } from './api';
+import { auth, api, publicPagesOnly, adminSite, userKey } from './api';
 import Login from './pages/Login.jsx';
 import ForcePasswordChange from './pages/ForcePasswordChange.jsx';
 import { syncUploads } from './recordQueue';
@@ -22,17 +22,31 @@ import YouthHome from './pages/YouthHome.jsx';
 import BarangayMap from './pages/BarangayMap.jsx';
 import Announcements from './pages/Announcements.jsx';
 
-const ADMIN_PAGES = { announcements: Announcements, location: BarangayMap, dashboard: Dashboard, youth: YouthProfiling, officials: Officials, events: Events, budget: Budget, projects: Projects,
-  scholarships: Scholarships, documents: Documents, records: Records, reports: Reports, settings: Settings, notifications: Notifications, profile: Profile };
+import Coordinator from './pages/Coordinator';
+
+const STAFF_PAGES = { announcements: Announcements, location: BarangayMap, dashboard: Dashboard, youth: YouthProfiling, events: Events, budget: Budget, projects: Projects,
+  scholarships: Scholarships, documents: Documents, records: Records, reports: Reports, notifications: Notifications, profile: Profile };
 const YOUTH_PAGES = { records: Records, announcements: Announcements, location: BarangayMap, dashboard: YouthHome, events: Events, scholarships: Scholarships, documents: Documents, notifications: Notifications, profile: Profile };
 
+const ADMIN_PAGES = {dashboard: Dashboard, officials: Officials, reports: Reports, settings: Settings,
+  youth: YouthProfiling, notifications: Notifications, profile: Profile, records: Records, scholarships: Scholarships};
+const COORDINATOR_PAGES = {dashboard: Coordinator, notifications: Notifications, profile: Profile};
+const pagesFor = role => {
+  if (role === 'super_admin') return ADMIN_PAGES;
+  if (role === 'coordinator') return COORDINATOR_PAGES;
+  return role === 'sk_official' ? STAFF_PAGES : YOUTH_PAGES;
+};
+
 export default function App() {
-  const [user, setUser] = useState(() => publicPagesOnly ? null : auth.getUser());
+  const [user, setUser] = useState(() => {
+    const saved = auth.getUser();
+    return publicPagesOnly || (saved?.role === 'super_admin') !== adminSite ? null : saved;
+  });
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const connection = () => setOnline(navigator.onLine);
     const session = event => {
-      if (!event.key || event.key === 'sk_user') window.location.reload();
+      if (!event.key || event.key === userKey) window.location.reload();
     };
     window.addEventListener('online', connection);
     window.addEventListener('offline', connection);
@@ -45,8 +59,7 @@ export default function App() {
   }, []);
   const readPage = () => {
     const key = window.location.hash.replace(/^#workspace\//, '');
-    const pages = user?.role === 'youth' ? YOUTH_PAGES : ADMIN_PAGES;
-    if (user?.role !== 'super_admin' && ['settings', 'officials'].includes(key)) return 'dashboard';
+    const pages = pagesFor(user?.role);
     return user && Object.hasOwn(pages,key) ? key : 'dashboard';
   };
   const [view, setView] = useState(readPage);
@@ -68,7 +81,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', restore);
   }, [user]);
   useEffect(() => {
-    if (!user || user.must_change_password || user.role === 'youth') return;
+    if (!user || user.must_change_password || !['sk_official','super_admin'].includes(user.role)) return;
     const sync = () => syncUploads(user.user_id).catch(() => {});
     sync();
     const timer = setInterval(sync, 30000);
@@ -83,7 +96,7 @@ export default function App() {
     if (!user || user.must_change_password) return;
     const load = () => {
       api.unreadCount().then((d) => setUnread(d.unread)).catch(() => {});
-      if (user.role !== 'youth') api.adminDashboard().then((d) => setPending(d.pending)).catch(() => {});
+      if (user.role === 'sk_official') api.adminDashboard().then((d) => setPending(d.pending)).catch(() => {});
     };
     load(); const t = setInterval(load, 30000); return () => clearInterval(t);
   }, [user, view]);
@@ -102,17 +115,29 @@ export default function App() {
 
   const isYouth = user.role === 'youth';
   const isAdmin = user.role === 'super_admin';
-  const NAV = isYouth ? [
+  const isCoordinator = user.role === 'coordinator';
+  const personal = { section: 'Account', items: [
+    {key:'notifications',label:'Notifications',count:unread}, {key:'profile',label:'Profile'}
+  ] };
+  const NAV = isCoordinator ? [{section:'Council',items:[{key:'dashboard',label:'SK assignments'}]}, personal]
+    : isAdmin ? [
+      {section:'Administration',items:[
+        {key:'dashboard',label:'Monitoring'}, {key:'officials',label:'Accounts'},
+        {key:'reports',label:'Reports'}, {key:'settings',label:'System settings'}
+      ]},
+      {section:'Member services',items:[
+        {key:'youth',label:'Youth profiles'}, {key:'records',label:'File access'}, {key:'scholarships',label:'Scholarships'}
+      ]}, personal
+    ] : isYouth ? [
     { section: 'Menu', items: [
       { key: 'dashboard', label: 'Home', icon: '⌂' }, { key: 'events', label: 'Events', icon: '📅' }, { key: 'location', label: 'Barangay Map', icon: '⌖' }, { key: 'announcements', label: 'Announcements', icon: '📢' },
       { key: 'scholarships', label: 'Scholarships', icon: '🎓' }, { key: 'documents', label: 'Document Requests', icon: '📄' }, { key: 'records', label: 'SK Files', icon: '🗂' },
     ] },
     { section: 'Account', items: [{ key: 'notifications', label: 'Notifications', icon: '🔔', count: unread }, { key: 'profile', label: 'Profile', icon: '⚙' }] },
   ] : [
-    { section: 'Main', items: [{ key: 'dashboard', label: isAdmin ? 'Admin' : 'Council desk', icon: '⌂' }, { key: 'location', label: 'Barangay Map', icon: '⌖' }] },
+    { section: 'Main', items: [{ key: 'dashboard', label: 'Council desk', icon: '⌂' }, { key: 'location', label: 'Barangay Map', icon: '⌖' }] },
     { section: 'Youth', items: [
       { key: 'youth', label: 'Youth Profiling', icon: '👥' },
-      ...(isAdmin ? [{ key: 'officials', label: 'Member Accounts', icon: '🏛' }] : []),
       { key: 'events', label: 'Events & Activities', icon: '📅' },
     ] },
     { section: 'Finance & Programs', items: [
@@ -121,17 +146,17 @@ export default function App() {
     ] },
     { section: 'Governance', items: [{ key: 'records', label: 'Records & Files', icon: '🗂' }, { key: 'announcements', label: 'Announcements', icon: '📢' }] },
     { section: 'System', items: [
-      { key: 'reports', label: 'Reports & Analytics', icon: '📊' }, ...(isAdmin ? [{ key: 'settings', label: 'Settings', icon: '🔧' }] : []),
+      { key: 'reports', label: 'Reports & Analytics', icon: '📊' },
       { key: 'notifications', label: 'Notifications', icon: '🔔', count: unread }, { key: 'profile', label: 'Profile', icon: '⚙' },
     ] },
   ];
 
-  const pages = isYouth ? YOUTH_PAGES : ADMIN_PAGES;
-  const Page = pages[view] || pages.dashboard;
+  const pages = pagesFor(user.role);
+  const Page = Object.hasOwn(pages, view) ? pages[view] : pages.dashboard;
   return (
-    <AppShell navItems={NAV} active={view} onNavigate={navigate} user={user} brand={{ name: organization.name, sub: isYouth ? 'Youth Portal' : isAdmin ? 'Admin Console' : 'SK Member Portal' }}
+    <AppShell navItems={NAV} active={view} onNavigate={navigate} user={user} brand={{ name: organization.name, sub: isYouth ? 'Youth Portal' : isAdmin ? 'Admin Console' : isCoordinator ? 'Coordinator' : 'SK Member Portal' }}
       onLogout={logout}>
-      {!online && view !== 'records' && !isYouth && <aside className="card p-4 mb-4" role="status">
+      {!online && view !== 'records' && !isYouth && !isCoordinator && <aside className="card p-4 mb-4" role="status">
         <strong>You’re offline</strong>
         <p className="text-sm mb-2">You can still save a file on this device and send it when you reconnect.</p>
         <button className="btn-secondary" onClick={() => navigate('records')}>Open offline uploads</button>

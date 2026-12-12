@@ -22,7 +22,7 @@ export default function InitialAccounts() {
       })));
       const rows = await Promise.all(accounts.map(async ({ id, role, portal }) => {
         const signature = await crypto.subtle.sign('HMAC', key, encode('SK Lucero initial account/' + id));
-        return [role, id + '@sk-lucero.invalid', hex(signature).slice(0, 32), location.origin + location.pathname + '#sign-in/' + portal];
+        return [role, id + '@sk-lucero.invalid', hex(signature).slice(0, 32), new URL(portal === 'admin' ? 'admin/' : '#sign-in/' + portal, location.href).href];
       }));
       const header = ['Role', 'Username (email)', 'Temporary password', 'Sign-in link'].map(value => ({ value, fontWeight: 'bold' }));
       const columns = [17, 32, 38, 68].map(width => ({ width }));

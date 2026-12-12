@@ -3,10 +3,13 @@ export const publicPagesOnly = import.meta.env.VITE_PUBLIC_ONLY === 'true';
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 const FILE_BASE = API_BASE.replace(/\/api\/?$/, '');
 
-const getToken = () => localStorage.getItem('sk_token');
-const setToken = (t) => (t ? localStorage.setItem('sk_token', t) : localStorage.removeItem('sk_token'));
-const getUser = () => { const r = localStorage.getItem('sk_user'); return r ? JSON.parse(r) : null; };
-const setUser = (u) => (u ? localStorage.setItem('sk_user', JSON.stringify(u)) : localStorage.removeItem('sk_user'));
+export const adminSite = document.documentElement.hasAttribute('data-admin');
+export const userKey = adminSite ? 'sk_admin_user' : 'sk_user';
+const tokenKey = adminSite ? 'sk_admin_token' : 'sk_token';
+const getToken = () => localStorage.getItem(tokenKey);
+const setToken = (t) => (t ? localStorage.setItem(tokenKey, t) : localStorage.removeItem(tokenKey));
+const getUser = () => { const r = localStorage.getItem(userKey); return r ? JSON.parse(r) : null; };
+const setUser = (u) => (u ? localStorage.setItem(userKey, JSON.stringify(u)) : localStorage.removeItem(userKey));
 export const fileUrl = (p) => (p ? (p.startsWith('http') ? p : `${FILE_BASE}${p}`) : null);
 
 async function request(path, { method = 'GET', body, isForm = false, auth = true, asBlob = false } = {}) {
@@ -48,6 +51,9 @@ export const api = {
   listUsers: (p) => request(`/users${qs(p)}`),
   createRoleAccounts: (p) => post('/users/role-accounts', p),
   createOfficial: (p) => post('/users/officials', p),
+  createCoordinator: p => post('/users/coordinators', p),
+  team: () => request('/team'),
+  assignCommittee: (id, committee) => patch('/team/' + id, { committee }),
   createAdmin: (p) => post('/users/admins', p),
   updateUser: (id, p) => patch(`/users/${id}`, p),
   resetPassword: (id) => post(`/users/${id}/reset-password`, {}),

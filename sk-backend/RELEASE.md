@@ -12,3 +12,15 @@
 Use an approved test cohort from the SK office. Run one document request from Youth submission through SK review, ready-for-pickup, and release. Confirm that the Youth account sees the full recorded status history and that an unrelated Youth account cannot see the request. Run a capacity-one event with two youth accounts, cancel the confirmed spot, and confirm the other account is promoted and notified. Review the steps on a phone.
 
 Record who tested, the date, the scenario, what happened, and what needs fixing. Verify the same scenarios in the intended hosted environment before opening access to residents. A public launch also needs a chosen account recovery process and administrator MFA.
+
+## Coordinator and budget permissions
+
+Apply the PostgreSQL migration `supabase/migrations/20261212000100_coordinator.sql` on existing installations before deploying the updated `sk-api` Edge Function. For existing MySQL installations, run the following once instead.
+
+```sql
+ALTER TABLE Users MODIFY role ENUM('super_admin','sk_official','youth','coordinator') NOT NULL;
+```
+
+Rebuild with `npm run build:edge` in sk-backend. From the repository root deploy using `supabase functions deploy sk-api` with the correct linked project and repository config. Verify the readiness endpoint. Publish both Pages entry points including the generated admin directory. The two logins use different storage keys but share an origin. The API enforces permissions.
+
+Sign in at `/Sk-System/admin/` and open Accounts → Coordinators → Add coordinator. Deliver the generated temporary password privately. The coordinator signs in at `/Sk-System/#sign-in/coordinator`, changes the password, and assigns a committee to an active SK member. Verify the assignment in the member's notifications and the admin activity log. Budget transactions and allocations are managed by SK members. Admin reports retain aggregate figures.

@@ -52,27 +52,57 @@ const createMemberAccounts = (includeAdmin) => asyncHandler(async (req, res) => 
   res.set('Cache-Control', 'no-store').status(201).json(accounts);
 });
 
-async function insertAdminAccount(conn, { full_name, email, phone_number, password }, createdBy) {
+async function insertAdminAccount(conn, { full_name, email, phone_number, password }, createdBy, role = 'super_admin') {
   const em = String(email).trim().toLowerCase();
-  if (!isAccountEmail(em)) throw new HttpError(400, 'Enter a valid administrator email.');
+  if (!isAccountEmail(em)) throw new HttpError(400, 'Enter a valid account email.');
   const temp = password || generatePassword();
   const [r] = await conn.query(
     `INSERT INTO Users (full_name, email, phone_number, password, role, must_change_password, created_by)
-     VALUES (?, ?, ?, ?, 'super_admin', TRUE, ?)`, [full_name.trim(), em, blankToNull(phone_number), await hash(temp), createdBy]);
+     VALUES (?, ?, ?, ?, ?, TRUE, ?)`, [full_name.trim(), em, blankToNull(phone_number), await hash(temp), role, createdBy]);
   return { user_id: r.insertId, email: em, temp_password: temp };
 }
 
-const createAdmin = asyncHandler(async (req, res) => {
+const createSystemUser = role => asyncHandler(async (req, res) => {
   requireFields(req.body, ['full_name', 'email']);
-  const account = await insertAdminAccount(pool, req.body, req.user.user_id);
-  await audit(req.user.user_id, 'admin.create', 'Users', account.user_id, account.email);
-  res.status(201).json(account);
+  const account = await insertAdminAccount(pool, req.body, req.user.user_id, role);
+  await audit(req.user.user_id, role + '.create', 'Users', account.user_id, account.email);
+  res.set('Cache-Control', 'no-store').status(201).json(account);
+});
+const createAdmin = createSystemUser('super_admin');
+const createCoordinator = createSystemUser('coordinator');
+
+const team = asyncHandler(async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT o.official_id, u.full_name, o.position, o.committee,
+      (SELECT COUNT(*) FROM Program_project p WHERE p.lead_official_id=o.official_id AND p.status='ongoing') AS projects,
+      (SELECT COUNT(*) FROM Event e WHERE e.created_by=u.user_id AND e.event_date>=CURRENT_DATE AND e.status!='cancelled') AS events
+     FROM Sk_official o JOIN Users u ON u.user_id=o.user_id
+     WHERE u.role='sk_official' AND u.is_active=TRUE AND o.status='active' ORDER BY u.full_name`);
+  res.json(rows);
+});
+
+const assignCommittee = asyncHandler(async (req, res) => {
+  const id = Number(req.params.id);
+  const committee = typeof req.body.committee === 'string' ? req.body.committee.trim() : '';
+  if (!Number.isSafeInteger(id) || !committee || committee.length > 100)
+    throw new HttpError(400, 'Choose a member and enter a committee of up to 100 characters.');
+  await withTx(async conn => {
+    const [[member]] = await conn.query(
+      `SELECT o.user_id FROM Sk_official o JOIN Users u ON u.user_id=o.user_id
+       WHERE o.official_id=? AND o.status='active' AND u.role='sk_official' AND u.is_active=TRUE FOR UPDATE`, [id]);
+    if (!member) throw new HttpError(404, 'Active SK member not found.');
+    await conn.query('UPDATE Sk_official SET committee=? WHERE official_id=?', [committee,id]);
+    await conn.query('INSERT INTO Notifications (user_id,title,message) VALUES (?,?,?)',
+      [member.user_id,'Committee assignment', 'Your coordinator assigned you to ' + committee + '.']);
+  });
+  await audit(req.user.user_id, 'committee.assign', 'Sk_official', id, committee);
+  res.json({ committee });
 });
 
 const listUsers = asyncHandler(async (req, res) => {
   const pg = getPage(req);
   const role = req.query.role || 'sk_official';
-  const where = role === 'all' ? ["u.role IN ('sk_official','super_admin')"] : ['u.role = ?'];
+  const where = role === 'all' ? ["u.role IN ('sk_official','super_admin','coordinator')"] : ['u.role = ?'];
   const params = role === 'all' ? [] : [role];
   where.push('u.email NOT LIKE ?');
   params.push(`%${DEMO_EMAIL_SUFFIX}`);
@@ -120,4 +150,4 @@ const resetPassword = asyncHandler(async (req, res) => {
   res.json({ email: u.email, temp_password: temp });
 });
 
-module.exports = { createOfficial, createMemberPair: createMemberAccounts(false), createRoleAccounts: createMemberAccounts(true), createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount, insertAdminAccount };
+module.exports = { team, assignCommittee, createCoordinator, createOfficial, createMemberPair: createMemberAccounts(false), createRoleAccounts: createMemberAccounts(true), createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount, insertAdminAccount };

@@ -91,10 +91,11 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
       <button onClick={onLogout} className="signout"><LogOut size={16} aria-hidden="true" />Sign out</button>
     </div>
   );
-  const shortcuts = [
+  const shortcuts = user.role === 'coordinator'
+    ? [['dashboard','Team'],['notifications','Updates'],['profile','Profile']] : [
     ['dashboard', 'Home'],
     user.role === 'super_admin' ? ['officials', 'Accounts'] : user.role === 'youth' ? ['documents', 'Requests'] : ['youth', 'Registry'],
-    ['events', 'Events'], ['notifications', 'Updates'],
+    user.role === 'super_admin' ? ['reports','Reports'] : ['events', 'Events'], ['notifications', 'Updates'],
   ];
   const current = items.find((i) => i.key === active);
   const unread = items.find((i) => i.key === 'notifications')?.count || 0;
@@ -114,7 +115,7 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
           <div className="px-4 md:px-7 flex items-center gap-2 sm:gap-3">
             <button type="button" onClick={() => setOpen(true)} className="lg:hidden icon-button" aria-label="Open navigation"><Menu size={22} aria-hidden="true" /></button>
             <div className="min-w-0 flex-1"><p className="header-title truncate">{current?.label || 'Dashboard'}</p><p className="hidden sm:block header-sub">{[organization.community, organization.location].filter(Boolean).join(' · ')}</p></div>
-            {user.role !== 'youth' && <SyncIndicator owner={user.user_id} open={() => onNavigate('records',{showSync:true})}/>}
+            {['sk_official','super_admin'].includes(user.role) && <SyncIndicator owner={user.user_id} open={() => onNavigate('records',{showSync:true})}/>}
             <button type="button" onClick={() => setSearchOpen(true)} className="btn-secondary !min-h-10 !px-3" aria-label="Search pages" aria-keyshortcuts="Control+k Meta+k"><Search size={17} aria-hidden="true" /><span className="hidden sm:inline">Search pages</span><kbd className="kbd hidden lg:inline">Ctrl K</kbd></button>
             <button type="button" onClick={() => onNavigate('notifications')} className="icon-button" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
               <Bell size={20} aria-hidden="true" />{unread > 0 && <span className="dot-count" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>}

@@ -758,27 +758,60 @@ var require_usersController = __commonJS({
       if (includeAdmin) await audit(admin, "admin.create", "Users", accounts.administrator.user_id, accounts.administrator.email);
       res.set("Cache-Control", "no-store").status(201).json(accounts);
     });
-    async function insertAdminAccount(conn, { full_name, email, phone_number, password }, createdBy) {
+    async function insertAdminAccount(conn, { full_name, email, phone_number, password }, createdBy, role = "super_admin") {
       const em = String(email).trim().toLowerCase();
-      if (!isAccountEmail(em)) throw new HttpError(400, "Enter a valid administrator email.");
+      if (!isAccountEmail(em)) throw new HttpError(400, "Enter a valid account email.");
       const temp = password || generatePassword();
       const [r] = await conn.query(
         `INSERT INTO Users (full_name, email, phone_number, password, role, must_change_password, created_by)
-     VALUES (?, ?, ?, ?, 'super_admin', TRUE, ?)`,
-        [full_name.trim(), em, blankToNull(phone_number), await hash(temp), createdBy]
+     VALUES (?, ?, ?, ?, ?, TRUE, ?)`,
+        [full_name.trim(), em, blankToNull(phone_number), await hash(temp), role, createdBy]
       );
       return { user_id: r.insertId, email: em, temp_password: temp };
     }
-    var createAdmin = asyncHandler(async (req, res) => {
+    var createSystemUser = (role) => asyncHandler(async (req, res) => {
       requireFields(req.body, ["full_name", "email"]);
-      const account = await insertAdminAccount(pool, req.body, req.user.user_id);
-      await audit(req.user.user_id, "admin.create", "Users", account.user_id, account.email);
-      res.status(201).json(account);
+      const account = await insertAdminAccount(pool, req.body, req.user.user_id, role);
+      await audit(req.user.user_id, role + ".create", "Users", account.user_id, account.email);
+      res.set("Cache-Control", "no-store").status(201).json(account);
+    });
+    var createAdmin = createSystemUser("super_admin");
+    var createCoordinator = createSystemUser("coordinator");
+    var team = asyncHandler(async (req, res) => {
+      const [rows] = await pool.query(
+        `SELECT o.official_id, u.full_name, o.position, o.committee,
+      (SELECT COUNT(*) FROM Program_project p WHERE p.lead_official_id=o.official_id AND p.status='ongoing') AS projects,
+      (SELECT COUNT(*) FROM Event e WHERE e.created_by=u.user_id AND e.event_date>=CURRENT_DATE AND e.status!='cancelled') AS events
+     FROM Sk_official o JOIN Users u ON u.user_id=o.user_id
+     WHERE u.role='sk_official' AND u.is_active=TRUE AND o.status='active' ORDER BY u.full_name`
+      );
+      res.json(rows);
+    });
+    var assignCommittee = asyncHandler(async (req, res) => {
+      const id = Number(req.params.id);
+      const committee = typeof req.body.committee === "string" ? req.body.committee.trim() : "";
+      if (!Number.isSafeInteger(id) || !committee || committee.length > 100)
+        throw new HttpError(400, "Choose a member and enter a committee of up to 100 characters.");
+      await withTx(async (conn) => {
+        const [[member]] = await conn.query(
+          `SELECT o.user_id FROM Sk_official o JOIN Users u ON u.user_id=o.user_id
+       WHERE o.official_id=? AND o.status='active' AND u.role='sk_official' AND u.is_active=TRUE FOR UPDATE`,
+          [id]
+        );
+        if (!member) throw new HttpError(404, "Active SK member not found.");
+        await conn.query("UPDATE Sk_official SET committee=? WHERE official_id=?", [committee, id]);
+        await conn.query(
+          "INSERT INTO Notifications (user_id,title,message) VALUES (?,?,?)",
+          [member.user_id, "Committee assignment", "Your coordinator assigned you to " + committee + "."]
+        );
+      });
+      await audit(req.user.user_id, "committee.assign", "Sk_official", id, committee);
+      res.json({ committee });
     });
     var listUsers = asyncHandler(async (req, res) => {
       const pg = getPage(req);
       const role = req.query.role || "sk_official";
-      const where = role === "all" ? ["u.role IN ('sk_official','super_admin')"] : ["u.role = ?"];
+      const where = role === "all" ? ["u.role IN ('sk_official','super_admin','coordinator')"] : ["u.role = ?"];
       const params = role === "all" ? [] : [role];
       where.push("u.email NOT LIKE ?");
       params.push(`%${DEMO_EMAIL_SUFFIX}`);
@@ -837,7 +870,7 @@ var require_usersController = __commonJS({
       await audit(req.user.user_id, "user.reset_password", "Users", id, u.email);
       res.json({ email: u.email, temp_password: temp });
     });
-    module.exports = { createOfficial, createMemberPair: createMemberAccounts(false), createRoleAccounts: createMemberAccounts(true), createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount, insertAdminAccount };
+    module.exports = { team, assignCommittee, createCoordinator, createOfficial, createMemberPair: createMemberAccounts(false), createRoleAccounts: createMemberAccounts(true), createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount, insertAdminAccount };
   }
 });
 
@@ -1829,8 +1862,11 @@ var require_routes = __commonJS({
     var router = express.Router();
     var admin = [authenticate, authorize("super_admin")];
     var staff = [authenticate, authorize("super_admin", "sk_official")];
+    var council = [authenticate, authorize("sk_official")];
+    var coordinator = [authenticate, authorize("coordinator")];
     var youthOnly = [authenticate, authorize("youth")];
-    var anyone = [authenticate];
+    var signedIn = [authenticate];
+    var anyone = [authenticate, authorize("youth", "sk_official", "super_admin")];
     var loginLimiter = rateLimit({
       windowMs: 15 * 60 * 1e3,
       max: 30,
@@ -1847,6 +1883,9 @@ var require_routes = __commonJS({
     router.post("/users/member-pair", ...admin, users.createMemberPair);
     router.post("/users/officials", ...admin, users.createOfficial);
     router.post("/users/admins", ...admin, users.createAdmin);
+    router.post("/users/coordinators", ...admin, users.createCoordinator);
+    router.get("/team", ...coordinator, users.team);
+    router.patch("/team/:id", ...coordinator, users.assignCommittee);
     router.patch("/users/:id", ...admin, users.updateUser);
     router.post("/users/:id/reset-password", ...admin, users.resetPassword);
     router.get("/youth/me", ...youthOnly, youth.getMe);
@@ -1866,12 +1905,12 @@ var require_routes = __commonJS({
     router.delete("/events/:id/registration", ...youthOnly, events.setRegistration);
     router.post("/events/:id/attendance", ...staff, events.markAttendance);
     router.delete("/events/:id/attendance/:youthId", ...staff, events.removeAttendance);
-    router.get("/budget/categories", ...staff, budget.listCategories);
-    router.post("/budget/categories", ...admin, budget.createCategory);
-    router.patch("/budget/categories/:id", ...admin, budget.updateCategory);
-    router.get("/budget/transactions", ...staff, budget.listTransactions);
-    router.post("/budget/transactions", ...staff, upload.single("receipt"), budget.createTransaction);
-    router.delete("/budget/transactions/:id", ...admin, budget.deleteTransaction);
+    router.get("/budget/categories", ...council, budget.listCategories);
+    router.post("/budget/categories", ...council, budget.createCategory);
+    router.patch("/budget/categories/:id", ...council, budget.updateCategory);
+    router.get("/budget/transactions", ...council, budget.listTransactions);
+    router.post("/budget/transactions", ...council, upload.single("receipt"), budget.createTransaction);
+    router.delete("/budget/transactions/:id", ...council, budget.deleteTransaction);
     router.get("/projects", ...anyone, programs.listProjects);
     router.post("/projects", ...staff, programs.createProject);
     router.get("/projects/:id", ...anyone, programs.getProject);
@@ -1901,10 +1940,10 @@ var require_routes = __commonJS({
     router.get("/announcements", ...anyone, announcements.list);
     router.post("/announcements", ...staff, announcements.create);
     router.delete("/announcements/:id", ...staff, announcements.remove);
-    router.get("/notifications", ...anyone, notifs.list);
-    router.get("/notifications/unread-count", ...anyone, notifs.unreadCount);
-    router.patch("/notifications/read-all", ...anyone, notifs.markAllRead);
-    router.patch("/notifications/:id/read", ...anyone, notifs.markRead);
+    router.get("/notifications", ...signedIn, notifs.list);
+    router.get("/notifications/unread-count", ...signedIn, notifs.unreadCount);
+    router.patch("/notifications/read-all", ...signedIn, notifs.markAllRead);
+    router.patch("/notifications/:id/read", ...signedIn, notifs.markRead);
     router.get("/dashboard/admin", ...staff, dash.adminDashboard);
     router.get("/dashboard/reports", ...staff, dash.reports);
     router.get("/dashboard/youth", ...youthOnly, dash.youthDashboard);

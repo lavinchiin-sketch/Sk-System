@@ -11,18 +11,22 @@ export const services = {
     ['records','Browse shared files','Open files shared with youth members.'],
   ],
   sk: [
+    ['budget','Manage budget','Record transactions and allocate funds.'],
     ['youth','Youth registry','Find and update youth profiles.'],
     ['events','Manage activities','Schedule events and record attendance.'],
     ['documents','Review requests','Process documents requested by residents.'],
     ['projects','Track projects','Review council programs and project progress.'],
     ['scholarships','Review scholarships','See programs and applications.'],
   ],
+  coordinator: [
+    ['dashboard','Manage SK members','Review workloads and assign committees.'],
+    ['notifications','Check updates','Open your notifications.'],
+    ['profile','Update profile','Manage your contact details and password.'],
+  ],
   admin: [
     ['officials','Manage accounts','Review members and account access.'],
     ['reports','View reports','Open barangay reports and summaries.'],
     ['settings','Office settings','Manage SK terms and system settings.'],
-    ['budget','Review budget','See council income and spending.'],
-    ['events','Manage activities','Review schedules and attendance.'],
   ],
 };
 

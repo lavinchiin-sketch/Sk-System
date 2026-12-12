@@ -554,3 +554,12 @@ button.portal-stat:hover { transform: translateY(-2px); box-shadow: var(--sh-2);
   }
   .mobile-shortcuts button:active { translate:0 2px; }
 }
+
+[data-entry="coordinator"], [data-role="coordinator"] {
+  --desk-base:#39235c; --desk-end:#583890; --desk-accent:#976dda; --desk-wash:#f2edff;
+  --brand:#633ba2; --brand-strong:#482979; --brand-tint:#f2edff;
+}
+[data-role="coordinator"] .field-brief { background-color:var(--desk-base); }
+[data-role="coordinator"] .mobile-shortcuts { grid-template-columns:repeat(3,1fr); }
+.field-brief button.fund-summary { background:#032d29aa; color:white; }
+.admin-entry { min-height:100dvh; background:#eef1f8; }

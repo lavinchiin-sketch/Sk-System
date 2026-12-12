@@ -31,7 +31,7 @@ export default function RoleAccounts({ onClose }) {
     setError('');
     try {
       const { default: writeXlsxFile } = await import('write-excel-file/browser');
-      const portalUrl = (key) => `${window.location.origin}${window.location.pathname}#sign-in/${key}`;
+      const portalUrl = (key) => new URL(key === 'admin' ? './' : '../#sign-in/' + key, location.href).href;
       const rows = [
         ['Admin', administrator.full_name, accounts.administrator.email, accounts.administrator.temp_password, portalUrl('admin')],
         ['SK Member', official.full_name, accounts.official.email, accounts.official.temp_password, portalUrl('sk')],

@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS Users (
   email                VARCHAR(150) NOT NULL UNIQUE,
   phone_number         VARCHAR(30),
   password             VARCHAR(255) NOT NULL,
-  role                 TEXT CHECK (role IN ('super_admin','sk_official','youth')) NOT NULL,
+  role                 TEXT CHECK (role IN ('super_admin','sk_official','youth','coordinator')) NOT NULL,
   is_active            BOOLEAN NOT NULL DEFAULT TRUE,
   must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
   last_login_at        TIMESTAMP,
