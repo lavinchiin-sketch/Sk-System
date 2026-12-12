@@ -3,7 +3,7 @@ export const publicPagesOnly = import.meta.env.VITE_PUBLIC_ONLY === 'true';
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 const FILE_BASE = API_BASE.replace(/\/api\/?$/, '');
 
-export const adminSite = document.documentElement.hasAttribute('data-admin');
+import { adminSite } from './portals';
 export const userKey = adminSite ? 'sk_admin_user' : 'sk_user';
 const tokenKey = adminSite ? 'sk_admin_token' : 'sk_token';
 const getToken = () => localStorage.getItem(tokenKey);

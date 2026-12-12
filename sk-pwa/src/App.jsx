@@ -1,6 +1,7 @@
+import { adminSite } from './portals';
 import React, { useEffect, useState } from 'react';
 import { organization } from './organization';
-import { auth, api, publicPagesOnly, adminSite, userKey } from './api';
+import { auth, api, publicPagesOnly, userKey } from './api';
 import Login from './pages/Login.jsx';
 import ForcePasswordChange from './pages/ForcePasswordChange.jsx';
 import { syncUploads } from './recordQueue';
