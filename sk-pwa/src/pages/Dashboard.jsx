@@ -20,6 +20,31 @@ export default function Dashboard({ user, navigate }) {
   const isAdmin = user.role === 'super_admin';
   const used = Number(d.budget.income) > 0 ? Math.round((d.budget.expense / d.budget.income) * 100) : null;
 
+  if (!isAdmin) return (
+    <div className="workspace-home council-desk">
+      <section className="field-brief">
+        <div>
+          <p>{organization.community} · SK Member</p>
+          <h1>{greeting()}, {user.full_name.split(' ')[0]}</h1>
+          <p>{d.youth.active} active youth · {d.pending.upcoming_events} upcoming activities</p>
+        </div>
+        <button onClick={() => navigate('events')}>Manage attendance →</button>
+      </section>
+      <WorkspaceLinks navigate={navigate} links={[['youth','Registry'],['events','Events'],['projects','Projects'],['announcements','Notices']]} />
+      <div className="field-columns">
+        <div className="space-y-4">
+          <ReviewQueue pending={d.pending} navigate={navigate} admin={false} />
+          <EventAgenda events={d.upcomingEvents} navigate={navigate} />
+        </div>
+        <MonthOverview events={d.upcomingEvents} navigate={navigate} />
+      </div>
+      <details className="workspace-disclosure"><summary>Youth by classification</summary>
+        <div className="p-5"><BarList items={d.byClassification} /></div>
+      </details>
+      {organization.showLuceroCensus && <details className="workspace-disclosure"><summary>Population and map</summary><LuceroSummary onOpen={() => navigate('location')} /></details>}
+    </div>
+  );
+
   const activityLog = (
     <div className="card p-5"><div className="flex items-center justify-between mb-3"><h2 className="section-title">Recent Activity</h2><span className="text-[11px] font-medium text-slate-400">Latest system updates</span></div>
         {d.activity.length === 0 ? <EmptyState icon="•" title="No activity yet" hint="Changes made by SK members will show up here." /> : (
@@ -35,27 +60,29 @@ export default function Dashboard({ user, navigate }) {
       </div>
   );
   return (
-    <div className={`registry-desk workspace-home ${isAdmin ? 'admin-console' : 'council-desk'}`}>
+    <div className="registry-desk workspace-home admin-console">
       <div className="dashboard-welcome text-white flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <CoastalArt /><div><p className="welcome-context">{organization.community} · {isAdmin ? 'Admin' : 'SK Member'}</p>
+        <CoastalArt /><div><p className="welcome-context">{organization.community} · Administration</p>
           <h1>{greeting()}, {user.full_name.split(' ')[0]}</h1>
-          <p className="text-sm mt-2">{d.term ? `Active term: ${d.term.term_name}` : isAdmin ? 'Set the active council term in Settings.' : 'No active council term recorded.'}</p>
+          <p className="text-sm mt-2">{d.term ? `Active term: ${d.term.term_name}` : 'Set the active council term in Settings.'}</p>
         </div>
+        <button className="fund-summary" onClick={() => navigate('budget')}>
+          <span>Available budget</span><strong>{peso(d.budget.balance)}</strong>
+          <span>{used === null ? 'No income recorded' : used + '% of income spent'}</span>
+        </button>
       </div>
 
-      <ReviewQueue pending={d.pending} navigate={navigate} admin={isAdmin}/>
-      {isAdmin && <WorkspaceLinks navigate={navigate} links={[['officials','Accounts'],['reports','Reports'],['budget','Budget'],['settings','Settings']]} />}
-      {!isAdmin && <WorkspaceLinks navigate={navigate} links={[['youth','Registry'],['events','Events'],['projects','Projects'],['reports','Reports']]} />}
-      {!isAdmin && <NextEvent event={d.upcomingEvents?.[0]} navigate={navigate} />}
+      <WorkspaceLinks navigate={navigate} links={[['officials','Accounts'],['reports','Reports'],['budget','Budget'],['settings','Settings']]} />
       <div className="registry-metrics">
         <StatCard icon={<Users size={17} />} label="Registered Youth" value={d.youth.total} tone="blue" onClick={() => navigate('youth')} />
-        <StatCard icon={<Landmark size={17} />} label="SK Officials" value={d.officials} onClick={isAdmin ? () => navigate('officials') : undefined} />
+        <StatCard icon={<Landmark size={17} />} label="SK Officials" value={d.officials} onClick={() => navigate('officials')} />
         <StatCard icon={<CalendarDays size={17} />} label="Upcoming Events" value={d.pending.upcoming_events} tone="green" onClick={() => navigate('events')} />
-        {isAdmin && <StatCard icon={<FileText size={17} />} label="Pending documents" value={d.pending.documents} onClick={() => navigate('documents')} />}
-        {isAdmin && <StatCard icon={<GraduationCap size={17} />} label="Pending scholarships" value={d.pending.scholarships} onClick={() => navigate('scholarships')} />}
+        <StatCard icon={<FileText size={17} />} label="Pending documents" value={d.pending.documents} onClick={() => navigate('documents')} />
+        <StatCard icon={<GraduationCap size={17} />} label="Pending scholarships" value={d.pending.scholarships} onClick={() => navigate('scholarships')} />
       </div>
 
-      {isAdmin && activityLog}
+      <ReviewQueue pending={d.pending} navigate={navigate} admin />
+      {activityLog}
       <details className="workspace-disclosure"><summary>Budget and youth statistics</summary><div className="registry-charts">
         <div className="card p-5 lg:col-span-1">
           <div className="flex items-center justify-between mb-3"><h2 className="section-title">Budget Utilization</h2><span className="metric-icon bg-blue-50 text-blue-700">₱</span></div>
@@ -73,8 +100,7 @@ export default function Dashboard({ user, navigate }) {
 
 
       </details>
-      {!isAdmin && activityLog}
-      {isAdmin && <NextEvent event={d.upcomingEvents?.[0]} navigate={navigate} />}
+      <NextEvent event={d.upcomingEvents?.[0]} navigate={navigate} />
       <details className="workspace-disclosure"><summary>Calendar and activities</summary><div className="registry-schedule">
         <MonthOverview events={d.upcomingEvents} navigate={navigate} />
         <EventAgenda events={d.upcomingEvents} navigate={navigate} />

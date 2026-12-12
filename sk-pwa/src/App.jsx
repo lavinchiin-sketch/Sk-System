@@ -109,7 +109,7 @@ export default function App() {
     ] },
     { section: 'Account', items: [{ key: 'notifications', label: 'Notifications', icon: '🔔', count: unread }, { key: 'profile', label: 'Profile', icon: '⚙' }] },
   ] : [
-    { section: 'Main', items: [{ key: 'dashboard', label: 'Dashboard', icon: '⌂' }, { key: 'location', label: 'Barangay Map', icon: '⌖' }] },
+    { section: 'Main', items: [{ key: 'dashboard', label: isAdmin ? 'Admin' : 'Council desk', icon: '⌂' }, { key: 'location', label: 'Barangay Map', icon: '⌖' }] },
     { section: 'Youth', items: [
       { key: 'youth', label: 'Youth Profiling', icon: '👥' },
       ...(isAdmin ? [{ key: 'officials', label: 'Member Accounts', icon: '🏛' }] : []),
