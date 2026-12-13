@@ -31,7 +31,7 @@ const primaryKeys = {
   users: 'user_id', sk_term: 'term_id', sk_official: 'official_id', youth_profile: 'youth_id',
   event: 'event_id', budget_category: 'category_id', budget_transaction: 'transaction_id',
   program_project: 'project_id', scholarship: 'scholarship_id', scholarship_application: 'application_id',
-  document_request: 'request_id', sk_record: 'record_id', announcements: 'announcement_id',
+  record_delivery: 'delivery_id', document_request: 'request_id', sk_record: 'record_id', announcements: 'announcement_id',
 };
 
 async function query(client, sql, values = []) {

@@ -70,6 +70,7 @@ const createSystemUser = role => asyncHandler(async (req, res) => {
 });
 const createAdmin = createSystemUser('super_admin');
 const createCoordinator = createSystemUser('coordinator');
+const createBarangay = createSystemUser('barangay');
 
 const team = asyncHandler(async (req, res) => {
   const [rows] = await pool.query(
@@ -93,7 +94,7 @@ const assignCommittee = asyncHandler(async (req, res) => {
     if (!member) throw new HttpError(404, 'Active SK member not found.');
     await conn.query('UPDATE Sk_official SET committee=? WHERE official_id=?', [committee,id]);
     await conn.query('INSERT INTO Notifications (user_id,title,message) VALUES (?,?,?)',
-      [member.user_id,'Committee assignment', 'Your coordinator assigned you to ' + committee + '.']);
+      [member.user_id,'Committee assignment', 'Your SK committee assignment was recorded for ' + committee + '.']);
   });
   await audit(req.user.user_id, 'committee.assign', 'Sk_official', id, committee);
   res.json({ committee });
@@ -102,7 +103,7 @@ const assignCommittee = asyncHandler(async (req, res) => {
 const listUsers = asyncHandler(async (req, res) => {
   const pg = getPage(req);
   const role = req.query.role || 'sk_official';
-  const where = role === 'all' ? ["u.role IN ('sk_official','super_admin','coordinator')"] : ['u.role = ?'];
+  const where = role === 'all' ? ["u.role IN ('sk_official','super_admin','coordinator','barangay')"] : ['u.role = ?'];
   const params = role === 'all' ? [] : [role];
   where.push('u.email NOT LIKE ?');
   params.push(`%${DEMO_EMAIL_SUFFIX}`);
@@ -150,4 +151,4 @@ const resetPassword = asyncHandler(async (req, res) => {
   res.json({ email: u.email, temp_password: temp });
 });
 
-module.exports = { team, assignCommittee, createCoordinator, createOfficial, createMemberPair: createMemberAccounts(false), createRoleAccounts: createMemberAccounts(true), createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount, insertAdminAccount };
+module.exports = { team, assignCommittee, createCoordinator, createBarangay, createOfficial, createMemberPair: createMemberAccounts(false), createRoleAccounts: createMemberAccounts(true), createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount, insertAdminAccount };

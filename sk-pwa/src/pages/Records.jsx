@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
+import { SendRecord } from './Deliveries';
+import { Send } from 'lucide-react';
 import { queuedRecords, saveUpload, manageUpload, syncTimeKey } from '../recordQueue';
 import { api } from '../api';
 import { useDebounced, usePagedList, fmtDate } from '../hooks.js';
 import { ErrorBanner, EmptyState, Modal, Field, Pagination, PageHeader, Spinner, SuccessBanner } from '../components/ui.jsx';
 
-const TYPES = ['Resolution','Meeting Minutes','CBYDP','ABYIP','Annual Budget','Accomplishment Report','Other'];
+const TYPES = ['Resolution','Meeting Minutes','CBYDP','ABYIP','Annual Budget','Accomplishment Report','Other','Meeting Notice','KK Assembly Minutes','Quarterly Financial Statement','Financial Report','Supplemental Budget','Disclosure Log'];
 const ICONS = { Resolution:'⚖', 'Meeting Minutes':'☷', CBYDP:'◎', ABYIP:'₱', 'Annual Budget':'₱', 'Accomplishment Report':'▤', Other:'▣' };
 
-export default function Records({ user, showSync }) {
+export default function Records({ user, showSync, navigate }) {
+  const [routing,setRouting] = useState(null);
   const [search,setSearch] = useState(''); const [type,setType] = useState(''); const [show,setShow] = useState(false); const [notice,setNotice] = useState('');
   const q = useDebounced(search);
   const {list,setPage,error,setError,reload} = usePagedList(api.listRecords,{search:q || undefined,type:type || undefined});
@@ -71,6 +74,7 @@ export default function Records({ user, showSync }) {
   }
   return <div className="space-y-5">
     <PageHeader title={isYouth ? "SK Files" : "Records & Files"} subtitle={isYouth ? "Files shared by your SK office" : "Organize SK resolutions, plans, minutes, budgets, and reports"}>
+      {!isYouth && <button className="btn-secondary text-sm" onClick={() => navigate('deliveries')}>Transmittals</button>}
       {!isYouth && <button onClick={() => setShow(true)} className="btn-primary text-sm">＋ Upload record</button>}
     </PageHeader>
     {!online && <p className="card p-3" role="status">{isYouth ? 'Offline. Reconnect to view shared files.' : 'Offline. Files you add will wait on this device until you reconnect.'}</p>}
@@ -82,19 +86,24 @@ export default function Records({ user, showSync }) {
       <label className="sm:w-60"><span className="sr-only">Filter by type</span><select className="input" value={type} onChange={e=>setType(e.target.value)}><option value="">All record types</option>{TYPES.map(t=><option key={t}>{t}</option>)}</select></label>
     </div>
     {!list ? (online && !error ? <Spinner/> : null) : list.data.length===0 ? <div className="card"><EmptyState icon="🗂" title="No records found" hint={isYouth ? "Files will appear here when the SK office shares them." : "Upload an SK record or change your search filter."}/></div> : <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
-      {list.data.map(r=><article key={r.record_id} className="card p-4 flex flex-col min-h-52">
+      {list.data.map(r=><article key={r.record_id} className="file-card card p-4 flex flex-col min-h-52 min-w-0">
         <div className="flex items-start gap-3"><div className="record-icon">{ICONS[r.record_type] || '▣'}</div><div className="min-w-0 flex-1"><span className="badge bg-blue-50 text-blue-700">{r.record_type}</span><h2 className="font-bold text-slate-800 mt-2 leading-snug">{r.title}</h2></div></div>
         {r.description && <p className="text-xs text-slate-500 mt-3 line-clamp-2">{r.description}</p>}
         <div className="mt-auto pt-4"><p className="text-[11px] text-slate-400">{r.record_date ? fmtDate(r.record_date) : 'No record date'}{r.term_name ? ` · ${r.term_name}` : ''}</p>
-          <div className="flex items-center justify-between gap-2 border-t border-slate-100 mt-3 pt-3"><span className="truncate text-[11px] text-slate-400">{r.shared_with_youth && !isYouth ? 'Shared with youth' : r.uploaded_by_name ? `Uploaded by ${r.uploaded_by_name}` : 'SK file'}</span><div className="flex gap-2 shrink-0">
+          <div className="flex items-center flex-wrap justify-between gap-2 border-t border-slate-100 mt-3 pt-3"><span className="truncate text-[11px] text-slate-400">{r.shared_with_youth && !isYouth ? 'Shared with youth' : r.uploaded_by_name ? `Uploaded by ${r.uploaded_by_name}` : 'SK file'}</span><div className="flex flex-wrap gap-2">
             <button className="btn-secondary !px-3 !py-1.5 text-xs" onClick={() => download(r)} aria-label={`Download ${r.title}`}>Download file</button>
             {user.role==='super_admin' && <button className="btn-danger !px-2.5 !py-1.5 text-xs" onClick={()=>remove(r)} aria-label={`Delete ${r.title}`}>Delete</button>}
           </div></div>
+          {user.role === 'sk_official' && <button className="btn-secondary w-full mt-3 text-sm" onClick={()=>setRouting(r)}><Send size={15}/> Route record</button>}
           {user.role === 'super_admin' && <button onClick={() => toggleSharing(r)} className="text-accent underline text-xs mt-3">{r.shared_with_youth ? 'Remove youth access' : 'Share with youth'}</button>}
         </div>
       </article>)}
     </div>}
     {list && <Pagination page={list.page} pages={list.pages} onChange={setPage}/>}
+    {routing && <SendRecord record={routing} close={()=>setRouting(null)} done={result=>{
+      setRouting(null);
+      setNotice('Transmittal #'+result.delivery_id+(result.status==='sent'?' sent to the barangay inbox.':' recorded. No message was sent.'));
+    }}/>}
     {show && <UploadModal owner={user.user_id} onClose={()=>setShow(false)} onDone={queued=>{setShow(false);setNotice(queued?'File saved on this device for sync.':'SK record uploaded.');if(!queued)reload();}}/>}
   </div>;
 }

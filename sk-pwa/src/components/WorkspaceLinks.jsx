@@ -1,7 +1,7 @@
 import React from 'react';
-import { LayoutDashboard, CalendarDays, MapPin, Megaphone, GraduationCap, Files, FolderOpen, Bell, UserRound, Users, Contact, Wallet, ClipboardList, ChartColumn, Settings } from 'lucide-react';
+import { Send, BookOpen, LayoutDashboard, CalendarDays, MapPin, Megaphone, GraduationCap, Files, FolderOpen, Bell, UserRound, Users, Contact, Wallet, ClipboardList, ChartColumn, Settings } from 'lucide-react';
 
-const icons = { dashboard: LayoutDashboard, events: CalendarDays, location: MapPin, announcements: Megaphone, scholarships: GraduationCap, documents: Files, records: FolderOpen, notifications: Bell, profile: UserRound, youth: Users, officials: Contact, budget: Wallet, projects: ClipboardList, reports: ChartColumn, settings: Settings };
+const icons = { deliveries:Send, guide:BookOpen, dashboard: LayoutDashboard, events: CalendarDays, location: MapPin, announcements: Megaphone, scholarships: GraduationCap, documents: Files, records: FolderOpen, notifications: Bell, profile: UserRound, youth: Users, officials: Contact, budget: Wallet, projects: ClipboardList, reports: ChartColumn, settings: Settings };
 
 export function PageIcon({ page }) {
   const Icon = icons[page] || FolderOpen;

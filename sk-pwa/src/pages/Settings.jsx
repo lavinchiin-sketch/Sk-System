@@ -16,7 +16,7 @@ export default function Settings() {
   }
   async function addTerm(e) {
     e.preventDefault(); setError(''); setMessage('');
-    if (!t.term_name.trim()) return setError('Enter a term name, e.g. 2026-2029.');
+    if (!t.term_name.trim()) return setError('Enter a term name, e.g. 2026–2030.');
     if (t.end_date && t.start_date && t.end_date < t.start_date) return setError('Term end must be on or after its start.');
     setBusy(true);
     try { await api.createTerm(t); setT({ term_name: '', start_date: '', end_date: '', is_active: false }); setMessage('Term added.'); loadTerms(); } catch (err) { setError(err.message); } finally { setBusy(false); }
@@ -43,6 +43,7 @@ export default function Settings() {
       </form>
       <div className="card p-5 space-y-3">
         <h2 className="font-semibold text-slate-800 text-sm">SK Terms</h2>
+        <p className="text-sm">RA 12232 sets a four-year elected term. Use the actual dates of office. The three-year CBYDP is a separate planning cycle.</p>
         {terms.length === 0 ? <p className="text-sm text-slate-400">No terms yet. Add the current one below.</p> : (
           <div className="divide-y divide-slate-50">
             {terms.map((x) => (
@@ -54,7 +55,7 @@ export default function Settings() {
           </div>
         )}
         <form onSubmit={addTerm} className="grid sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
-          <Field label="Term name"><input required className="input" placeholder="e.g. 2026-2029" value={t.term_name} onChange={(e) => setT({ ...t, term_name: e.target.value })} /></Field>
+          <Field label="Term name"><input required className="input" placeholder="e.g. 2026–2030" value={t.term_name} onChange={(e) => setT({ ...t, term_name: e.target.value })} /></Field>
           <Field label="Starts"><input type="date" className="input" value={t.start_date} onChange={(e) => setT({ ...t, start_date: e.target.value })} /></Field>
           <Field label="Ends"><input type="date" min={t.start_date} className="input" value={t.end_date} onChange={(e) => setT({ ...t, end_date: e.target.value })} /></Field>
           <label className="sm:col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={t.is_active} onChange={(e) => setT({ ...t, is_active: e.target.checked })} /> Set as active and replace the current term</label>

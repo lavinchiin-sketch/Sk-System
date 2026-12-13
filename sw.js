@@ -1,13 +1,13 @@
 const scope=new URL(self.registration.scope);
 const prefix='sk-system:'+scope.pathname+':';
-const assets=["pages-assets/BarlowCondensed-Bold-CQj3XIHL.ttf","pages-assets/index-DI7cIN7r.js","pages-assets/lucero-island-BEWCf89x.webp","pages-assets/main-C9gip9j-.css","pages-assets/main-DsyPYm7G.js"];
-const version="9b2d296ccbea";
+const assets=["pages-assets/BarlowCondensed-Bold-CQj3XIHL.ttf","pages-assets/index-DI7cIN7r.js","pages-assets/lucero-island-BEWCf89x.webp","pages-assets/main-C0QFldGM.js","pages-assets/main-CyiMupiy.css"];
+const version="36bcbe16814e";
 const cacheName=prefix+version;
 const shell=new URL('index.html',scope).href;
 const adminShell=new URL('admin/index.html',scope).href;
 const navigation=new Map([[scope.pathname,shell],[new URL(shell).pathname,shell],
   [new URL('admin/',scope).pathname,adminShell],[new URL(adminShell).pathname,adminShell]]);
-const urls=new Set([...assets,'index.html','manifest.json','icon-192.png','icon-512.png','lucero-mark.svg','admin/index.html'].map(name=>new URL(name,scope).href));
+const urls=new Set([...assets,'index.html','manifest.json','icon-192.png','icon-512.png','lucero-mark.svg','admin/index.html','Gabay-sa-SK.pdf'].map(name=>new URL(name,scope).href));
 
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{

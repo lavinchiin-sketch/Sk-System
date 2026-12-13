@@ -39,6 +39,7 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'SK Manag
 app.get('/api/ready', asyncHandler(async (req, res) => {
   await pool.query('SELECT user_id FROM Users LIMIT 0');
   await pool.query('SELECT r.fee_status, r.barangay_received_at, r.barangay_received_by, p.is_free, p.revision FROM Document_request r CROSS JOIN Document_fee_policy p LIMIT 0');
+  await pool.query('SELECT delivery_id FROM Record_delivery LIMIT 0');
   res.set('Cache-Control', 'no-store').json({ status: 'ready' });
 }));
 app.use('/api', routes);

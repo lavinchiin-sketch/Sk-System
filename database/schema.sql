@@ -3,7 +3,7 @@
 -- Safe to run more than once (every statement is idempotent).
 -- =====================================================================
 
--- 1. SK_TERM — the 3-year term of office (e.g. 2023-2026)
+-- 1. SK_TERM — elected term, distinct from the three-year rolling CBYDP
 CREATE TABLE IF NOT EXISTS Sk_term (
   term_id     INT AUTO_INCREMENT PRIMARY KEY,
   term_name   VARCHAR(50)  NOT NULL,
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS Users (
   email                VARCHAR(150) NOT NULL UNIQUE,
   phone_number         VARCHAR(30),
   password             VARCHAR(255) NOT NULL,
-  role                 ENUM('super_admin','sk_official','youth','coordinator') NOT NULL,
+  role                 ENUM('super_admin','sk_official','youth','coordinator','barangay') NOT NULL,
   is_active            BOOLEAN NOT NULL DEFAULT TRUE,
   must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
   last_login_at        DATETIME,
@@ -268,7 +268,7 @@ CREATE TABLE IF NOT EXISTS Sk_record (
   record_id    INT AUTO_INCREMENT PRIMARY KEY,
   term_id      INT NULL,
   title        VARCHAR(180) NOT NULL,
-  record_type  ENUM('Resolution','Meeting Minutes','CBYDP','ABYIP','Annual Budget','Accomplishment Report','Other') NOT NULL DEFAULT 'Other',
+  record_type  ENUM('Resolution','Meeting Minutes','CBYDP','ABYIP','Annual Budget','Accomplishment Report','Other','Meeting Notice','KK Assembly Minutes','Quarterly Financial Statement','Financial Report','Supplemental Budget','Disclosure Log') NOT NULL DEFAULT 'Other',
   description  VARCHAR(1000),
   record_date  DATE,
   file_path    VARCHAR(255) NOT NULL,
@@ -326,4 +326,25 @@ CREATE TABLE IF NOT EXISTS Audit_log (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_audit_created (created_at),
   FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS Record_delivery (
+  delivery_id INT AUTO_INCREMENT PRIMARY KEY,
+  record_id INT NOT NULL,
+  sender_id INT NOT NULL,
+  recipient_id INT,
+  destination VARCHAR(30) NOT NULL,
+  note VARCHAR(500),
+  sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  status VARCHAR(16) NOT NULL CHECK (status IN ('sent','received','returned','logged')),
+  reply VARCHAR(500),
+  responded_at DATETIME,
+  activity_date DATE,
+  reference_text VARCHAR(180),
+  FOREIGN KEY (record_id) REFERENCES Sk_record(record_id) ON DELETE RESTRICT,
+  FOREIGN KEY (sender_id) REFERENCES Users(user_id),
+  FOREIGN KEY (recipient_id) REFERENCES Users(user_id),
+  INDEX delivery_inbox (recipient_id, status, delivery_id),
+  CHECK ((destination='barangay' AND recipient_id IS NOT NULL AND status<>'logged')
+    OR (destination<>'barangay' AND recipient_id IS NULL AND status='logged' AND activity_date IS NOT NULL AND reference_text IS NOT NULL))
 ) ENGINE=InnoDB;

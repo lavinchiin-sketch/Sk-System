@@ -30,6 +30,14 @@ async function main() {
     await admin.query(`USE \`${database}\``);
     console.log('[DB Init] Running schema.sql...');
     await admin.query(sql);
+    const [[recordColumn]] = await admin.query("SHOW COLUMNS FROM Sk_record LIKE 'record_type'");
+    if (!recordColumn.Type.includes("'Disclosure Log'")) {
+      await admin.query("ALTER TABLE Sk_record MODIFY record_type ENUM('Resolution','Meeting Minutes','CBYDP','ABYIP','Annual Budget','Accomplishment Report','Other','Meeting Notice','KK Assembly Minutes','Quarterly Financial Statement','Financial Report','Supplemental Budget','Disclosure Log') NOT NULL DEFAULT 'Other'");
+    }
+    const [[roleColumn]] = await admin.query("SHOW COLUMNS FROM Users LIKE 'role'");
+    if (!roleColumn.Type.includes("'barangay'")) {
+      await admin.query("ALTER TABLE Users MODIFY role ENUM('super_admin','sk_official','youth','coordinator','barangay') NOT NULL");
+    }
     const [columns] = await admin.query('SHOW COLUMNS FROM Document_request');
     for (const [column, length] of [['pickup_at', 16], ['pickup_location', 160], ['fee_status', 16]]) {
       if (!columns.some(row => row.Field === column)) {

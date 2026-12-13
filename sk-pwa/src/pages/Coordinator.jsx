@@ -26,7 +26,7 @@ function Assignment({ member, onClose, onAssigned }) {
         <input autoFocus className="input mt-1" required maxLength={100} disabled={busy} value={value}
           onChange={e => setValue(e.target.value)} />
       </label>
-      <p className="text-sm">This updates the official’s dashboard and sends them a notification.</p>
+      <p className="text-sm">Record the committee assignment decided by the SK. The official will receive a notification.</p>
       <ErrorBanner message={error} />
       <button className="btn-primary w-full" disabled={busy || !value.trim() || value.trim() === member.committee}>
         {busy ? 'Saving…' : 'Assign and notify'}

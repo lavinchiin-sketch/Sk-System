@@ -4,7 +4,7 @@ const { downloadFile, removeFile } = require('../middleware/fileStore');
 const { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields, uploadUrl } = require('../utils/http');
 const { audit } = require('../utils/audit');
 
-const TYPES = ['Resolution', 'Meeting Minutes', 'CBYDP', 'ABYIP', 'Annual Budget', 'Accomplishment Report', 'Other'];
+const TYPES = ['Resolution', 'Meeting Minutes', 'CBYDP', 'ABYIP', 'Annual Budget', 'Accomplishment Report', 'Other', 'Meeting Notice', 'KK Assembly Minutes', 'Quarterly Financial Statement', 'Financial Report', 'Supplemental Budget', 'Disclosure Log'];
 
 const list = asyncHandler(async (req, res) => {
   const pg = getPage(req); const { search, type } = req.query; const where = []; const params = [];
@@ -63,6 +63,8 @@ const download = asyncHandler(async (req, res, next) => {
 const remove = asyncHandler(async (req,res) => {
   const [[record]] = await pool.query('SELECT * FROM Sk_record WHERE record_id=?',[req.params.id]);
   if (!record) throw new HttpError(404,'Record not found.');
+  const [[sent]] = await pool.query('SELECT 1 FROM Record_delivery WHERE record_id=? LIMIT 1', [record.record_id]);
+  if (sent) throw new HttpError(409, 'Keep this file with its transmittal history. Upload a revised version separately.');
   await pool.query('DELETE FROM Sk_record WHERE record_id=?',[record.record_id]);
   const filename = path.basename(record.file_path || '');
   if (filename) await removeFile(filename);

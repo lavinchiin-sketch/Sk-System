@@ -12,6 +12,7 @@ const budget = require('../controllers/budgetController');
 const programs = require('../controllers/programsController');
 const scholarships = require('../controllers/scholarshipsController');
 const documents = require('../controllers/documentsController');
+const deliveries = require('../controllers/deliveriesController');
 const records = require('../controllers/recordsController');
 const settings = require('../controllers/settingsController');
 const dash = require('../controllers/dashboardController');
@@ -41,6 +42,7 @@ router.post('/users/role-accounts', ...admin, users.createRoleAccounts);
 router.post('/users/member-pair', ...admin, users.createMemberPair);
 router.post('/users/officials', ...admin, users.createOfficial);
 router.post('/users/admins', ...admin, users.createAdmin);
+router.post('/users/barangay', ...admin, users.createBarangay);
 router.post('/users/coordinators', ...admin, users.createCoordinator);
 router.get('/team', ...coordinator, users.team);
 router.patch('/team/:id', ...coordinator, users.assignCommittee);
@@ -100,6 +102,13 @@ router.post('/documents', ...youthOnly, documents.createRequest);
 router.get('/documents/mine', ...youthOnly, documents.myRequests);
 router.get('/documents', ...staff, documents.listRequests);
 router.patch('/documents/:id', ...council, documents.updateRequest);
+
+// Only addressed barangay users can open a delivered copy or respond to it.
+router.get('/deliveries/recipients', ...council, deliveries.recipients);
+router.get('/deliveries', authenticate, authorize('sk_official','barangay','super_admin'), deliveries.list);
+router.post('/deliveries', ...council, deliveries.create);
+router.patch('/deliveries/:id', authenticate, authorize('barangay'), deliveries.respond);
+router.get('/deliveries/:id/download', authenticate, authorize('barangay'), deliveries.download);
 
 // ----- SK records and files -----
 router.get('/records', ...anyone, records.list);

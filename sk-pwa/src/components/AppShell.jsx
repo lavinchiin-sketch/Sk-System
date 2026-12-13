@@ -112,7 +112,8 @@ export default function AppShell({ navItems, active, onNavigate, user, onLogout,
       <div className="sidebar-actions"><button onClick={onLogout} className="signout"><LogOut size={16} aria-hidden="true" />Sign out</button><MotionToggle/></div>
     </div>
   );
-  const shortcuts = user.role === 'coordinator'
+  const shortcuts = user.role === 'barangay' ? [['dashboard','Inbox'],['guide','Guide'],['notifications','Updates'],['profile','Profile']]
+    : user.role === 'coordinator'
     ? [['dashboard','Team'],['notifications','Updates'],['profile','Profile']] : [
     ['dashboard', 'Home'],
     user.role === 'super_admin' ? ['officials', 'Accounts'] : user.role === 'youth' ? ['documents', 'Requests'] : ['youth', 'Registry'],

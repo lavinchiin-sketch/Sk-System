@@ -78,6 +78,7 @@ var require_postgres = __commonJS({
       program_project: "project_id",
       scholarship: "scholarship_id",
       scholarship_application: "application_id",
+      record_delivery: "delivery_id",
       document_request: "request_id",
       sk_record: "record_id",
       announcements: "announcement_id"
@@ -782,6 +783,7 @@ var require_usersController = __commonJS({
     });
     var createAdmin = createSystemUser("super_admin");
     var createCoordinator = createSystemUser("coordinator");
+    var createBarangay = createSystemUser("barangay");
     var team = asyncHandler(async (req, res) => {
       const [rows] = await pool.query(
         `SELECT o.official_id, u.full_name, o.position, o.committee,
@@ -807,7 +809,7 @@ var require_usersController = __commonJS({
         await conn.query("UPDATE Sk_official SET committee=? WHERE official_id=?", [committee, id]);
         await conn.query(
           "INSERT INTO Notifications (user_id,title,message) VALUES (?,?,?)",
-          [member.user_id, "Committee assignment", "Your coordinator assigned you to " + committee + "."]
+          [member.user_id, "Committee assignment", "Your SK committee assignment was recorded for " + committee + "."]
         );
       });
       await audit(req.user.user_id, "committee.assign", "Sk_official", id, committee);
@@ -816,7 +818,7 @@ var require_usersController = __commonJS({
     var listUsers = asyncHandler(async (req, res) => {
       const pg = getPage(req);
       const role = req.query.role || "sk_official";
-      const where = role === "all" ? ["u.role IN ('sk_official','super_admin','coordinator')"] : ["u.role = ?"];
+      const where = role === "all" ? ["u.role IN ('sk_official','super_admin','coordinator','barangay')"] : ["u.role = ?"];
       const params = role === "all" ? [] : [role];
       where.push("u.email NOT LIKE ?");
       params.push(`%${DEMO_EMAIL_SUFFIX}`);
@@ -875,7 +877,7 @@ var require_usersController = __commonJS({
       await audit(req.user.user_id, "user.reset_password", "Users", id, u.email);
       res.json({ email: u.email, temp_password: temp });
     });
-    module.exports = { team, assignCommittee, createCoordinator, createOfficial, createMemberPair: createMemberAccounts(false), createRoleAccounts: createMemberAccounts(true), createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount, insertAdminAccount };
+    module.exports = { team, assignCommittee, createCoordinator, createBarangay, createOfficial, createMemberPair: createMemberAccounts(false), createRoleAccounts: createMemberAccounts(true), createAdmin, listUsers, updateUser, resetPassword, createOfficialAccount, insertAdminAccount };
   }
 });
 
@@ -1751,6 +1753,136 @@ var require_documentsController = __commonJS({
   }
 });
 
+// src/utils/delivery.js
+var require_delivery = __commonJS({
+  "src/utils/delivery.js"(exports, module) {
+    var { HttpError } = require_http();
+    var external = ["lydc", "lgoo", "budget_review", "kk", "posting", "sk", "barangay_offline"];
+    function clean(input, limit) {
+      const value = input == null ? "" : input;
+      if (typeof value !== "string" || value.trim().length > limit) throw new HttpError(400, "Check the length of your note or reference.");
+      return value.trim() || null;
+    }
+    function delivery(body, now = Date.now()) {
+      if (!Number.isSafeInteger(body.record_id) || body.record_id < 1 || body.authorized !== true) {
+        throw new HttpError(400, "Select a record and confirm that this copy is authorized for distribution.");
+      }
+      const note = clean(body.note, 500);
+      if (body.destination === "barangay") {
+        if (!Number.isSafeInteger(body.recipient_id) || body.recipient_id < 1) throw new HttpError(400, "Choose a barangay recipient.");
+        return { status: "sent", recipient: body.recipient_id, note, date: null, reference: null };
+      }
+      if (!external.includes(body.destination) || body.recipient_id != null) throw new HttpError(400, "Select a valid action.");
+      const date = body.activity_date;
+      const today = new Date(now + 8 * 36e5).toISOString().slice(0, 10);
+      const reference = clean(body.reference_text, 180);
+      if (!reference || !/^\d{4}-\d\d-\d\d$/.test(date) || date > today || date < "1900-01-01" || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
+        throw new HttpError(400, "Enter the actual date in Philippine time and a reference or posting location.");
+      }
+      return { status: "logged", recipient: null, note, date, reference };
+    }
+    function response(body) {
+      const reply = clean(body.reply, 500);
+      if (!["received", "returned"].includes(body.status) || body.status === "returned" && !reply) {
+        throw new HttpError(400, "Acknowledge receipt or explain what needs to be corrected.");
+      }
+      return reply;
+    }
+    module.exports = { delivery, response };
+  }
+});
+
+// src/controllers/deliveriesController.js
+var require_deliveriesController = __commonJS({
+  "src/controllers/deliveriesController.js"(exports, module) {
+    var path = require_node_path();
+    var { pool, withTx, isPostgres } = require_db();
+    var { downloadFile } = require_fileStore();
+    var { HttpError, asyncHandler, getPage, pageResult } = require_http();
+    var { notify } = require_notify();
+    var { delivery, response } = require_delivery();
+    var recipients = asyncHandler(async (req, res) => {
+      const [rows] = await pool.query("SELECT user_id,full_name FROM Users WHERE role='barangay' AND is_active=TRUE ORDER BY full_name,user_id");
+      res.json(rows);
+    });
+    var list = asyncHandler(async (req, res) => {
+      const page = getPage(req);
+      const inbox = req.user.role === "barangay";
+      const scope = inbox ? "d.recipient_id=?" : "1=1";
+      const params = inbox ? [req.user.user_id] : [];
+      const [counts] = await pool.query(`SELECT d.status,COUNT(*) AS total FROM Record_delivery d WHERE ${scope} GROUP BY d.status`, params);
+      const stats = Object.fromEntries(counts.map((row) => [row.status, Number(row.total)]));
+      const status = req.query.status;
+      if (status && !["sent", "received", "returned", "logged"].includes(status)) throw new HttpError(400, "Invalid delivery status.");
+      const total = status ? stats[status] || 0 : Object.values(stats).reduce((a, b) => a + b, 0);
+      if (status) params.push(status);
+      const [rows] = await pool.query(`
+    SELECT d.delivery_id,d.record_id,d.destination,d.status,d.note,d.sent_at,d.responded_at,d.reply,d.activity_date,d.reference_text,
+      r.title,r.record_type,r.record_date,s.full_name AS sender,u.full_name AS recipient,
+      ${isPostgres ? "split_part(r.file_path, '.', -1)" : "SUBSTRING_INDEX(r.file_path, '.', -1)"} AS file_extension
+    FROM Record_delivery d JOIN Sk_record r ON r.record_id=d.record_id JOIN Users s ON s.user_id=d.sender_id
+    LEFT JOIN Users u ON u.user_id=d.recipient_id
+    WHERE ${scope}${status ? " AND d.status=?" : ""}
+    ORDER BY COALESCE(d.responded_at,d.sent_at) DESC,d.delivery_id DESC LIMIT ? OFFSET ?`, [...params, page.limit, page.offset]);
+      res.json({ ...pageResult(rows, total, page), stats });
+    });
+    async function log(conn, user, id, status) {
+      await conn.query(
+        "INSERT INTO Audit_log (user_id,action,entity,entity_id) VALUES (?,?,?,?)",
+        [user, "delivery." + status, "Record_delivery", id]
+      );
+    }
+    var create = asyncHandler(async (req, res) => {
+      const { record_id, destination } = req.body;
+      const { recipient, status, note, date, reference } = delivery(req.body);
+      const id = await withTx(async (conn) => {
+        const [[file]] = await conn.query("SELECT record_id,title FROM Sk_record WHERE record_id=? FOR UPDATE", [record_id]);
+        if (!file) throw new HttpError(404, "The original record is unavailable.");
+        if (recipient) {
+          const [[active]] = await conn.query("SELECT user_id FROM Users WHERE user_id=? AND role='barangay' AND is_active=TRUE FOR UPDATE", [recipient]);
+          if (!active) throw new HttpError(400, "Select an active barangay receiving officer.");
+          const [[prior]] = await conn.query("SELECT status FROM Record_delivery WHERE record_id=? AND recipient_id=? ORDER BY delivery_id DESC LIMIT 1 FOR UPDATE", [record_id, recipient]);
+          if (prior && prior.status !== "returned") throw new HttpError(409, "This file has already been sent to that recipient. Check the transmittal log.");
+        }
+        const [row] = await conn.query(
+          `INSERT INTO Record_delivery
+      (record_id,sender_id,recipient_id,destination,note,status,activity_date,reference_text) VALUES (?,?,?,?,?,?,?,?)`,
+          [record_id, req.user.user_id, recipient, destination, note, status, date, reference]
+        );
+        const id2 = row.insertId;
+        if (recipient) await notify(recipient, { title: "New SK transmittal #" + id2, message: file.title, type: "record", link: "/dashboard" }, conn);
+        await log(conn, req.user.user_id, id2, status);
+        return id2;
+      });
+      res.status(201).json({ delivery_id: id, status });
+    });
+    var respond = asyncHandler(async (req, res) => {
+      const reply = response(req.body);
+      const { status } = req.body;
+      await withTx(async (conn) => {
+        const [[row]] = await conn.query(
+          "SELECT delivery_id,sender_id,status FROM Record_delivery WHERE delivery_id=? AND recipient_id=? FOR UPDATE",
+          [req.params.id, req.user.user_id]
+        );
+        if (!row) throw new HttpError(404, "Delivery not found.");
+        if (row.status !== "sent") throw new HttpError(409, "A response has already been recorded.");
+        await conn.query("UPDATE Record_delivery SET status=?,reply=?,responded_at=CURRENT_TIMESTAMP WHERE delivery_id=?", [status, reply, row.delivery_id]);
+        await notify(row.sender_id, { title: "Transmittal #" + row.delivery_id + " \xB7 " + status, message: reply || "Receipt acknowledged by the barangay.", type: "record", link: "/deliveries" }, conn);
+        await log(conn, req.user.user_id, row.delivery_id, status);
+      });
+      res.json({ status });
+    });
+    var download = asyncHandler(async (req, res, next) => {
+      const [[file]] = await pool.query(`SELECT r.file_path,d.delivery_id FROM Record_delivery d JOIN Sk_record r ON r.record_id=d.record_id
+    WHERE d.delivery_id=? AND d.recipient_id=?`, [req.params.id, req.user.user_id]);
+      if (!file) throw new HttpError(404, "Delivery not found.");
+      res.set("Cache-Control", "private, no-store");
+      await downloadFile(res, path.basename(file.file_path), "SK-" + file.delivery_id + path.extname(file.file_path), next);
+    });
+    module.exports = { recipients, list, create, respond, download };
+  }
+});
+
 // src/controllers/recordsController.js
 var require_recordsController = __commonJS({
   "src/controllers/recordsController.js"(exports, module) {
@@ -1759,7 +1891,7 @@ var require_recordsController = __commonJS({
     var { downloadFile, removeFile } = require_fileStore();
     var { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields, uploadUrl } = require_http();
     var { audit } = require_audit();
-    var TYPES = ["Resolution", "Meeting Minutes", "CBYDP", "ABYIP", "Annual Budget", "Accomplishment Report", "Other"];
+    var TYPES = ["Resolution", "Meeting Minutes", "CBYDP", "ABYIP", "Annual Budget", "Accomplishment Report", "Other", "Meeting Notice", "KK Assembly Minutes", "Quarterly Financial Statement", "Financial Report", "Supplemental Budget", "Disclosure Log"];
     var list = asyncHandler(async (req, res) => {
       const pg = getPage(req);
       const { search, type } = req.query;
@@ -1822,6 +1954,8 @@ var require_recordsController = __commonJS({
     var remove = asyncHandler(async (req, res) => {
       const [[record]] = await pool.query("SELECT * FROM Sk_record WHERE record_id=?", [req.params.id]);
       if (!record) throw new HttpError(404, "Record not found.");
+      const [[sent]] = await pool.query("SELECT 1 FROM Record_delivery WHERE record_id=? LIMIT 1", [record.record_id]);
+      if (sent) throw new HttpError(409, "Keep this file with its transmittal history. Upload a revised version separately.");
       await pool.query("DELETE FROM Sk_record WHERE record_id=?", [record.record_id]);
       const filename = path.basename(record.file_path || "");
       if (filename) await removeFile(filename);
@@ -2094,6 +2228,7 @@ var require_routes = __commonJS({
     var programs = require_programsController();
     var scholarships = require_scholarshipsController();
     var documents = require_documentsController();
+    var deliveries = require_deliveriesController();
     var records = require_recordsController();
     var settings = require_settingsController();
     var dash = require_dashboardController();
@@ -2123,6 +2258,7 @@ var require_routes = __commonJS({
     router.post("/users/member-pair", ...admin, users.createMemberPair);
     router.post("/users/officials", ...admin, users.createOfficial);
     router.post("/users/admins", ...admin, users.createAdmin);
+    router.post("/users/barangay", ...admin, users.createBarangay);
     router.post("/users/coordinators", ...admin, users.createCoordinator);
     router.get("/team", ...coordinator, users.team);
     router.patch("/team/:id", ...coordinator, users.assignCommittee);
@@ -2170,6 +2306,11 @@ var require_routes = __commonJS({
     router.get("/documents/mine", ...youthOnly, documents.myRequests);
     router.get("/documents", ...staff, documents.listRequests);
     router.patch("/documents/:id", ...council, documents.updateRequest);
+    router.get("/deliveries/recipients", ...council, deliveries.recipients);
+    router.get("/deliveries", authenticate, authorize("sk_official", "barangay", "super_admin"), deliveries.list);
+    router.post("/deliveries", ...council, deliveries.create);
+    router.patch("/deliveries/:id", authenticate, authorize("barangay"), deliveries.respond);
+    router.get("/deliveries/:id/download", authenticate, authorize("barangay"), deliveries.download);
     router.get("/records", ...anyone, records.list);
     router.get("/records/:id/download", ...anyone, records.download);
     router.patch("/records/:id/sharing", ...admin, records.setSharing);
@@ -2258,6 +2399,7 @@ var require_app = __commonJS({
     app.get("/api/ready", asyncHandler(async (req, res) => {
       await pool.query("SELECT user_id FROM Users LIMIT 0");
       await pool.query("SELECT r.fee_status, r.barangay_received_at, r.barangay_received_by, p.is_free, p.revision FROM Document_request r CROSS JOIN Document_fee_policy p LIMIT 0");
+      await pool.query("SELECT delivery_id FROM Record_delivery LIMIT 0");
       res.set("Cache-Control", "no-store").json({ status: "ready" });
     }));
     app.use("/api", routes);

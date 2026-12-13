@@ -10,7 +10,14 @@ export const services = {
     ['announcements','Read announcements','Updates from the SK office.'],
     ['records','Browse shared files','Open files shared with youth members.'],
   ],
+  barangay: [
+    ['dashboard','Receive SK records','Read assigned copies, acknowledge receipt or return for correction.'],
+    ['notifications','Updates','Check incoming transmittals.'],
+    ['guide','SK guide','Check reporting duties and recipients.'],
+  ],
   sk: [
+    ['deliveries','Track transmittals','Monitor copies sent to barangay officers and external filing logs.'],
+    ['records','Route an SK record','Upload minutes, resolutions, plans or reports and send a copy.'],
     ['budget','Manage budget','Record transactions and allocate funds.'],
     ['youth','Youth registry','Find and update youth profiles.'],
     ['events','Manage activities','Schedule events and record attendance.'],
@@ -19,7 +26,7 @@ export const services = {
     ['scholarships','Review scholarships','See programs and applications.'],
   ],
   coordinator: [
-    ['dashboard','Manage SK members','Review workloads and assign committees.'],
+    ['dashboard','Manage SK members','Review workloads and record SK committee decisions.'],
     ['notifications','Check updates','Open your notifications.'],
     ['profile','Update profile','Manage your contact details and password.'],
   ],

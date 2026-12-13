@@ -23,16 +23,19 @@ import YouthHome from './pages/YouthHome.jsx';
 import BarangayMap from './pages/BarangayMap.jsx';
 import Announcements from './pages/Announcements.jsx';
 
+import Deliveries from './pages/Deliveries';
+import Governance from './pages/Governance';
 import Coordinator from './pages/Coordinator';
 
-const STAFF_PAGES = { announcements: Announcements, location: BarangayMap, dashboard: Dashboard, youth: YouthProfiling, events: Events, budget: Budget, projects: Projects,
+const STAFF_PAGES = { deliveries:Deliveries, guide:Governance, announcements: Announcements, location: BarangayMap, dashboard: Dashboard, youth: YouthProfiling, events: Events, budget: Budget, projects: Projects,
   scholarships: Scholarships, documents: Documents, records: Records, reports: Reports, notifications: Notifications, profile: Profile };
-const YOUTH_PAGES = { records: Records, announcements: Announcements, location: BarangayMap, dashboard: YouthHome, events: Events, scholarships: Scholarships, documents: Documents, notifications: Notifications, profile: Profile };
+const YOUTH_PAGES = { guide:Governance, records: Records, announcements: Announcements, location: BarangayMap, dashboard: YouthHome, events: Events, scholarships: Scholarships, documents: Documents, notifications: Notifications, profile: Profile };
 
-const ADMIN_PAGES = {documents: Documents, dashboard: Dashboard, officials: Officials, reports: Reports, settings: Settings,
+const ADMIN_PAGES = {deliveries:Deliveries, guide:Governance,documents: Documents, dashboard: Dashboard, officials: Officials, reports: Reports, settings: Settings,
   youth: YouthProfiling, notifications: Notifications, profile: Profile, records: Records, scholarships: Scholarships};
-const COORDINATOR_PAGES = {dashboard: Coordinator, notifications: Notifications, profile: Profile};
+const COORDINATOR_PAGES = {guide:Governance,dashboard: Coordinator, notifications: Notifications, profile: Profile};
 const pagesFor = role => {
+  if (role === 'barangay') return {dashboard:Deliveries, guide:Governance, notifications:Notifications, profile:Profile};
   if (role === 'super_admin') return ADMIN_PAGES;
   if (role === 'coordinator') return COORDINATOR_PAGES;
   return role === 'sk_official' ? STAFF_PAGES : YOUTH_PAGES;
@@ -138,11 +141,14 @@ export default function App() {
   const personal = { section: 'Account', items: [
     {key:'notifications',label:'Notifications',count:unread}, {key:'profile',label:'Profile'}
   ] };
-  const NAV = isCoordinator ? [{section:'Council',items:[{key:'dashboard',label:'SK assignments'}]}, personal]
+  const guide = {key:'guide',label:'SK guide'};
+  const log = {key:'deliveries',label:'Transmittals'};
+  const NAV = user.role === 'barangay' ? [{section:'Barangay',items:[{key:'dashboard',label:'Inbox'}, guide]}, personal]
+    : isCoordinator ? [{section:'Council',items:[{key:'dashboard',label:'SK assignments'},guide]}, personal]
     : isAdmin ? [
       {section:'Administration',items:[
         {key:'dashboard',label:'Monitoring'}, {key:'officials',label:'Accounts'},
-        {key:'reports',label:'Reports'}, {key:'settings',label:'System settings'}
+        {key:'reports',label:'Reports'},log,guide,{key:'settings',label:'System settings'}
       ]},
       {section:'Member services',items:[
         {key:'documents',label:'Request monitoring'}, {key:'youth',label:'Youth profiles'}, {key:'records',label:'File access'}, {key:'scholarships',label:'Scholarships'}
@@ -150,7 +156,7 @@ export default function App() {
     ] : isYouth ? [
     { section: 'Menu', items: [
       { key: 'dashboard', label: 'Home', icon: '⌂' }, { key: 'events', label: 'Events', icon: '📅' }, { key: 'location', label: 'Barangay Map', icon: '⌖' }, { key: 'announcements', label: 'Announcements', icon: '📢' },
-      { key: 'scholarships', label: 'Scholarships', icon: '🎓' }, { key: 'documents', label: 'Document Requests', icon: '📄' }, { key: 'records', label: 'SK Files', icon: '🗂' },
+      { key: 'scholarships', label: 'Scholarships', icon: '🎓' }, { key: 'documents', label: 'Document Requests', icon: '📄' }, { key: 'records', label: 'SK Files', icon: '🗂' }, guide,
     ] },
     { section: 'Account', items: [{ key: 'notifications', label: 'Notifications', icon: '🔔', count: unread }, { key: 'profile', label: 'Profile', icon: '⚙' }] },
   ] : [
@@ -163,7 +169,7 @@ export default function App() {
       { key: 'budget', label: 'Budget Management', icon: '💰' }, { key: 'projects', label: 'Programs & Projects', icon: '📋' },
       { key: 'scholarships', label: 'Scholarships', icon: '🎓', count: pending.scholarships }, { key: 'documents', label: 'Document Requests', icon: '📄', count: pending.documents },
     ] },
-    { section: 'Governance', items: [{ key: 'records', label: 'Records & Files', icon: '🗂' }, { key: 'announcements', label: 'Announcements', icon: '📢' }] },
+    { section: 'Governance', items: [log,guide,{ key: 'records', label: 'Records & Files', icon: '🗂' }, { key: 'announcements', label: 'Announcements', icon: '📢' }] },
     { section: 'System', items: [
       { key: 'reports', label: 'Reports & Analytics', icon: '📊' },
       { key: 'notifications', label: 'Notifications', icon: '🔔', count: unread }, { key: 'profile', label: 'Profile', icon: '⚙' },
@@ -173,9 +179,9 @@ export default function App() {
   const pages = pagesFor(user.role);
   const Page = Object.hasOwn(pages, view) ? pages[view] : pages.dashboard;
   return (
-    <AppShell navItems={NAV} active={view} onNavigate={navigate} user={user} brand={{ name: organization.name, sub: isYouth ? 'Youth Portal' : isAdmin ? 'Admin Console' : isCoordinator ? 'Coordinator' : 'SK Official Portal' }}
+    <AppShell navItems={NAV} active={view} onNavigate={navigate} user={user} brand={{ name: organization.name, sub: user.role === 'barangay' ? 'Barangay receiving office' : isYouth ? 'Youth Portal' : isAdmin ? 'Admin Console' : isCoordinator ? 'Coordinator' : 'SK Official Portal' }}
       onLogout={logout}>
-      {!online && view !== 'records' && !isYouth && !isCoordinator && <aside className="card p-4 mb-4" role="status">
+      {!online && view !== 'records' && ['super_admin','sk_official'].includes(user.role) && <aside className="card p-4 mb-4" role="status">
         <strong>You’re offline</strong>
         <p className="text-sm mb-2">You can still save a file on this device and send it when you reconnect.</p>
         <button className="btn-secondary" onClick={() => navigate('records')}>Open offline uploads</button>

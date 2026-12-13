@@ -37,6 +37,10 @@ export default function Dashboard({ user, navigate, summary }) {
         <span>Updates →</span>
       </button>}
       <WorkspaceLinks navigate={navigate} links={[['youth','Registry'],['events','Events'],['projects','Projects'],['budget','Budget']]} />
+      <button className="committee-strip" onClick={() => navigate('deliveries')}>
+        <FileText size={22}/><span><small>Barangay coordination</small><strong>Transmittals &amp; responses</strong></span>
+        <span>Open →</span>
+      </button>
       <div className="field-columns">
         <div className="space-y-4">
           <ReviewQueue pending={d.pending} navigate={navigate} admin={false} />

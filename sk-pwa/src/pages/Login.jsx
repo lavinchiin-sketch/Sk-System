@@ -1,3 +1,5 @@
+import Governance from './Governance';
+import { Building2 } from 'lucide-react';
 import CivicHeader, { MotionToggle, PortalMark } from '../components/CivicHeader';
 import LuceroBay from '../components/LuceroBay';
 import { adminSite } from '../portals';
@@ -15,7 +17,8 @@ import './portal.css';
 const PORTALS = [
   { role: 'youth', key: 'youth', title: 'Youth Member', mark: 'KK', Icon: Users, description: 'Join activities, apply for a scholarship, or request a document.' },
   { role: 'sk_official', key: 'sk', title: 'SK Official', mark: 'SK', Icon: Landmark, description: 'Update the youth registry, organize activities, and follow council programs.' },
-  { role: 'coordinator', key: 'coordinator', title: 'Coordinator', Icon: ShieldCheck, description: 'Assign committees and monitor council workloads.' },
+  { role: 'coordinator', key: 'coordinator', title: 'Coordinator', Icon: ShieldCheck, description: 'Record SK committee assignments and monitor workloads.' },
+  { role:'barangay', key:'barangay', title:'Barangay', Icon:Building2, description:'Receive SK records and send feedback to the council.' },
 ];
 const ADMIN = { role: 'super_admin', key: 'admin', title: 'System Admin', Icon: ShieldCheck, description: 'Manage access, review reports and monitor system activity.' };
 const currentRoute = () => window.location.hash.slice(1);
@@ -42,6 +45,7 @@ export default function Login({ onLogin }) {
     <div className="public-portal">
       <CivicHeader route={route} />
       {portal ? <PortalSignIn key={portal.key} portal={portal} destination={destinationFor(portal.key, new URLSearchParams(search).get('page'))} onLogin={onLogin} />
+        : route === 'sk-guide' ? <main className="portal-wrap public-guide"><Governance/></main>
         : route === 'initial-accounts' ? <InitialAccounts />
         : route === 'barangay-map' ? <main className="portal-wrap portal-public-map"><BarangayMap /></main>
         : communityPage ? <main className="portal-wrap community-page"><LuceroProfile active={route} /></main>
@@ -50,6 +54,7 @@ export default function Login({ onLogin }) {
         <div className="portal-wrap">
           <a className="civic-brand" href="#"><PortalMark/><span>{organization.name}<small>{organization.community}</small></span></a>
           <nav aria-label="Footer">
+            <a href="#sk-guide">SK guide</a>
             <a href="#gabay">Sign-in guide</a>
             {organization.showLuceroCensus && <><a href="#mga-patakaran">Policies</a><a href="#ugnayan">Contact directory</a></>}
             <a href="#barangay-map">Map</a>
@@ -130,7 +135,7 @@ function PortalGuide() {
       <section id="gabay" className="portal-guide">
         <h1>Sign-in guide</h1>
         <div>
-          <details><summary>Which portal should I use?</summary><p>Choose Youth Member for resident services, SK Official for council work, or Coordinator to manage SK assignments.</p></details>
+          <details><summary>Which portal should I use?</summary><p>Choose Youth Member for resident services, SK Official for council work, Coordinator for internal assignments, or Barangay to receive SK records.</p></details>
           <details><summary>How do I get an account?</summary><p>Contact the SK office for an account assigned to your role. Use your issued email and password to sign in.</p></details>
           {organization.showLuceroCensus && <details><summary>What can I see without an account?</summary><p>Explore the <a href="#barangay-map">map</a>, <a href="#mga-patakaran">policies</a>, or <a href="#sk-council">council directory</a>.</p></details>}
         </div>

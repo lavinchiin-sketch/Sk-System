@@ -36,3 +36,15 @@ After the coordinator and pickup migrations, apply `supabase/migrations/20261212
 Online filing is free. Certificate of Indigency has a fixed zero fee. The barangay issues it and an active SK official confirms receipt before marking the request ready. For a previously ready certificate without a receipt record, confirm receipt before handover. A staff confirmation records the logged-in official and timestamp. It does not verify the document with a barangay system.
 
 Use Admin Settings → Document fees to mark other named document types free only when confirmed for all applicants. This changes future requests. SK can also confirm a fee exemption for a specific request. Previously confirmed exemptions stay free. Other documents require individual review. The system accepts no payments.
+
+## Barangay inbox and record delivery
+
+Apply `supabase/migrations/20261213000100_record_delivery.sql` after the document fee migration and before deploying the new `sk-api`. Local installations can run `npm run db:init`. Confirm readiness and verify the role constraint, new record categories and mailbox actions with test accounts. Run `node --test test/*.test.js` from sk-backend.
+
+In Admin → Accounts → Barangay, create an individual account for each designated receiving officer. Use a verified office address and provide temporary credentials privately. Keep the SK coordinator account for internal assignments. An existing coordinator does not automatically receive records.
+
+1. In SK → Records & Files, upload an authorized copy. Check its content and title for private data before sending.
+2. Choose Route record, select the recipient, verify the file and send. The barangay officer sees only copies sent to that account.
+3. The recipient can acknowledge receipt or return the file for correction. The sender gets an in-app notification. Upload revised content as a separate record. Sent files stay linked to their history.
+4. Use the external log for actions already carried out through the prescribed channel. Record the date, destination and reference. The portal does not transmit to outside agencies or certify physical posting, budget review, a signature or legal approval.
+5. Confirm current retention, disclosure and designation rules with the responsible office. Remove access when a recipient leaves office.

@@ -66,6 +66,7 @@ export default function CivicHeader({ route }) {
     ['portals', 'Services'],
     ...(organization.showLuceroCensus ? [['sk-council','SK Council'],['barangay-profile','Barangay']] : []),
     ['barangay-map', 'Map'],
+    ['sk-guide','SK guide'],
     ['gabay','Help'],
   ];
   return <>
