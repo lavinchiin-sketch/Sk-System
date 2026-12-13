@@ -223,6 +223,16 @@ CREATE TABLE IF NOT EXISTS Scholarship_application (
   FOREIGN KEY (reviewed_by) REFERENCES Users(user_id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS Document_fee_policy (
+  document_type VARCHAR(60) PRIMARY KEY,
+  is_free BOOLEAN NOT NULL DEFAULT FALSE,
+  revision INT NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
+INSERT IGNORE INTO Document_fee_policy (document_type) VALUES
+  ('Certificate of Indigency'), ('Certificate of Residency'), ('Good Moral Certificate'),
+  ('SK Clearance'), ('Barangay ID Endorsement');
+UPDATE Document_fee_policy SET is_free = TRUE WHERE document_type = 'Certificate of Indigency';
+
 -- 13. DOCUMENT_REQUEST — certificates/documents requested by youth
 CREATE TABLE IF NOT EXISTS Document_request (
   request_id    INT AUTO_INCREMENT PRIMARY KEY,
@@ -233,6 +243,9 @@ CREATE TABLE IF NOT EXISTS Document_request (
   remarks       VARCHAR(500),
   pickup_at VARCHAR(16),
   pickup_location VARCHAR(160),
+  barangay_received_at DATETIME,
+  barangay_received_by INT,
+  fee_status VARCHAR(16) CHECK (fee_status IN ('free','unconfirmed')),
   released_by   INT NULL,
   released_at   DATETIME,
   requested_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

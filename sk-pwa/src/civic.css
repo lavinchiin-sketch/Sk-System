@@ -137,3 +137,21 @@ aside.sticky .sidebar-actions { color:#fff; }
   .app-frame:has(.reports) aside, .app-frame:has(.reports) .app-header { display:none!important; }
   .app-frame:has(.reports), .app-frame:has(.reports) main { display:block; height:auto; overflow:visible; }
 }
+.document-fee, .fee-guide summary span { display:inline-flex; align-items:center; gap:.4rem; border-radius:.65rem; padding:.34rem .62rem; background:#eff3f8; color:#42576b; font-size:.76rem; font-weight:650; line-height:1.45; }
+.document-fee { margin-top:.6rem; }
+.document-fee svg { flex-shrink:0; }
+.document-fee[data-free=true], .fee-guide summary span { background:#e0f7ed; color:#075a46; }
+.fee-guide { padding:1rem; font-size:.86rem; }
+.fee-guide summary { cursor:pointer; font-weight:750; }
+.fee-guide summary span { margin-left:.5rem; }
+.fee-guide > p { margin:.65rem 0; line-height:1.55; }
+.fee-guide li { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.6rem; padding:.7rem 0; border-top:1px solid #83969d45; }
+.fee-guide li small { display:block; margin-top:.16rem; font-size:.8rem; }
+.fee-confirm { display:flex; align-items:center; gap:.7rem; padding:.85rem; cursor:pointer; border-radius:.8rem; background:#13945c12; font-size:.86rem; }
+.fee-confirm input { width:1.2rem; height:1.2rem; flex-shrink:0; accent-color:#077053; }
+@media(prefers-reduced-motion:no-preference) {
+  .document-fee, .fee-guide[open] > ul { animation:sk-arrive .22s var(--ease) backwards; }
+}
+.issuer-note { margin:.6rem 0; padding:.15rem .8rem; font-size:.82rem; line-height:1.55; border-left:3px solid #16a085; }
+.issuer-note b { display:block; }
+.request-record, .priority-case, .pickup-details { overflow-wrap:anywhere; }

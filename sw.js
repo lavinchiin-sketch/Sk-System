@@ -1,7 +1,7 @@
 const scope=new URL(self.registration.scope);
 const prefix='sk-system:'+scope.pathname+':';
-const assets=["pages-assets/BarlowCondensed-Bold-CQj3XIHL.ttf","pages-assets/index-DI7cIN7r.js","pages-assets/lucero-island-BEWCf89x.webp","pages-assets/main-BZIIWNpq.css","pages-assets/main-FIzGBMcv.js"];
-const version="eddbfdd8c6c8";
+const assets=["pages-assets/BarlowCondensed-Bold-CQj3XIHL.ttf","pages-assets/index-DI7cIN7r.js","pages-assets/lucero-island-BEWCf89x.webp","pages-assets/main-C9gip9j-.css","pages-assets/main-DsyPYm7G.js"];
+const version="9b2d296ccbea";
 const cacheName=prefix+version;
 const shell=new URL('index.html',scope).href;
 const adminShell=new URL('admin/index.html',scope).href;

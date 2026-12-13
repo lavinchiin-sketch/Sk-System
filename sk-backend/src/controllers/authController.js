@@ -24,9 +24,13 @@ const login = asyncHandler(async (req, res) => {
     throw new HttpError(403, 'This account belongs to a different portal. Choose the role assigned by your SK office.');
   }
 
+  const account = await loadUser(u.user_id);
+  if (!account || !account.is_active || (account.role === 'sk_official' && account.official_status !== 'active')) {
+    throw new HttpError(403, 'This account is not active.');
+  }
   await pool.query('UPDATE Users SET last_login_at = NOW() WHERE user_id = ?', [u.user_id]);
   const token = jwt.sign({ user_id: u.user_id, role: u.role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '8h' });
-  res.json({ token, user: sessionUser(await loadUser(u.user_id)) });
+  res.json({ token, user: sessionUser(account) });
 });
 
 const me = asyncHandler(async (req, res) => res.json(sessionUser(req.user)));

@@ -5,7 +5,7 @@ const { HttpError, asyncHandler } = require('../utils/http');
 async function loadUser(userId) {
   const [rows] = await pool.query(
     `SELECT u.user_id, u.full_name, u.email, u.phone_number, u.role, u.is_active, u.must_change_password,
-            o.official_id, o.committee, o.position, y.youth_id
+            o.official_id, o.committee, o.position, o.status AS official_status, y.youth_id
      FROM Users u
      LEFT JOIN Sk_official o ON o.user_id = u.user_id
      LEFT JOIN Youth_profile y ON y.user_id = u.user_id
@@ -22,7 +22,7 @@ function build(allowMustChange) {
     catch { throw new HttpError(401, 'Your session expired. Please sign in again.'); }
 
     const user = await loadUser(decoded.user_id);
-    if (!user || !user.is_active) throw new HttpError(401, 'This account is not active.');
+    if (!user || !user.is_active || (user.role === 'sk_official' && user.official_status !== 'active')) throw new HttpError(401, 'This account is not active.');
     if (user.must_change_password && !allowMustChange) {
       const err = new HttpError(403, 'You must change your temporary password first.');
       err.code = 'PASSWORD_CHANGE_REQUIRED';

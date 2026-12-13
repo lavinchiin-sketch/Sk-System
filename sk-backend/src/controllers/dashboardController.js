@@ -67,7 +67,7 @@ const youthDashboard = asyncHandler(async (req, res) => {
      WHERE e.event_date >= CURRENT_DATE AND e.status IN ('planned', 'ongoing')
      ORDER BY e.event_date, e.start_time, e.event_id LIMIT 5`, [yid, yid]);
   const [recentRequests] = await pool.query(
-    'SELECT request_id, document_type, requested_at, status, pickup_at, pickup_location, remarks, released_at FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC LIMIT 4', [yid]);
+    'SELECT request_id, document_type, fee_status, barangay_received_at, requested_at, status, pickup_at, pickup_location, remarks, released_at FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC LIMIT 4', [yid]);
   const [recentApplications] = await pool.query(
     `SELECT a.application_id, s.name, a.applied_at, a.status FROM Scholarship_application a
      JOIN Scholarship s ON s.scholarship_id = a.scholarship_id

@@ -4,7 +4,7 @@ import { PageIcon } from './WorkspaceLinks';
 
 export const services = {
   youth: [
-    ['documents','Request a document','Submit a request or track its progress.'],
+    ['documents','Request a document','File for free. SK handles pickup of barangay-issued indigency certificates.'],
     ['scholarships','Find a scholarship','Explore programs and follow your application.'],
     ['events','Explore activities','Find event dates, venues, and registration.'],
     ['announcements','Read announcements','Updates from the SK office.'],

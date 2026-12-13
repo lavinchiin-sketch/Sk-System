@@ -5,6 +5,7 @@ import NextEvent from '../components/NextEvent';
 import CoastalArt from '../components/CoastalArt';
 import React, { useEffect, useState } from 'react';
 import WorkspaceLinks from '../components/WorkspaceLinks';
+import { FeeBadge, IssuerNote } from '../components/DocumentFees';
 import MonthOverview from '../components/MonthOverview';
 import EventAgenda from '../components/EventAgenda';
 import { organization } from '../organization';
@@ -30,7 +31,7 @@ export default function YouthHome({ user, navigate }) {
 
   const { profile, document_requests: requests, scholarship_applications: applications } = dashboard;
   const docs = (dashboard.recent_requests || []).map((item) => ({
-    id: item.request_id, label: item.document_type, date: item.requested_at, status: item.status,
+    record:item, id: item.request_id, label: item.document_type, date: item.requested_at, status: item.status,
   }));
   const scholarships = (dashboard.recent_applications || []).map((item) => ({
     id: item.application_id, label: item.name, date: item.applied_at, status: item.status,
@@ -46,7 +47,7 @@ export default function YouthHome({ user, navigate }) {
       </section>
       <section className="priority-case">
         <header><FileText aria-hidden="true"/><h2>Your latest document request</h2></header>
-        {docs[0] ? <><small>Request #{docs[0].id} · Filed {fmtDate(docs[0].date)}</small><h3>{docs[0].label}</h3><RequestProgress status={docs[0].status}/><Pickup record={dashboard.recent_requests[0]} />{dashboard.recent_requests[0].remarks && docs[0].status !== 'rejected' && <p>Office note · {dashboard.recent_requests[0].remarks}</p>}</> : <p>You haven’t requested a document yet.</p>}
+        {docs[0] ? <><small>Request #{docs[0].id} · Filed {fmtDate(docs[0].date)}</small><h3>{docs[0].label}</h3><FeeBadge record={docs[0].record}/><IssuerNote record={docs[0].record}/><RequestProgress status={docs[0].status}/><Pickup record={dashboard.recent_requests[0]} />{dashboard.recent_requests[0].remarks && docs[0].status !== 'rejected' && <p>Office note · {dashboard.recent_requests[0].remarks}</p>}</> : <p>You haven’t requested a document yet.</p>}
         <div><button className="btn-primary" onClick={() => navigate('documents', {startRequest:true})}>Request a document <ArrowRight size={15}/></button>
         {docs.length > 0 && <button className="btn-secondary" onClick={() => navigate('documents')}>View requests</button>}</div>
       </section>
@@ -81,7 +82,7 @@ function StatusPanel({ title, empty, items, onOpen }) {
       {items.length ? <ul className="divide-y divide-slate-100">
         {items.map((item) => (
           <li key={item.id} className="flex items-start justify-between gap-2 py-2.5">
-            <div><p className="text-sm font-semibold text-slate-700">{item.label}</p><p className="text-xs text-slate-500">{fmtDate(item.date)}</p></div>
+            <div><p className="text-sm font-semibold text-slate-700">{item.label}</p><p className="text-xs text-slate-500">{fmtDate(item.date)}</p>{item.record && <FeeBadge record={item.record}/>}</div>
             <StatusBadge status={item.status} />
           </li>
         ))}

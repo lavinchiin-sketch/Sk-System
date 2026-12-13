@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FeeGuide } from '../components/DocumentFees';
 import { api } from '../api';
 import { fmtDate } from '../hooks.js';
 import { ErrorBanner, SuccessBanner, Spinner, Field, PageHeader, StatusBadge } from '../components/ui.jsx';
@@ -28,6 +29,7 @@ export default function Settings() {
     <div className="space-y-5 max-w-3xl">
       <PageHeader title="Settings" subtitle="Barangay information and SK terms" />
       <ErrorBanner message={error} /><SuccessBanner message={message} />
+      <FeeGuide manage/>
       <form onSubmit={saveSettings} className="card p-5 space-y-3">
         <h2 className="font-semibold text-slate-800 text-sm">Barangay Information</h2>
         <div className="grid sm:grid-cols-2 gap-3">

@@ -94,6 +94,8 @@ router.get('/scholarships/applications/:id/download', ...anyone, scholarships.do
 router.patch('/scholarships/applications/:id', ...staff, scholarships.reviewApplication);
 
 // ----- Document requests -----
+router.get('/documents/fees', ...anyone, documents.feePolicies);
+router.patch('/documents/fees', ...admin, documents.updateFeePolicy);
 router.post('/documents', ...youthOnly, documents.createRequest);
 router.get('/documents/mine', ...youthOnly, documents.myRequests);
 router.get('/documents', ...staff, documents.listRequests);

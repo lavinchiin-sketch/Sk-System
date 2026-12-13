@@ -1,3 +1,4 @@
+const { INDIGENCY } = require('./documentFees');
 const { HttpError } = require('./http');
 
 const transitions = {
@@ -28,13 +29,19 @@ function planUpdate(row, body, now = Date.now()) {
 }
 
 function pickupMessage(row, status, { at, place, remarks }) {
-  const label = { processing: 'Approved · Preparing', ready: 'Ready for pickup', released: 'Released', rejected: 'Rejected' }[status];
+  const barangay = row.document_type === INDIGENCY;
+  const label = { processing: barangay ? 'SK coordinating with barangay' : 'Approved · Preparing', ready: 'Ready for pickup', released: 'Released', rejected: 'Rejected' }[status];
   const when = status === 'processing' || status === 'ready'
     ? new Date(at + '+08:00').toLocaleString('en-PH', { timeZone:'Asia/Manila', dateStyle:'medium', timeStyle:'short' }) : '';
   const schedule = when ? (status === 'ready' ? 'Collect from ' : 'Estimated pickup · ') + when + ' PHT at ' + place + '.' : '';
+  const fee = row.fee_status === 'free' ? 'Libre · ₱0.00. No payment required.'
+    : status === 'released' ? 'Fee not confirmed.' : 'Document fee unconfirmed. Check with the SK office.';
+  const summary = [row.document_type, barangay && status === 'ready' && 'SK received the barangay-issued certificate.', status !== 'rejected' && fee, schedule,
+    status === 'processing' && 'Wait for the ready notification before visiting.'].filter(Boolean).join(' · ');
+  const message = remarks ? summary + ' · ' + remarks : summary;
   return {
     title: 'Request #' + row.request_id + ' · ' + label,
-    message: [row.document_type, schedule, status === 'processing' && 'Wait for the ready notification before visiting.', remarks].filter(Boolean).join(' · '),
+    message: message.length <= 500 ? message : summary + ' · Open the request for the full office note.',
     type: 'document', link: '/documents?request=' + row.request_id,
   };
 }

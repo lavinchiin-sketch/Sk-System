@@ -31,11 +31,18 @@ async function main() {
     console.log('[DB Init] Running schema.sql...');
     await admin.query(sql);
     const [columns] = await admin.query('SHOW COLUMNS FROM Document_request');
-    for (const [column, length] of [['pickup_at', 16], ['pickup_location', 160]]) {
+    for (const [column, length] of [['pickup_at', 16], ['pickup_location', 160], ['fee_status', 16]]) {
       if (!columns.some(row => row.Field === column)) {
         await admin.query('ALTER TABLE Document_request ADD COLUMN ?? VARCHAR(' + length + ')', [column]);
       }
     }
+    if (!columns.some(row => row.Field === 'barangay_received_at')) {
+      await admin.query('ALTER TABLE Document_request ADD COLUMN barangay_received_at DATETIME');
+    }
+    if (!columns.some(row => row.Field === 'barangay_received_by')) {
+      await admin.query('ALTER TABLE Document_request ADD COLUMN barangay_received_by INT');
+    }
+    await admin.query("UPDATE Document_request SET fee_status='free' WHERE document_type='Certificate of Indigency' AND status IN ('pending','processing','ready')");
     const [rows] = await admin.query('SHOW TABLES');
     console.log(`[DB Init] Done. ${rows.length} tables ready in "${database}".`);
   } catch (err) {

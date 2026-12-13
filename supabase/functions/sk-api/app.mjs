@@ -315,7 +315,7 @@ var require_auth = __commonJS({
     async function loadUser(userId) {
       const [rows] = await pool.query(
         `SELECT u.user_id, u.full_name, u.email, u.phone_number, u.role, u.is_active, u.must_change_password,
-            o.official_id, o.committee, o.position, y.youth_id
+            o.official_id, o.committee, o.position, o.status AS official_status, y.youth_id
      FROM Users u
      LEFT JOIN Sk_official o ON o.user_id = u.user_id
      LEFT JOIN Youth_profile y ON y.user_id = u.user_id
@@ -335,7 +335,7 @@ var require_auth = __commonJS({
           throw new HttpError(401, "Your session expired. Please sign in again.");
         }
         const user = await loadUser(decoded.user_id);
-        if (!user || !user.is_active) throw new HttpError(401, "This account is not active.");
+        if (!user || !user.is_active || user.role === "sk_official" && user.official_status !== "active") throw new HttpError(401, "This account is not active.");
         if (user.must_change_password && !allowMustChange) {
           const err = new HttpError(403, "You must change your temporary password first.");
           err.code = "PASSWORD_CHANGE_REQUIRED";
@@ -475,9 +475,13 @@ var require_authController = __commonJS({
       if (req.body.role !== void 0 && req.body.role !== u.role) {
         throw new HttpError(403, "This account belongs to a different portal. Choose the role assigned by your SK office.");
       }
+      const account = await loadUser(u.user_id);
+      if (!account || !account.is_active || account.role === "sk_official" && account.official_status !== "active") {
+        throw new HttpError(403, "This account is not active.");
+      }
       await pool.query("UPDATE Users SET last_login_at = NOW() WHERE user_id = ?", [u.user_id]);
       const token = jwt.sign({ user_id: u.user_id, role: u.role }, edgeEnv.JWT_SECRET, { expiresIn: edgeEnv.JWT_EXPIRES_IN || "8h" });
-      res.json({ token, user: sessionUser(await loadUser(u.user_id)) });
+      res.json({ token, user: sessionUser(account) });
     });
     var me = asyncHandler(async (req, res) => res.json(sessionUser(req.user)));
     var updateMe = asyncHandler(async (req, res) => {
@@ -1481,9 +1485,62 @@ var require_scholarshipsController = __commonJS({
   }
 });
 
+// src/utils/documentFees.js
+var require_documentFees = __commonJS({
+  "src/utils/documentFees.js"(exports, module) {
+    var { HttpError, blankToNull } = require_http();
+    var INDIGENCY = "Certificate of Indigency";
+    var NAMED_TYPES = [INDIGENCY, "Certificate of Residency", "Good Moral Certificate", "SK Clearance", "Barangay ID Endorsement"];
+    var DOC_TYPES = [...NAMED_TYPES, "Other"];
+    function onlyFields(body, allowed) {
+      if (Object.keys(body).some((key) => !allowed.includes(key))) {
+        throw new HttpError(400, "Unexpected document fields. Payments are not accepted here.");
+      }
+    }
+    function validateRequest(body) {
+      onlyFields(body, ["document_type", "purpose", "policy_revision"]);
+      if (!DOC_TYPES.includes(body.document_type)) throw new HttpError(400, "Invalid document type.");
+      if (body.purpose != null && typeof body.purpose !== "string") throw new HttpError(400, "Enter a valid purpose.");
+      const purpose = blankToNull(body.purpose);
+      if (purpose?.length > 255) throw new HttpError(400, "Limit the purpose to 255 characters.");
+      if (body.document_type === "Other" && !purpose) throw new HttpError(400, "Specify the document and purpose.");
+      return purpose;
+    }
+    function validatePolicy(body) {
+      onlyFields(body, ["document_type", "is_free", "revision"]);
+      if (body.document_type === INDIGENCY) throw new HttpError(403, "Certificate of Indigency is always free.");
+      if (!NAMED_TYPES.includes(body.document_type) || typeof body.is_free !== "boolean" || !Number.isSafeInteger(body.revision) || body.revision < 0) {
+        throw new HttpError(400, "Select a listed document and a valid fee policy.");
+      }
+    }
+    function filingStatus(policy, revision) {
+      if (!policy || revision !== void 0 && policy.revision !== revision) {
+        throw new HttpError(409, "The document policy changed. Review the fee and submit again.");
+      }
+      return policy.is_free ? "free" : "unconfirmed";
+    }
+    function reviewStatus(row, body) {
+      onlyFields(body, ["status", "previous", "remarks", "pickup_at", "pickup_location", "confirm_free", "barangay_received"]);
+      if (body.confirm_free !== void 0 && (body.confirm_free !== true || !["processing", "ready", "released"].includes(body.status))) {
+        throw new HttpError(400, "Only a no-fee confirmation is allowed.");
+      }
+      const needsReceipt = row.document_type === INDIGENCY && !row.barangay_received_at && ["ready", "released"].includes(body.status);
+      if (needsReceipt && body.barangay_received !== true) {
+        throw new HttpError(400, "Confirm that SK received the certificate issued by the barangay.");
+      }
+      if (!needsReceipt && body.barangay_received !== void 0) {
+        throw new HttpError(400, "A barangay receipt cannot be recorded at this step.");
+      }
+      return row.document_type === INDIGENCY || row.fee_status === "free" || body.confirm_free ? "free" : "unconfirmed";
+    }
+    module.exports = { INDIGENCY, DOC_TYPES, validateRequest, validatePolicy, filingStatus, reviewStatus };
+  }
+});
+
 // src/utils/pickup.js
 var require_pickup = __commonJS({
   "src/utils/pickup.js"(exports, module) {
+    var { INDIGENCY } = require_documentFees();
     var { HttpError } = require_http();
     var transitions = {
       pending: ["processing", "rejected"],
@@ -1510,12 +1567,22 @@ var require_pickup = __commonJS({
       return { at, place, remarks: body.remarks === void 0 ? row.remarks : remarks };
     }
     function pickupMessage(row, status, { at, place, remarks }) {
-      const label = { processing: "Approved \xB7 Preparing", ready: "Ready for pickup", released: "Released", rejected: "Rejected" }[status];
+      const barangay = row.document_type === INDIGENCY;
+      const label = { processing: barangay ? "SK coordinating with barangay" : "Approved \xB7 Preparing", ready: "Ready for pickup", released: "Released", rejected: "Rejected" }[status];
       const when = status === "processing" || status === "ready" ? (/* @__PURE__ */ new Date(at + "+08:00")).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" }) : "";
       const schedule = when ? (status === "ready" ? "Collect from " : "Estimated pickup \xB7 ") + when + " PHT at " + place + "." : "";
+      const fee = row.fee_status === "free" ? "Libre \xB7 \u20B10.00. No payment required." : status === "released" ? "Fee not confirmed." : "Document fee unconfirmed. Check with the SK office.";
+      const summary = [
+        row.document_type,
+        barangay && status === "ready" && "SK received the barangay-issued certificate.",
+        status !== "rejected" && fee,
+        schedule,
+        status === "processing" && "Wait for the ready notification before visiting."
+      ].filter(Boolean).join(" \xB7 ");
+      const message = remarks ? summary + " \xB7 " + remarks : summary;
       return {
         title: "Request #" + row.request_id + " \xB7 " + label,
-        message: [row.document_type, schedule, status === "processing" && "Wait for the ready notification before visiting.", remarks].filter(Boolean).join(" \xB7 "),
+        message: message.length <= 500 ? message : summary + " \xB7 Open the request for the full office note.",
         type: "document",
         link: "/documents?request=" + row.request_id
       };
@@ -1528,35 +1595,68 @@ var require_pickup = __commonJS({
 var require_documentsController = __commonJS({
   "src/controllers/documentsController.js"(exports, module) {
     var { pool, withTx } = require_db();
-    var { HttpError, asyncHandler, getPage, pageResult, blankToNull, requireFields } = require_http();
+    var { HttpError, asyncHandler, getPage, pageResult } = require_http();
     var { notify, notifyAdmins } = require_notify();
     var { planUpdate, pickupMessage } = require_pickup();
     var { audit } = require_audit();
-    var DOC_TYPES = ["Certificate of Indigency", "Certificate of Residency", "Good Moral Certificate", "SK Clearance", "Barangay ID Endorsement", "Other"];
+    var { INDIGENCY, DOC_TYPES, validateRequest, validatePolicy, filingStatus, reviewStatus } = require_documentFees();
+    var feePolicies = asyncHandler(async (req, res) => {
+      const [rows] = await pool.query("SELECT document_type, is_free, revision FROM Document_fee_policy ORDER BY document_type");
+      res.set("Cache-Control", "no-store").json(rows.map((row) => ({ ...row, is_free: row.document_type === INDIGENCY || !!row.is_free })));
+    });
+    var updateFeePolicy = asyncHandler(async (req, res) => {
+      validatePolicy(req.body);
+      const { document_type, is_free, revision } = req.body;
+      await withTx(async (conn) => {
+        const [change] = await conn.query(
+          "UPDATE Document_fee_policy SET is_free=?, revision=revision+1 WHERE document_type=? AND revision=? AND is_free<>?",
+          [is_free, document_type, revision, is_free]
+        );
+        if (!change.affectedRows) throw new HttpError(409, "This policy changed. Review the latest list.");
+        await conn.query(
+          "INSERT INTO Audit_log (user_id, action, entity, details) VALUES (?, ?, ?, ?)",
+          [req.user.user_id, "document_fee.update", "Document_fee_policy", document_type + " \xB7 " + (is_free ? "free" : "unconfirmed")]
+        );
+      });
+      res.json({ document_type, is_free, revision: revision + 1 });
+    });
     var REQUEST_SELECT = `
-  SELECT r.*, y.full_name, y.purok_sitio, y.contact_number, u.full_name AS released_by_name
-  FROM Document_request r JOIN Youth_profile y ON y.youth_id = r.youth_id LEFT JOIN Users u ON u.user_id = r.released_by`;
+  SELECT r.*, y.full_name, y.purok_sitio, u.full_name AS released_by_name, receiver.full_name AS received_by_name
+  FROM Document_request r JOIN Youth_profile y ON y.youth_id = r.youth_id LEFT JOIN Users u ON u.user_id = r.released_by
+  LEFT JOIN Users receiver ON receiver.user_id = r.barangay_received_by`;
     var createRequest = asyncHandler(async (req, res) => {
       if (!req.user.youth_id) throw new HttpError(403, "No youth profile is linked to this account.");
-      requireFields(req.body, ["document_type"]);
-      if (!DOC_TYPES.includes(req.body.document_type)) throw new HttpError(400, "Invalid document type.");
-      const requestId = await withTx(async (conn) => {
+      const purpose = validateRequest(req.body);
+      const { document_type, policy_revision } = req.body;
+      const result = await withTx(async (conn) => {
+        let fee = "unconfirmed";
+        if (document_type !== "Other") {
+          const [[policy]] = await conn.query("SELECT is_free, revision FROM Document_fee_policy WHERE document_type=? FOR UPDATE", [document_type]);
+          fee = filingStatus(policy, policy_revision);
+          if (document_type === INDIGENCY) fee = "free";
+        }
         const [record] = await conn.query(
-          "INSERT INTO Document_request (youth_id, document_type, purpose) VALUES (?, ?, ?)",
-          [req.user.youth_id, req.body.document_type, blankToNull(req.body.purpose)]
+          "INSERT INTO Document_request (youth_id, document_type, purpose, fee_status) VALUES (?, ?, ?, ?)",
+          [req.user.youth_id, document_type, purpose, fee]
         );
         await conn.query(
           "INSERT INTO Document_request_history (request_id, status, recorded_at) SELECT request_id, status, requested_at FROM Document_request WHERE request_id = ?",
           [record.insertId]
         );
-        return record.insertId;
+        await notifyAdmins({
+          title: "New document request",
+          message: `${req.user.full_name} requested ${document_type}.`,
+          type: "document",
+          link: "/documents"
+        }, conn);
+        return { request_id: record.insertId, fee_status: fee };
       });
-      await notifyAdmins({ title: "New document request", message: `${req.user.full_name} requested a ${req.body.document_type}.`, type: "document", link: "/documents" });
-      res.status(201).json({ request_id: requestId });
+      res.status(201).json(result);
     });
     var myRequests = asyncHandler(async (req, res) => {
       const youthId = req.user.youth_id || 0;
-      const [rows] = await pool.query("SELECT * FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC", [youthId]);
+      const [rows] = await pool.query(`SELECT request_id, document_type, purpose, status, remarks, requested_at, released_at, pickup_at, pickup_location,
+      fee_status, barangay_received_at FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC`, [youthId]);
       const [history] = await pool.query(
         `SELECT h.request_id, h.status, h.recorded_at
      FROM Document_request_history h JOIN Document_request r ON r.request_id = h.request_id
@@ -1594,23 +1694,40 @@ var require_documentsController = __commonJS({
     var updateRequest = asyncHandler(async (req, res) => {
       const { status } = req.body;
       const record = await withTx(async (conn) => {
+        const [[official]] = await conn.query(
+          "SELECT official_id FROM Sk_official WHERE user_id=? AND status='active' FOR UPDATE",
+          [req.user.user_id]
+        );
+        if (!official) throw new HttpError(403, "Only an active SK official may process document requests.");
         const [[row]] = await conn.query(
           "SELECT req.*, y.user_id FROM Document_request req JOIN Youth_profile y ON y.youth_id = req.youth_id WHERE req.request_id = ? FOR UPDATE",
           [req.params.id]
         );
         if (!row) throw new HttpError(404, "Request not found.");
         const plan = planUpdate(row, req.body);
+        const fee = reviewStatus(row, req.body);
+        const confirmed = fee === "free" && row.fee_status !== "free";
         const released = status === "released";
         const sameStatus = row.status === status;
-        if (sameStatus && plan.at === row.pickup_at && plan.place === row.pickup_location && (plan.remarks || "") === (row.remarks || "")) {
+        if (sameStatus && !confirmed && plan.at === row.pickup_at && plan.place === row.pickup_location && (plan.remarks || "") === (row.remarks || "")) {
           throw new HttpError(400, "Change the schedule or note before sending an update.");
         }
         await conn.query(
-          `UPDATE Document_request SET status=?, remarks=?, pickup_at=?, pickup_location=?,
+          `UPDATE Document_request SET status=?, remarks=?, pickup_at=?, pickup_location=?, fee_status=?,
       released_by=?, released_at=CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END WHERE request_id=?`,
-          [status, plan.remarks || null, plan.at, plan.place, released ? req.user.user_id : null, released, row.request_id]
+          [status, plan.remarks || null, plan.at, plan.place, fee, released ? req.user.user_id : null, released, row.request_id]
         );
-        if (row.user_id) await notify(row.user_id, pickupMessage(row, status, plan), conn);
+        if (req.body.barangay_received === true) {
+          await conn.query(
+            "UPDATE Document_request SET barangay_received_at=CURRENT_TIMESTAMP, barangay_received_by=? WHERE request_id=?",
+            [req.user.user_id, row.request_id]
+          );
+          await conn.query(
+            "INSERT INTO Audit_log (user_id, action, entity, entity_id, details) VALUES (?, ?, ?, ?, ?)",
+            [req.user.user_id, "document_request.received", "Document_request", row.request_id, "SK confirmed receipt from barangay"]
+          );
+        }
+        if (row.user_id) await notify(row.user_id, pickupMessage({ ...row, fee_status: fee }, status, plan), conn);
         if (!sameStatus) {
           await conn.query(
             `INSERT INTO Document_request_history (request_id, status, recorded_at)
@@ -1619,12 +1736,18 @@ var require_documentsController = __commonJS({
           );
           await conn.query("INSERT INTO Document_request_history (request_id, status) VALUES (?, ?)", [row.request_id, status]);
         }
-        return { notified: !!row.user_id };
+        if (confirmed) {
+          await conn.query(
+            "INSERT INTO Audit_log (user_id, action, entity, entity_id, details) VALUES (?, ?, ?, ?, ?)",
+            [req.user.user_id, "document_fee.confirm", "Document_request", row.request_id, "No fee"]
+          );
+        }
+        return { notified: !!row.user_id, fee_status: fee };
       });
       await audit(req.user.user_id, "document_request.update", "Document_request", Number(req.params.id), status);
       res.json(record);
     });
-    module.exports = { createRequest, myRequests, listRequests, updateRequest, DOC_TYPES };
+    module.exports = { feePolicies, updateFeePolicy, createRequest, myRequests, listRequests, updateRequest, DOC_TYPES };
   }
 });
 
@@ -1844,7 +1967,7 @@ var require_dashboardController = __commonJS({
         [yid, yid]
       );
       const [recentRequests] = await pool.query(
-        "SELECT request_id, document_type, requested_at, status, pickup_at, pickup_location, remarks, released_at FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC LIMIT 4",
+        "SELECT request_id, document_type, fee_status, barangay_received_at, requested_at, status, pickup_at, pickup_location, remarks, released_at FROM Document_request WHERE youth_id = ? ORDER BY request_id DESC LIMIT 4",
         [yid]
       );
       const [recentApplications] = await pool.query(
@@ -2041,6 +2164,8 @@ var require_routes = __commonJS({
     router.get("/scholarships/:id/applications", ...staff, scholarships.listApplications);
     router.get("/scholarships/applications/:id/download", ...anyone, scholarships.downloadApplicationDocument);
     router.patch("/scholarships/applications/:id", ...staff, scholarships.reviewApplication);
+    router.get("/documents/fees", ...anyone, documents.feePolicies);
+    router.patch("/documents/fees", ...admin, documents.updateFeePolicy);
     router.post("/documents", ...youthOnly, documents.createRequest);
     router.get("/documents/mine", ...youthOnly, documents.myRequests);
     router.get("/documents", ...staff, documents.listRequests);
@@ -2132,6 +2257,7 @@ var require_app = __commonJS({
     app.get("/api/health", (req, res) => res.json({ status: "ok", service: "SK Management System API", version: "1.0.0", time: /* @__PURE__ */ new Date() }));
     app.get("/api/ready", asyncHandler(async (req, res) => {
       await pool.query("SELECT user_id FROM Users LIMIT 0");
+      await pool.query("SELECT r.fee_status, r.barangay_received_at, r.barangay_received_by, p.is_free, p.revision FROM Document_request r CROSS JOIN Document_fee_policy p LIMIT 0");
       res.set("Cache-Control", "no-store").json({ status: "ready" });
     }));
     app.use("/api", routes);

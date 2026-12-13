@@ -1,3 +1,4 @@
+import { feeText, INDIGENCY } from './DocumentFees';
 import { pickupTime } from './Pickup';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -8,7 +9,11 @@ import { Modal } from './ui';
 
 export function RequestSlip({ record }) {
   const rows = [
-    ['Document', record.document_type], ['Requested by', record.full_name],
+    ['Document', record.document_type], ['Online filing', 'Free · ₱0.00'],
+    ['Document fee', feeText(record)],
+    ['Issuer', record.document_type === INDIGENCY && 'Barangay'],
+    ['Handled by', record.document_type === INDIGENCY && organization.name],
+    ['SK received', record.barangay_received_at && String(record.barangay_received_at).replace('T', ' ').slice(0,16) + ' PHT'], ['Requested by', record.full_name],
     ['Purpose', record.purpose], ['Filed', record.requested_at && fmtDate(record.requested_at)],
     ['Status', record.status],
     [record.status === 'processing' ? 'Estimate' : 'Pickup from', pickupTime(record.pickup_at)],
@@ -17,6 +22,7 @@ export function RequestSlip({ record }) {
   return <article className="request-slip">
     <header><FileText size={24} aria-hidden="true" /><small>{organization.name}</small></header>
     <h3>Document request slip</h3>
+    <small>For tracking only. Collect the issued document from the SK office.</small>
     <p>{record.request_id ? 'Request #' + record.request_id : 'Draft preview'}</p>
     <dl>{rows.filter(([,value]) => value).map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
   </article>;

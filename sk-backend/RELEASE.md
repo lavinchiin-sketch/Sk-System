@@ -28,3 +28,11 @@ Sign in at `/Sk-System/admin/` and open Accounts → Coordinators → Add coordi
 ## Pickup schedules
 
 Before deploying the Edge Function apply `supabase/migrations/20261212000200_document_pickup.sql` after the coordinator migration. Local installations use `npm run db:init`. Existing requests retain their statuses. SK officials can add missing schedules with Reschedule. Times use Philippine local time and notifications are in-app. Open dashboards and requests refresh every 30 seconds while visible. Run `node --test test/pickup.test.js` from sk-backend.
+
+## Document fees and barangay handover
+
+After the coordinator and pickup migrations, apply `supabase/migrations/20261212000300_document_fees.sql` before deploying the rebuilt `sk-api`. For local installations use `npm run db:init`. Run `node --test test/*.test.js` and verify the deployed readiness endpoint. This migration keeps historical closed requests unchanged.
+
+Online filing is free. Certificate of Indigency has a fixed zero fee. The barangay issues it and an active SK official confirms receipt before marking the request ready. For a previously ready certificate without a receipt record, confirm receipt before handover. A staff confirmation records the logged-in official and timestamp. It does not verify the document with a barangay system.
+
+Use Admin Settings → Document fees to mark other named document types free only when confirmed for all applicants. This changes future requests. SK can also confirm a fee exemption for a specific request. Previously confirmed exemptions stay free. Other documents require individual review. The system accepts no payments.

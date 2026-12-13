@@ -97,6 +97,8 @@ export const api = {
   listApplications: (id, p) => request(`/scholarships/${id}/applications${qs(p)}`),
   reviewApplication: (id, status, remarks) => patch(`/scholarships/applications/${id}`, { status, remarks }),
   // documents
+  documentFees: () => request('/documents/fees'),
+  setDocumentFee: (p) => patch('/documents/fees', p),
   requestDocument: (p) => post('/documents', p),
   myRequests: () => request('/documents/mine'),
   listRequests: (p) => request(`/documents${qs(p)}`),
