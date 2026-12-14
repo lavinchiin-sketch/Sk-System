@@ -1,0 +1,10 @@
+{
+  "name": "sk-lucero-workspace",
+  "private": true,
+  "scripts": {
+    "start": "node local-demo/server.cjs --open",
+    "dev": "node local-demo/server.cjs",
+    "dev:frontend": "npm --prefix sk-pwa run dev -- --force",
+    "dev:backend": "npm --prefix sk-backend run dev"
+  }
+}
